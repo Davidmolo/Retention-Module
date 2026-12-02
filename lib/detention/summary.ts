@@ -3,7 +3,7 @@ import { getPool } from "@/lib/db";
 import {
   isArMailbox,
   resolveArCompliance,
-  resolveDispatcherCompliance,
+  resolveDispatcherComplianceWithin48h,
 } from "@/lib/detention/compliance";
 import {
   canonicalDispatcherName,
@@ -144,6 +144,7 @@ export async function getDetentionWeeklySummary(
     submitted: number;
     submittedAmount: number;
     approved: number;
+    approvedAmount: number;
     paid: number;
     collectedAmount: number;
     open: number;
@@ -164,6 +165,7 @@ export async function getDetentionWeeklySummary(
         submitted: 0,
         submittedAmount: 0,
         approved: 0,
+        approvedAmount: 0,
         paid: 0,
         collectedAmount: 0,
         open: 0,
@@ -175,7 +177,10 @@ export async function getDetentionWeeklySummary(
     acc.submitted += 1;
     acc.submittedAmount += amt;
     const status = String(r.status || "");
-    if (status !== "Denied") acc.approved += 1;
+    if (status !== "Denied") {
+      acc.approved += 1;
+      acc.approvedAmount += amt;
+    }
     if (status === "Paid") {
       acc.paid += 1;
       acc.collectedAmount += money(r.settled);
@@ -202,6 +207,7 @@ export async function getDetentionWeeklySummary(
         submitted: a.submitted,
         submittedAmount: Math.round(a.submittedAmount * 100) / 100,
         approved: a.approved,
+        approvedAmount: Math.round(a.approvedAmount * 100) / 100,
         collectionRate: collectionRate(a.paid, a.approved),
         paid: a.paid,
         collectedAmount: Math.round(a.collectedAmount * 100) / 100,
@@ -223,6 +229,7 @@ export async function getDetentionMonthlySummary(
        COUNT(*) AS submitted,
        COALESCE(SUM(COALESCE(amount, 0)), 0) AS submitted_amount,
        SUM(CASE WHEN COALESCE(status, '') <> 'Denied' THEN 1 ELSE 0 END) AS approved,
+       COALESCE(SUM(CASE WHEN COALESCE(status, '') <> 'Denied' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS approved_amount,
        SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_count,
        COALESCE(SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END), 0) AS collected_amount,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS open_count,
@@ -261,6 +268,7 @@ export async function getDetentionMonthlySummary(
       submitted: Number(r.submitted || 0),
       submittedAmount: money(r.submitted_amount),
       approved: Number(r.approved || 0),
+      approvedAmount: money(r.approved_amount),
       collectionRate: collectionRate(
         Number(r.paid_count || 0),
         Number(r.approved || 0)
@@ -530,10 +538,17 @@ export async function getDetentionCustomersBilled(
   );
 }
 
-export async function getDetentionComplianceByDispatcher(): Promise<
-  DetentionComplianceGroup[]
-> {
+export async function getDetentionComplianceByDispatcher(
+  filters?: DetentionSummaryFilters
+): Promise<DetentionComplianceGroup[]> {
   const pool = getPool();
+  const windowSql = filters ? buildSummaryWhere(filters) : null;
+  const whereSql = [
+    "dispatcher IS NOT NULL AND TRIM(dispatcher) <> ''",
+    windowSql?.whereSql,
+  ]
+    .filter(Boolean)
+    .join(" AND ");
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        id, customer, load_number, shipment_number, driver_name, amount, status,
@@ -541,8 +556,9 @@ export async function getDetentionComplianceByDispatcher(): Promise<
        dispatcher, dispatcher_email,
        dispatcher_replied_at, dispatcher_compliance
      FROM detentions
-     WHERE dispatcher IS NOT NULL AND TRIM(dispatcher) <> ''
-     ORDER BY dispatcher ASC, COALESCE(email_date, created_at) DESC`
+     WHERE ${whereSql}
+     ORDER BY dispatcher ASC, COALESCE(email_date, created_at) DESC`,
+    windowSql?.params ?? []
   );
 
   // Pass 1: group + collect a known mailbox per dispatcher (from any sibling row).
@@ -553,6 +569,18 @@ export async function getDetentionComplianceByDispatcher(): Promise<
   };
   const raws: RawRow[] = [];
   const groupEmail = new Map<string, string>();
+  if (filters) {
+    const [mailRows] = await pool.query<RowDataPacket[]>(
+      `SELECT dispatcher, dispatcher_email
+         FROM detentions
+        WHERE dispatcher_email LIKE '%@%'`
+    );
+    for (const r of mailRows) {
+      const key = canonicalDispatcherName(String(r.dispatcher || "").trim()).toLowerCase();
+      const email = String(r.dispatcher_email || "").trim().toLowerCase();
+      if (key && email.includes("@") && !groupEmail.has(key)) groupEmail.set(key, email);
+    }
+  }
 
   for (const r of rows) {
     const dispatcher = canonicalDispatcherName(String(r.dispatcher).trim());
@@ -617,7 +645,7 @@ export async function getDetentionComplianceByDispatcher(): Promise<
         String(r.thread_url || "").trim()
     );
     const hasDetentionEmail = source !== "manual" && hasThread;
-    const compliance = resolveDispatcherCompliance({
+    const compliance = resolveDispatcherComplianceWithin48h({
       status: String(r.status || ""),
       emailDate,
       repliedAt,
@@ -742,22 +770,28 @@ function shortRange(start: string, end: string): string {
 
 /** Monday–Sunday counts of detention emails, answered vs not. */
 export async function getDetentionComplianceTrajectory(
-  limit = 12
+  limit = 12,
+  filters: DetentionSummaryFilters = {}
 ): Promise<DetentionComplianceWeek[]> {
   const pool = getPool();
+  const { whereSql, params } = buildSummaryWhere(filters);
+  const whereParts = [
+    whereSql,
+    "COALESCE(status, '') <> 'Denied'",
+    "COALESCE(source, '') <> 'manual'",
+    `(
+         NULLIF(TRIM(thread_id), '') IS NOT NULL
+         OR NULLIF(TRIM(message_id), '') IS NOT NULL
+         OR NULLIF(TRIM(thread_url), '') IS NOT NULL
+       )`,
+  ];
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        DATE_FORMAT(DATE(COALESCE(email_date, created_at)), '%Y-%m-%d') AS email_day,
        dispatcher_replied_at
      FROM detentions
-     WHERE COALESCE(email_date, created_at) IS NOT NULL
-       AND COALESCE(status, '') <> 'Denied'
-       AND COALESCE(source, '') <> 'manual'
-       AND (
-         NULLIF(TRIM(thread_id), '') IS NOT NULL
-         OR NULLIF(TRIM(message_id), '') IS NOT NULL
-         OR NULLIF(TRIM(thread_url), '') IS NOT NULL
-       )`
+     WHERE ${whereParts.join(" AND ")}`,
+    params
   );
 
   const map = new Map<

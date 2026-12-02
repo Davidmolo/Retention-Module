@@ -73,8 +73,8 @@ export async function getDetentionKpisForWindow(
     paid: Number(r.paid_count || 0),
     openAmount: money(r.open_amount),
     paidAmount: money(r.paid_amount),
-    paidExpected: money(r.paid_billed_amount),
-    paidReceived: money(r.paid_received),
+    paidExpected: money(r.paid_received),
+    paidReceived: money(r.paid_billed_amount),
     paidRate:
       total > 0
         ? Math.round((Number(r.paid_count || 0) / total) * 1000) / 10

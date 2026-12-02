@@ -94,6 +94,8 @@ export type DetentionPeriodSummary = {
   submittedAmount: number;
   /** Claims that are not Denied. */
   approved: number;
+  /** Amount of claims that are not Denied. */
+  approvedAmount: number;
   /** Paid claims divided by approved. Denied is left out. */
   collectionRate: number;
   paid: number;
@@ -203,9 +205,9 @@ export type DetentionKpis = {
   openAmount: number;
   /** Sum collected on Paid claims (settled amount when set, else claim amount). */
   paidAmount: number;
-  /** Expected amount on Paid claims. */
+  /** Amount expected on Paid claims. Missing expected counts as 0. */
   paidExpected: number;
-  /** Received amount entered on Paid claims. Missing received counts as 0. */
+  /** Amount received on Paid claims. */
   paidReceived: number;
   /** Paid count ÷ all detentions, one decimal. */
   paidRate: number;

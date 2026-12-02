@@ -746,10 +746,10 @@ export function DetentionBoard() {
                             : "—")}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums">
-                        {money(row.amount)}
+                        {row.settledAmount == null ? "—" : money(row.settledAmount)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums text-emerald-700">
-                        {row.settledAmount == null ? "—" : money(row.settledAmount)}
+                        {money(row.amount)}
                       </td>
                       <td className="px-3 py-3">
                         <DetentionStatusPill status={row.status} />
@@ -1089,7 +1089,7 @@ function DetentionDetailDrawer({
                     Changing this recalculates amount below
                   </span>
                 </Field>
-                <Field label="Amount billed">
+                <Field label="Amount received">
                   <input
                     type="number"
                     step="0.01"
@@ -1107,12 +1107,11 @@ function DetentionDetailDrawer({
                     className="w-full rounded-lg border border-border px-2 py-1.5 font-semibold"
                   />
                 </Field>
-                <Field label="Amount received">
+                <Field label="Amount expected">
                   <input
                     type="number"
                     step="0.01"
                     min="0"
-                    placeholder="not paid yet"
                     value={d.settledAmount ?? ""}
                     disabled={saving}
                     onChange={(e) => {
@@ -1122,9 +1121,6 @@ function DetentionDetailDrawer({
                     }}
                     className="w-full rounded-lg border border-border px-2 py-1.5"
                   />
-                  <span className="text-[10px] text-slate-400">
-                    Leave blank until it lands
-                  </span>
                 </Field>
                 <Field label="Shipment #">{d.shipmentNumber || "—"}</Field>
                 <Field label="Bill to / email">{d.customerEmail || "—"}</Field>

@@ -14,7 +14,10 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
+import {
+  DISPATCHER_UNANSWERED_FINE,
+  replyWithinComplianceWindow,
+} from "@/lib/detention/compliance";
 import type {
   DetentionComplianceGroup,
   DetentionComplianceWeek,
@@ -101,6 +104,63 @@ function compliancePct(ok: number, total: number, na: number) {
   return Math.round((ok / scored) * 1000) / 10;
 }
 
+export function GeneralComplianceMark({
+  within48h,
+  repliedAt,
+  emailDate,
+}: {
+  within48h: string | null | undefined;
+  repliedAt: string | null;
+  emailDate: string | null;
+}) {
+  const late =
+    repliedAt &&
+    emailDate &&
+    !replyWithinComplianceWindow(emailDate, repliedAt);
+  if (repliedAt) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-200"
+        title={
+          late
+            ? "The thread was answered after 48 hours"
+            : "The thread was answered"
+        }
+      >
+        <Check size={12} /> {late ? "Answered late" : "Answered"}
+      </span>
+    );
+  }
+  if (within48h === "missed") {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200"
+        title="No reply in the thread"
+      >
+        <X size={12} /> Not answered
+      </span>
+    );
+  }
+  if (within48h === "pending") {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200"
+        title="Still inside the 48-hour window"
+      >
+        Waiting
+      </span>
+    );
+  }
+  return (
+    <span
+      className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200"
+      title="Not scored"
+    >
+      N/A
+    </span>
+  );
+}
+
 export function ComplianceMark({
   value,
   audience = "dispatcher",
@@ -171,9 +231,12 @@ type StatusFilter = "all" | "ok" | "missed" | "pending" | "no_follow_up" | "n/a"
 export function DetentionComplianceView({
   part = "ar",
   trajectoryOnly = false,
+  filterQuery = "",
 }: {
   part?: "dispatcher" | "ar";
   trajectoryOnly?: boolean;
+  /** When set (Summary page), compliance + trajectory respect the same filters. */
+  filterQuery?: string;
 }) {
   const [groups, setGroups] = useState<DetentionComplianceGroup[]>([]);
   const [weeks, setWeeks] = useState<DetentionComplianceWeek[]>([]);
@@ -195,7 +258,10 @@ export function DetentionComplianceView({
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch("/api/detention/compliance", {
+        const url = filterQuery
+          ? `/api/detention/compliance?${filterQuery}`
+          : "/api/detention/compliance";
+        const res = await fetch(url, {
           credentials: "include",
         });
         const json = await res.json();
@@ -219,7 +285,7 @@ export function DetentionComplianceView({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [filterQuery]);
 
 
 

@@ -4,7 +4,8 @@
  * - Each dispatcher: only their loads from the target day. Art is not copied.
  * - Mantas: daily rollup of every dispatcher’s compliance. Art is not on it.
  * - David: one summary each Wednesday for the Monday–Sunday week that just ended.
- *   Art is not copied.
+ * - Accounting, David, and Art: Wednesday weekly compliance fines (same minimal
+ *   HTML). David also gets the fuller weekly summary above.
  * - Art: one Monday report with dispatcher follow-ups, accounting, accounts
  *   receivable, the week summary, and customers by detention billed.
  * - Accounts Receivable: daily T-2 compliance. Art is not copied.
@@ -20,8 +21,7 @@ import { canonicalDispatcherName } from "@/lib/detention/dispatcherNames";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import {
   artFollowUpReportParts,
-  brandHeaderHtml,
-  emailShellHtml,
+  brandedDetentionEmail,
 } from "@/lib/detention/followUpDigests";
 import {
   lookupDispatcherSend,
@@ -469,8 +469,7 @@ function dispatcherDigestBodies(opts: {
       <ul style="padding-left:18px;margin:0">${itemLinesHtml(stats.aging, appUrl, { showEmailDay: true })}</ul>`
       : "";
 
-  const html = `
-    <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.45">
+  const body = `
       <p>Hi ${escapeHtml(stats.name)},</p>
       <p>Detention automated-email compliance for <strong>${escapeHtml(pretty)}</strong> (48 hours ago):</p>
       <table style="border-collapse:collapse;margin:12px 0 16px">
@@ -493,8 +492,8 @@ function dispatcherDigestBodies(opts: {
       ${agingHtml}
       <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}/detention/compliance">Open compliance board</a></p>
       <p style="color:#64748b;font-size:12px">Art’s reply counts as answered. Aging unanswered / no-follow-up items stay listed until the load status changes in the system.</p>
-    </div>
   `;
+  const html = brandedDetentionEmail("Dispatcher compliance", body);
   return { subject, text, html };
 }
 
@@ -527,7 +526,7 @@ function artDigestBodies(opts: {
   });
 
   const text = [
-    "Hi Art,",
+    "Hi Mantas,",
     "",
     `Dispatcher detention-email compliance for ${pretty} (48 hours ago):`,
     "",
@@ -570,9 +569,8 @@ function artDigestBodies(opts: {
     })
     .join("");
 
-  const html = `
-    <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.45">
-      <p>Hi Art,</p>
+  const body = `
+      <p>Hi Mantas,</p>
       <p>Dispatcher detention-email compliance for <strong>${escapeHtml(pretty)}</strong> (48 hours ago).</p>
       <p style="margin:12px 0"><strong>Fleet:</strong> ${fleetTotal} emails · ${fleetAnswered} answered · ${fleetTotal - fleetAnswered} unanswered · <strong>${fleetPct}%</strong>${
         fleetAging
@@ -595,8 +593,8 @@ function artDigestBodies(opts: {
       ${detailBlocks}
       <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}/detention/compliance">Open compliance board</a></p>
       <p style="color:#64748b;font-size:12px">Aging unanswered items stay listed until the load status changes in the system. A missing follow-up after a dispatcher reply is Accounts Receivable compliance.</p>
-    </div>
   `;
+  const html = brandedDetentionEmail("Fleet compliance rollup", body);
   return { subject, text, html };
 }
 
@@ -734,8 +732,7 @@ async function sendArComplianceDigest(opts: {
       .map((r) => `<li style="margin:0 0 8px">${escapeHtml(arLine(r, opts.appUrl).replace(/^• /, ""))}</li>`)
       .join("");
 
-  const html = `
-    <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.45">
+  const body = `
       <p>Hi Accounts Receivable,</p>
       <p>Detention follow-up compliance for <strong>${escapeHtml(pretty)}</strong> (48 hours).</p>
       <p>These are threads a dispatcher or Art already answered. If ar@ did not email within 48 hours of that answer, it is an AR no-follow-up. The dispatcher who answered stays compliant.</p>
@@ -749,8 +746,8 @@ async function sendArComplianceDigest(opts: {
       ${dayRows.length ? `<ul style="padding-left:18px;margin:0">${rowHtml(dayRows)}</ul>` : `<p>No team answers on this day.</p>`}
       ${aging.length ? `<p style="margin:18px 0 6px;font-weight:700;color:#c2410c">Still no AR follow-up from earlier days (${aging.length})</p><ul style="padding-left:18px;margin:0">${rowHtml(aging)}</ul>` : ""}
       <p style="margin-top:18px"><a href="${escapeHtml(opts.appUrl)}/detention/compliance">Open compliance board</a></p>
-    </div>
   `;
+  const html = brandedDetentionEmail("Accounts Receivable compliance", body);
 
   const send = await sendAppEmail({ to, subject, text, html });
   if (!send.ok) {
@@ -1050,10 +1047,9 @@ export async function runDetentionWeeklySummary(): Promise<{
     })
     .join("");
 
-  const html = emailShellHtml(`
-    <style>summary::-webkit-details-marker{display:none}summary{list-style:none}</style>
-    ${brandHeaderHtml("Weekly detention summary")}
-    <div style="padding:8px 24px 8px">
+  const html = brandedDetentionEmail(
+    "Weekly detention summary",
+    `<style>summary::-webkit-details-marker{display:none}summary{list-style:none}</style>
       <p>Hi David,</p>
       <p>Detention summary for <strong>${escapeHtml(startLabel)}</strong> through <strong>${escapeHtml(endLabel)}</strong>.</p>
       <p style="margin:12px 0"><strong>Fleet:</strong> ${fleetTotal} emails · ${fleetAnswered} answered · ${fleetTotal - fleetAnswered} not answered · <strong>${fleetPct}%</strong></p>
@@ -1096,9 +1092,8 @@ export async function runDetentionWeeklySummary(): Promise<{
         </ul>`
           : ""
       }
-      <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}/detention/compliance">Open compliance board</a></p>
-    </div>
-  `);
+      <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}/detention/compliance">Open compliance board</a></p>`
+  );
 
   const send = await sendAppEmail({ to, subject, text, html });
   if (!send.ok) {
@@ -1279,8 +1274,7 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
       </tr>`
     )
     .join("");
-  const html = `
-    <div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#0f172a;line-height:1.45">
+  const reportBody = `
       <p>Hi Art,</p>
       <p>One detention report for <strong>${escapeHtml(startLabel)}</strong> through <strong>${escapeHtml(endLabel)}</strong>.</p>
       ${followUps.html}
@@ -1321,8 +1315,8 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
           : `<p>No detentions billed this week.</p>`
       }
       <p style="margin-top:18px"><a href="${escapeHtml(appUrl)}/detention">Open detention board</a></p>
-    </div>
   `;
+  const html = brandedDetentionEmail("Weekly report", reportBody);
 
   const send = await sendAppEmail({ to, subject, text, html });
   if (!send.ok) {
@@ -1371,6 +1365,149 @@ function missedProofLines(
     .join("\n");
 }
 
+function weeklyComplianceEmailParts(rows: {
+  dispatcher: string;
+  missed: number;
+  fine: number;
+}[], totalFine: number) {
+  const appUrl = env("NEXT_PUBLIC_APP_URL", "https://v2.goxxii.com").replace(
+    /\/$/,
+    ""
+  );
+  const text = [
+    "Unanswered = no dispatcher or Art reply within 48 hours of the detention email ($25 each).",
+    "",
+    ...(rows.length
+      ? rows.map(
+          (row) =>
+            `${row.dispatcher} — ${row.missed} unanswered within 48h — $${row.fine}`
+        )
+      : ["No unanswered detention emails within 48 hours."]),
+    "",
+    rows.length ? `Total fine: $${totalFine}` : "",
+    "",
+    `Open summary: ${appUrl}/detention/summary`,
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const tableRows = rows
+    .map(
+      (row) => `<tr>
+    <td style="padding:12px 16px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#0f172a">${escapeHtml(row.dispatcher)}</td>
+    <td align="right" style="padding:12px 8px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:700;color:#0f172a">${row.missed}</td>
+    <td align="right" style="padding:12px 16px 12px 8px;border-bottom:1px solid #e2e8f0;font-size:14px;font-weight:800;color:#b91c1c">$${row.fine}</td>
+  </tr>`
+    )
+    .join("");
+
+  const table = rows.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:16px 0 0">
+        <tr style="background:#f8fafc">
+          <th align="left" style="padding:10px 16px;border-bottom:2px solid #e2e8f0;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#64748b">Dispatcher</th>
+          <th align="right" style="padding:10px 8px;border-bottom:2px solid #e2e8f0;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#64748b">Unanswered ≤48h</th>
+          <th align="right" style="padding:10px 16px 10px 8px;border-bottom:2px solid #e2e8f0;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:#64748b">Fine</th>
+        </tr>
+        ${tableRows}
+        <tr style="background:#fef2f2">
+          <td style="padding:12px 16px;font-size:13px;font-weight:800;color:#0f172a">Total</td>
+          <td align="right" style="padding:12px 8px;font-size:14px;font-weight:800;color:#0f172a">${rows.reduce((n, r) => n + r.missed, 0)}</td>
+          <td align="right" style="padding:12px 16px 12px 8px;font-size:15px;font-weight:800;color:#b91c1c">$${totalFine}</td>
+        </tr>
+      </table>`
+    : `<p style="margin:16px 0;color:#64748b">No unanswered detention emails within 48 hours.</p>`;
+
+  const html = brandedDetentionEmail(
+    "Weekly compliance",
+    `<p style="margin:12px 0">Unanswered means no dispatcher or Art reply within <strong>48 hours</strong> of the detention email. Each one is <strong>$${DISPATCHER_UNANSWERED_FINE}</strong>.</p>
+      ${table}
+      <p style="margin-top:20px;color:#64748b;font-size:12px">Same numbers as Detention → Summary → By dispatcher (Total fines).</p>
+      <p style="margin-top:14px"><a href="${escapeHtml(appUrl)}/detention/summary" style="color:#0369a1;font-weight:700;text-decoration:none">Open detention summary &#8250;</a></p>`
+  );
+
+  return { text, html, subject: "[XXII Detention] Weekly compliance" };
+}
+
+/** Wednesday. Minimal fines report for accounting; same summary to David and Art. */
+export async function runDispatcherComplianceWeekly(): Promise<{
+  ok: boolean;
+  skipped: boolean;
+  emailed: number;
+  error?: string;
+}> {
+  const force =
+    env("DETENTION_COMPLIANCE_WEEKLY_FORCE") === "1" ||
+    env("DETENTION_COMPLIANCE_WEEKLY_ACCOUNTING_FORCE") === "1";
+  const testOnly = env("DETENTION_COMPLIANCE_WEEKLY_TEST") === "1";
+  if (!force && weekdayInTz(new Date()) !== "Wednesday") {
+    return { ok: true, skipped: true, emailed: 0 };
+  }
+
+  const accounting = parseEmails(env("ACCOUNTING_EMAIL", "accounting@goxxii.com"));
+  const leadership = parseEmails(
+    env("DETENTION_COMPLIANCE_WEEKLY_TO", "david@goxxii.com,art@goxxii.com")
+  );
+  if (!testOnly && !accounting.length) {
+    return { ok: false, skipped: false, emailed: 0, error: "No accounting recipient" };
+  }
+  if (!testOnly && !leadership.length) {
+    return { ok: false, skipped: false, emailed: 0, error: "No weekly compliance leadership recipient" };
+  }
+  const groups = await getDetentionComplianceByDispatcher();
+  const rows = groups
+    .map((g) => {
+      const missed = g.items.filter(
+        (item) => item.dispatcherCompliance === "missed"
+      ).length;
+      if (!missed) return null;
+      return {
+        dispatcher: g.dispatcher,
+        missed,
+        fine: missed * DISPATCHER_UNANSWERED_FINE,
+      };
+    })
+    .filter(Boolean) as { dispatcher: string; missed: number; fine: number }[];
+  const totalFine = rows.reduce((sum, row) => sum + row.fine, 0);
+  const mail = weeklyComplianceEmailParts(rows, totalFine);
+
+  if (testOnly) {
+    console.log("[weekly-compliance:preview]", {
+      accounting,
+      leadership,
+      subject: mail.subject,
+      text: mail.text,
+    });
+    return { ok: true, skipped: false, emailed: 0 };
+  }
+
+  let emailed = 0;
+  let error: string | undefined;
+
+  if (accounting.length) {
+    const send = await sendAppEmail({
+      to: accounting,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    if (!send.ok) error = send.error || "send failed";
+    else emailed += 1;
+  }
+
+  if (leadership.length) {
+    const send = await sendAppEmail({
+      to: leadership,
+      subject: mail.subject,
+      text: mail.text,
+      html: mail.html,
+    });
+    if (!send.ok) error = error || send.error || "send failed";
+    else emailed += 1;
+  }
+
+  return { ok: !error, skipped: false, emailed, error };
+}
+
 /** 1st of the month. Unanswered detention emails go to Andrew in accounting. */
 export async function runDispatcherComplianceMonthly(): Promise<{
   ok: boolean;
@@ -1410,10 +1547,27 @@ export async function runDispatcherComplianceMonthly(): Promise<{
     "",
     blocks.length ? blocks.join("\n\n") : "No unanswered detention emails.",
   ].join("\n");
+  const monthBody = `
+      <p>Monthly dispatcher compliance report.</p>
+      <p>Unanswered detention emails are the proof. Each one is a <strong>$${DISPATCHER_UNANSWERED_FINE}</strong> fine.</p>
+      <p><strong>Total fine: $${totalFine}</strong></p>
+      ${
+        blocks.length
+          ? blocks
+              .map(
+                (block) =>
+                  `<p style="margin:16px 0 0;white-space:pre-wrap;line-height:1.5">${escapeHtml(block)}</p>`
+              )
+              .join("")
+          : `<p>No unanswered detention emails.</p>`
+      }
+  `;
+  const html = brandedDetentionEmail("Monthly compliance", monthBody);
   const send = await sendAppEmail({
     to,
     subject: `[XXII Detention] Monthly compliance report ${month}`,
     text,
+    html,
   });
   if (!send.ok) {
     return { ok: false, skipped: false, emailed: 0, error: send.error || "send failed" };
@@ -1448,10 +1602,19 @@ export async function runDispatcherUnansweredWeekly(): Promise<{
       "",
       missedProofLines(missed),
     ].join("\n");
+    const proof = missedProofLines(missed);
+    const body = `
+      <p>Hi ${escapeHtml(g.dispatcher)},</p>
+      <p>These are your unanswered detention emails.</p>
+      <p>Potential charges: <strong>$${fine}</strong> ($${DISPATCHER_UNANSWERED_FINE} each).</p>
+      <p style="margin-top:12px;white-space:pre-wrap;line-height:1.5">${escapeHtml(proof)}</p>
+    `;
+    const html = brandedDetentionEmail("Unanswered detention emails", body);
     const send = await sendAppEmail({
       to,
       subject: `[XXII Detention] Your unanswered detention emails — $${fine}`,
       text,
+      html,
     });
     if (!send.ok) error = send.error || "send failed";
     else emailed += 1;

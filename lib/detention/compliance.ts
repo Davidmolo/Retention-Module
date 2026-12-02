@@ -62,6 +62,32 @@ function toMs(value: Date | string | null | undefined): number {
   return Number.isFinite(ms) ? ms : NaN;
 }
 
+export function replyWithinComplianceWindow(
+  emailDate: Date | string | null | undefined,
+  repliedAt: Date | string | null | undefined
+): boolean {
+  const emailMs = toMs(emailDate);
+  const replyMs = toMs(repliedAt);
+  return (
+    Number.isFinite(emailMs) &&
+    Number.isFinite(replyMs) &&
+    replyMs <= emailMs + COMPLIANCE_WINDOW_MS
+  );
+}
+
+/** Fines and the ≤48h column use this. A reply after 48 hours counts as missed. */
+export function resolveDispatcherComplianceWithin48h(
+  opts: Parameters<typeof resolveDispatcherCompliance>[0]
+): ComplianceValue {
+  const replyMs = toMs(opts.repliedAt);
+  if (Number.isFinite(replyMs)) {
+    return replyWithinComplianceWindow(opts.emailDate, opts.repliedAt)
+      ? "ok"
+      : "missed";
+  }
+  return resolveDispatcherCompliance(opts);
+}
+
 export function resolveDispatcherCompliance(opts: {
   status: string;
   emailDate: Date | string | null | undefined;

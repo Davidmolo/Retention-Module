@@ -12,7 +12,15 @@ import { DETENTION_STATUSES } from "@/lib/detention/types";
 
 export const dynamic = "force-dynamic";
 
-function parseFilters(searchParams: URLSearchParams): DetentionSummaryFilters {
+export function summaryFiltersInRequest(
+  searchParams: URLSearchParams
+): boolean {
+  return ["days", "status", "dispatcher", "customer", "paid", "emailDate"].some(
+    (key) => searchParams.has(key)
+  );
+}
+
+export function parseFilters(searchParams: URLSearchParams): DetentionSummaryFilters {
   const daysRaw = searchParams.get("days");
   const days =
     daysRaw == null || daysRaw === ""

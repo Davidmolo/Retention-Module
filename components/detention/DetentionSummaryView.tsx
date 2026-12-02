@@ -33,12 +33,12 @@ import {
 } from "@/lib/detention/types";
 import {
   ComplianceMark,
+  GeneralComplianceMark,
   DetentionComplianceView,
 } from "@/components/detention/DetentionComplianceView";
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import { SkeletonSummaryCards } from "@/components/ui/skeleton";
-import { weekOf, weekRange } from "@/lib/week";
 
 function money(n: number) {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -603,17 +603,17 @@ type DispatcherSortKey =
   | "dispatcher"
   | "submitted"
   | "approved"
-  | "approvedAmount"
   | "paid"
   | "collectedAmount"
   | "collectionRate"
   | "open"
-  | "openAmount";
+  | "openAmount"
+  | "compliance";
 
 function compareDispatcher(
   a: DetentionDispatcherSummary,
   b: DetentionDispatcherSummary,
-  key: DispatcherSortKey,
+  key: Exclude<DispatcherSortKey, "compliance">,
   dir: SortDir
 ): number {
   const mul = dir === "asc" ? 1 : -1;
@@ -640,33 +640,15 @@ function complianceFor(
   };
 }
 
-function emailWeekRank(iso: string | null): number {
-  if (!iso) return 0;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 0;
-  const week = weekOf(date);
-  return week.year * 100 + week.week;
+function countMoney(count: number, amount: number) {
+  return `${count} / ${money(amount)}`;
 }
 
-function fineWeekOf(iso: string | null): { key: string; label: string; rank: number } | null {
-  const rank = emailWeekRank(iso);
-  if (!rank) return null;
-  const year = Math.floor(rank / 100);
-  const week = rank % 100;
-  const range = weekRange(year, week);
-  const day = (ymd: string) => {
-    const [y, m, d] = ymd.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  };
-  return {
-    key: `${year}-W${week}`,
-    label: `W${week} · ${day(range.start)}–${day(range.end)}`,
-    rank,
-  };
+function emailMonthKey(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
 function DispatcherEmails({
@@ -675,7 +657,6 @@ function DispatcherEmails({
   items: DetentionComplianceItem[];
 }) {
   const [which, setWhich] = useState<"all" | "answered" | "missed">("all");
-  const [earlier, setEarlier] = useState(false);
   const shown = items.filter((item) => {
     if (which === "missed") return item.dispatcherCompliance === "missed";
     if (which === "answered") {
@@ -687,15 +668,6 @@ function DispatcherEmails({
     }
     return true;
   });
-  const latestWeek = shown.reduce(
-    (best, item) => Math.max(best, emailWeekRank(item.emailDate)),
-    0
-  );
-  const visible =
-    earlier || !latestWeek
-      ? shown
-      : shown.filter((item) => emailWeekRank(item.emailDate) === latestWeek);
-  const earlierCount = shown.length - visible.length;
   return (
     <div className="mt-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -732,13 +704,14 @@ function DispatcherEmails({
                 <th className="px-3 py-2 font-medium">Email date</th>
                 <th className="px-3 py-2 font-medium">Customer / Load</th>
                 <th className="px-3 py-2 font-medium">Amount</th>
-                <th className="px-3 py-2 font-medium">Compliance</th>
+                <th className="px-3 py-2 font-medium">Compliance within 48h</th>
+                <th className="px-3 py-2 font-medium">General compliance</th>
                 <th className="px-3 py-2 font-medium">Fine</th>
                 <th className="px-3 py-2 font-medium">Thread</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {visible.map((item) => {
+              {shown.map((item) => {
                 const thread = gmailSearchUrl({
                   loadNumber: item.loadNumber,
                   shipmentNumber: item.shipmentNumber,
@@ -761,6 +734,13 @@ function DispatcherEmails({
                     </td>
                     <td className="px-3 py-2">
                       <ComplianceMark value={item.dispatcherCompliance} />
+                    </td>
+                    <td className="px-3 py-2">
+                      <GeneralComplianceMark
+                        within48h={item.dispatcherCompliance}
+                        repliedAt={item.dispatcherRepliedAt}
+                        emailDate={item.emailDate}
+                      />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                       {item.dispatcherCompliance === "missed"
@@ -788,15 +768,6 @@ function DispatcherEmails({
           </table>
         </div>
       )}
-      {earlierCount > 0 ? (
-        <button
-          type="button"
-          onClick={() => setEarlier((open) => !open)}
-          className="mt-2 text-xs font-semibold text-[var(--xxii-brand,#1e4d9c)] hover:underline"
-        >
-          {earlier ? "Hide earlier weeks" : `Earlier weeks (${earlierCount})`}
-        </button>
-      ) : null}
     </div>
   );
 }
@@ -819,31 +790,14 @@ function DispatcherTable({
     {}
   );
   const [trendError, setTrendError] = useState<string | null>(null);
-  const [fineWeek, setFineWeek] = useState("");
-
-  const fineWeeks = useMemo(() => {
-    const map = new Map<string, { key: string; label: string; rank: number }>();
-    for (const group of compliance) {
-      for (const item of group.items) {
-        const week = fineWeekOf(item.emailDate);
-        if (week) map.set(week.key, week);
-      }
-    }
-    return [...map.values()].sort((a, b) => b.rank - a.rank);
-  }, [compliance]);
-  const selectedFineWeek = fineWeeks.some((week) => week.key === fineWeek)
-    ? fineWeek
-    : fineWeeks[0]?.key || "";
 
   const unansweredFine = (name: string) => {
     const group = compliance.find(
       (g) => g.dispatcher.toLowerCase() === name.toLowerCase()
     );
-    if (!group || !selectedFineWeek) return 0;
+    if (!group) return 0;
     const missed = group.items.filter(
-      (item) =>
-        item.dispatcherCompliance === "missed" &&
-        fineWeekOf(item.emailDate)?.key === selectedFineWeek
+      (item) => item.dispatcherCompliance === "missed"
     ).length;
     return missed * DISPATCHER_UNANSWERED_FINE;
   };
@@ -890,14 +844,18 @@ function DispatcherTable({
     const base = !needle
       ? rows
       : rows.filter((r) => r.dispatcher.toLowerCase().includes(needle));
-    return [...base].sort((a, b) =>
-      compareDispatcher(a, b, sortKey, sortDir)
-    );
-  }, [rows, q, sortKey, sortDir]);
-  const fineTotal = filtered.reduce(
-    (sum, row) => sum + unansweredFine(row.dispatcher),
-    0
-  );
+    return [...base].sort((a, b) => {
+      if (sortKey === "compliance") {
+        const mul = sortDir === "asc" ? 1 : -1;
+        return (
+          mul *
+          (complianceFor(compliance, a.dispatcher).rate -
+            complianceFor(compliance, b.dispatcher).rate)
+        );
+      }
+      return compareDispatcher(a, b, sortKey, sortDir);
+    });
+  }, [rows, q, sortKey, sortDir, compliance]);
 
   return (
     <div className="xxii-card overflow-hidden">
@@ -907,33 +865,13 @@ function DispatcherTable({
             By dispatcher
           </h2>
           <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
-            Submitted is every claim received. Approved $ and Detention
-            Approved leave out Denied. Rate % is paid claims divided by
-            detention approved. Fine is $25 for each unanswered email in the
-            selected week. Click a name for the monthly rate, then a month
-            for that month&apos;s weeks.
+            Submitted, answered, and not answered all use this filter window.
+            Approved leaves out Denied. Total fines is $25 for each unanswered
+            email in that window. Click a name to see those emails.
           </p>
         </div>
         {rows.length ? (
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <label className="flex items-center gap-2 text-xs text-slate-600">
-              Fines
-              <select
-                value={selectedFineWeek}
-                onChange={(e) => setFineWeek(e.target.value)}
-                className="rounded-lg border border-border bg-background px-2 py-1.5 text-sm"
-              >
-                {fineWeeks.map((week) => (
-                  <option key={week.key} value={week.key}>
-                    {week.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="text-sm font-semibold tabular-nums text-rose-700">
-              {money(fineTotal)}
-            </span>
-            <div className="relative w-full shrink-0 sm:w-56">
+          <div className="relative w-full shrink-0 sm:w-56">
               <Search
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -944,7 +882,6 @@ function DispatcherTable({
                 placeholder="Find dispatcher…"
                 className="w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2 text-sm outline-none focus:ring-2 focus:ring-[var(--xxii-brand,#1e4d9c)]"
               />
-            </div>
           </div>
         ) : null}
       </div>
@@ -973,14 +910,13 @@ function DispatcherTable({
                 </button>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
                   <div><dt className="text-slate-500">Submitted</dt><dd>{r.submitted}</dd></div>
-                  <div><dt className="text-slate-500">Approved</dt><dd>{r.approved}</dd></div>
-                  <div><dt className="text-slate-500">Paid</dt><dd>{r.paid}</dd></div>
-                  <div><dt className="text-slate-500">Collected</dt><dd className="font-semibold text-emerald-700">{money(r.collectedAmount)}</dd></div>
+                  <div><dt className="text-slate-500">Approved</dt><dd>{countMoney(r.approved, r.approvedAmount)}</dd></div>
+                  <div><dt className="text-slate-500">Paid</dt><dd>{countMoney(r.paid, r.collectedAmount)}</dd></div>
                   <div><dt className="text-slate-500">Open</dt><dd>{r.open} · {money(r.openAmount)}</dd></div>
                   <div><dt className="text-slate-500">Answered</dt><dd>{complianceFor(compliance, r.dispatcher).answered}</dd></div>
                   <div><dt className="text-slate-500">Not answered</dt><dd>{complianceFor(compliance, r.dispatcher).notAnswered}</dd></div>
                   <div><dt className="text-slate-500">Compliance</dt><dd>{complianceFor(compliance, r.dispatcher).rate}%</dd></div>
-                  <div><dt className="text-slate-500">Fine</dt><dd className="font-semibold text-rose-700">{money(unansweredFine(r.dispatcher))}</dd></div>
+                  <div><dt className="text-slate-500">Total fines</dt><dd className="font-semibold text-rose-700">{money(unansweredFine(r.dispatcher))}</dd></div>
                 </dl>
                 {open ? (
                   <div className="mt-2 space-y-2 border-t border-border pt-2">
@@ -1011,17 +947,15 @@ function DispatcherTable({
             <colgroup>
               <col className="w-[14%]" />
               <col className="w-[8%]" />
-              <col className="w-[11%]" />
-              <col className="w-[9%]" />
-              <col className="w-[6%]" />
-              <col className="w-[10%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
               <col className="w-[7%]" />
               <col className="w-[8%]" />
-              <col className="w-[9%]" />
-              <col className="w-[6%]" />
-              <col className="w-[6%]" />
+              <col className="w-[8%]" />
               <col className="w-[7%]" />
-              <col className="w-[7%]" />
+              <col className="w-[8%]" />
+              <col className="w-[8%]" />
+              <col className="w-[8%]" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -1041,20 +975,12 @@ function DispatcherTable({
                   title="Every claim received, including ones later denied"
                 />
                 <SortTh
-                  label="Detention Approved"
+                  label="Approved"
                   col="approved"
                   sortKey={sortKey}
                   sortDir={sortDir}
                   onSort={onSort}
-                  title="Real detentions. Denied is excluded. This is the total the rate uses."
-                />
-                <SortTh
-                  label="Approved $"
-                  col="approvedAmount"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onSort={onSort}
-                  title="Amount of real detentions. Denied is left out."
+                  title="Count and amount. Denied is left out."
                 />
                 <SortTh
                   label="Paid"
@@ -1062,14 +988,7 @@ function DispatcherTable({
                   sortKey={sortKey}
                   sortDir={sortDir}
                   onSort={onSort}
-                />
-                <SortTh
-                  label="Collected $"
-                  col="collectedAmount"
-                  sortKey={sortKey}
-                  sortDir={sortDir}
-                  onSort={onSort}
-                  title="Total amount collected"
+                  title="Paid count and amount collected."
                 />
                 <SortTh
                   label="Rate %"
@@ -1095,9 +1014,15 @@ function DispatcherTable({
                 />
                 <th className="px-3 py-3 font-bold">Answered</th>
                 <th className="px-3 py-3 font-bold">Not answered</th>
-                <th className="px-3 py-3 font-bold">Compliance %</th>
-                <th className="px-3 py-3 font-bold" title="Unanswered emails in the selected week, $25 each">
-                  Fine
+                <SortTh
+                  label="Compliance %"
+                  col="compliance"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSort={onSort}
+                />
+                <th className="px-3 py-3 font-bold" title="$25 for each unanswered email">
+                  Total fines
                 </th>
               </tr>
             </thead>
@@ -1131,16 +1056,10 @@ function DispatcherTable({
                     {r.submitted}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
-                    {r.approved}
+                    {countMoney(r.approved, r.approvedAmount)}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
-                    {money(r.approvedAmount)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
-                    {r.paid}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums text-emerald-700 sm:px-4">
-                    {money(r.collectedAmount)}
+                  <td className="whitespace-nowrap px-3 py-3 tabular-nums text-emerald-700 sm:px-4">
+                    {countMoney(r.paid, r.collectedAmount)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
                     {r.collectionRate}%
@@ -1166,7 +1085,7 @@ function DispatcherTable({
                 </tr>
                 {open ? (
                   <tr className="bg-slate-50/80">
-                    <td colSpan={13} className="px-4 py-3">
+                    <td colSpan={11} className="px-4 py-3">
                       <DispatcherEmails
                         items={
                           compliance.find(
@@ -1354,16 +1273,49 @@ function weeksInMonth(
   return weeks.filter((week) => (week.hint || "").slice(0, 7) === ym);
 }
 
+function monthCompliance(groups: DetentionComplianceGroup[], ym: string) {
+  let answered = 0;
+  let notAnswered = 0;
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (emailMonthKey(item.emailDate) !== ym) continue;
+      const mark = item.dispatcherCompliance;
+      if (mark === "missed") notAnswered += 1;
+      else if (mark === "ok" || mark === "pending" || mark === "no_follow_up") {
+        answered += 1;
+      }
+    }
+  }
+  const base = answered + notAnswered;
+  return {
+    answered,
+    notAnswered,
+    rate: base ? Math.round((answered / base) * 1000) / 10 : 0,
+    fine: notAnswered * DISPATCHER_UNANSWERED_FINE,
+  };
+}
+
 function MonthWeekBoard({
   months,
   weeks,
+  compliance,
   filterQuery,
 }: {
   months: DetentionPeriodSummary[];
   weeks: DetentionPeriodSummary[];
+  compliance: DetentionComplianceGroup[];
   filterQuery: string;
 }) {
-  const [openMonth, setOpenMonth] = useState<string | null>(null);
+  const [openMonths, setOpenMonths] = useState<Set<string>>(new Set());
+
+  const toggleMonth = (key: string) => {
+    setOpenMonths((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   return (
     <div className="space-y-3">
@@ -1378,67 +1330,80 @@ function MonthWeekBoard({
         {!months.length ? (
           <div className="p-6 text-sm text-muted-foreground">No data yet.</div>
         ) : (
-          <div className="divide-y divide-border">
-            {months.map((month) => {
-              const open = openMonth === month.key;
-              const monthWeeks = weeksInMonth(weeks, month.key);
-              return (
-                <div key={month.key}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenMonth((current) =>
-                        current === month.key ? null : month.key
-                      )
-                    }
-                    className={clsx(
-                      "flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-left text-sm hover:bg-slate-50",
-                      month.isCurrent && "bg-sky-50"
-                    )}
-                  >
-                    <ChevronDown
-                      size={14}
-                      className={clsx("text-slate-400", open && "rotate-180")}
-                    />
-                    <span className="min-w-0 flex-1 font-semibold text-[var(--xxii-brand,#1e4d9c)]">
-                      {month.label}
-                      {month.isCurrent ? (
-                        <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-800">
-                          Current month
-                        </span>
+          <div className="overflow-auto">
+            <table className="w-full min-w-[980px] text-left text-xs">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-3 py-3 font-medium">Month</th>
+                  <th className="px-3 py-3 font-medium">Submitted</th>
+                  <th className="px-3 py-3 font-medium">Approved</th>
+                  <th className="px-3 py-3 font-medium">Paid</th>
+                  <th className="px-3 py-3 font-medium">Rate %</th>
+                  <th className="px-3 py-3 font-medium">Still open</th>
+                  <th className="px-3 py-3 font-medium">Open $</th>
+                  <th className="px-3 py-3 font-medium">Answered</th>
+                  <th className="px-3 py-3 font-medium">Not answered</th>
+                  <th className="px-3 py-3 font-medium">Compliance %</th>
+                  <th className="px-3 py-3 font-medium">Total fines</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {months.map((month) => {
+                  const open = openMonths.has(month.key);
+                  const scored = monthCompliance(compliance, month.key);
+                  const monthWeeks = weeksInMonth(weeks, month.key);
+                  return (
+                    <Fragment key={month.key}>
+                      <tr className={clsx(month.isCurrent && "bg-sky-50")}>
+                        <td className="px-3 py-3 font-medium">
+                          <button
+                            type="button"
+                            onClick={() => toggleMonth(month.key)}
+                            className="inline-flex items-center gap-1 text-left text-[var(--xxii-brand,#1e4d9c)]"
+                          >
+                            <ChevronDown
+                              size={14}
+                              className={clsx("shrink-0 text-slate-400", open && "rotate-180")}
+                            />
+                            <span>{month.label}</span>
+                          </button>
+                        </td>
+                        <td className="px-3 py-3 tabular-nums">{month.submitted}</td>
+                        <td className="px-3 py-3 tabular-nums">
+                          {countMoney(month.approved, month.approvedAmount)}
+                        </td>
+                        <td className="px-3 py-3 tabular-nums text-emerald-700">
+                          {countMoney(month.paid, month.collectedAmount)}
+                        </td>
+                        <td className="px-3 py-3 tabular-nums">{month.collectionRate}%</td>
+                        <td className="px-3 py-3 tabular-nums">{month.open}</td>
+                        <td className="px-3 py-3 tabular-nums">{money(month.openAmount)}</td>
+                        <td className="px-3 py-3 tabular-nums text-emerald-700">{scored.answered}</td>
+                        <td className="px-3 py-3 tabular-nums text-rose-700">{scored.notAnswered}</td>
+                        <td className="px-3 py-3 tabular-nums">{scored.rate}%</td>
+                        <td className="px-3 py-3 tabular-nums text-rose-700">{money(scored.fine)}</td>
+                      </tr>
+                      {open ? (
+                        <tr className="bg-slate-50/80">
+                          <td colSpan={11} className="px-4 py-3">
+                            <SummaryTable
+                              title="By week"
+                              rows={monthWeeks}
+                              kind="week"
+                              filterQuery={filterQuery}
+                              submittedHint="Total claims received during each week below, including denied."
+                              collectedHint="Total amount collected for those claims."
+                              weekLimitNote="Weeks are Tuesday–Monday, the same as Gross Profit."
+                              currentBadge="Current week"
+                            />
+                          </td>
+                        </tr>
                       ) : null}
-                    </span>
-                    <span className="tabular-nums text-xs text-slate-600">
-                      Submitted {month.submitted} · Approved {month.approved} ·
-                      Paid {month.paid} · {money(month.collectedAmount)}
-                    </span>
-                  </button>
-                  <div className="px-4 pb-3">
-                    <RateBar
-                      bar={{
-                        key: month.key,
-                        label: "Collected",
-                        rate: month.collectionRate,
-                      }}
-                    />
-                  </div>
-                  {open ? (
-                    <div className="border-t border-border bg-slate-50/70 p-3">
-                      <SummaryTable
-                        title="By week"
-                        rows={monthWeeks}
-                        kind="week"
-                        filterQuery={filterQuery}
-                        submittedHint="Total claims received during each week below, including denied."
-                        collectedHint="Total amount collected for those claims."
-                        weekLimitNote="Weeks are Tuesday–Monday, the same as Gross Profit."
-                        currentBadge="Current week"
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
@@ -1493,9 +1458,10 @@ export function DetentionSummaryView() {
       if (opts?.customers?.length) setCustomerOptions(opts.customers);
       if (opts?.statuses?.length) setStatuses(opts.statuses);
       try {
-        const complianceRes = await fetch("/api/detention/compliance", {
-          credentials: "include",
-        });
+        const complianceRes = await fetch(
+          `/api/detention/compliance?${sp.toString()}`,
+          { credentials: "include" }
+        );
         const complianceJson = await complianceRes.json();
         if (complianceJson.ok) setCompliance(complianceJson.data.groups || []);
       } catch {
@@ -1682,6 +1648,7 @@ export function DetentionSummaryView() {
           <MonthWeekBoard
             months={months}
             weeks={weeks}
+            compliance={compliance}
             filterQuery={filterQuery}
           />
           <DispatcherTable
@@ -1689,7 +1656,11 @@ export function DetentionSummaryView() {
             filterQuery={filterQuery}
             compliance={compliance}
           />
-          <DetentionComplianceView part="dispatcher" trajectoryOnly />
+          <DetentionComplianceView
+            part="dispatcher"
+            trajectoryOnly
+            filterQuery={filterQuery}
+          />
           <CustomersBilledTable rows={customers} />
         </>
       )}

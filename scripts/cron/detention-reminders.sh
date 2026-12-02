@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily Detention follow-up reminder emails (Art + ar + dispatchers).
+# Daily Detention emails: T-2 digests, follow-ups, Mon/Wed weeklies, monthly fines.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh

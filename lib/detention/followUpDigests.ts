@@ -241,6 +241,19 @@ export function brandHeaderHtml(title: string): string {
   </table>`;
 }
 
+/** Branded shell: logo header, optional padded body, goxxii footer. */
+export function brandedDetentionEmail(
+  title: string,
+  innerHtml: string,
+  opts?: { padded?: boolean }
+): string {
+  const padded = opts?.padded !== false;
+  const core = padded
+    ? `${brandHeaderHtml(title)}<div style="padding:8px 24px 24px">${innerHtml}</div>`
+    : `${brandHeaderHtml(title)}${innerHtml}`;
+  return emailShellHtml(core);
+}
+
 function notesBoxHtml(title: string, bullets: string[]): string {
   const lis = bullets
     .map(
@@ -565,9 +578,9 @@ export async function runDetentionFollowUpDigests(): Promise<FollowUpDigestResul
       .filter((line, i, arr) => !(line === "" && arr[i - 1] === ""))
       .join("\n");
 
-    const html = emailShellHtml(`
-      ${brandHeaderHtml("Detention Follow-Ups")}
-      <p style="margin:20px 24px 4px;font-size:15px;color:#0f172a">${escapeHtml(opener)}</p>
+    const html = brandedDetentionEmail(
+      "Detention Follow-Ups",
+      `<p style="margin:20px 24px 4px;font-size:15px;color:#0f172a">${escapeHtml(opener)}</p>
       ${summaryBoxesHtml({
         leftLabel: "Open",
         leftValue: String(t.count),
@@ -582,8 +595,9 @@ export async function runDetentionFollowUpDigests(): Promise<FollowUpDigestResul
         "This list shows only loads assigned to you.",
         "Open thread searches your own Gmail for this detention so you can reply in place.",
         "Items already submitted for payment are not on this list — those go to Accounts Receivable.",
-      ])}
-    `);
+      ])}`,
+      { padded: false }
+    );
 
     const send = await sendAppEmail({
       to: email,
@@ -618,9 +632,9 @@ export async function runDetentionFollowUpDigests(): Promise<FollowUpDigestResul
       "Each link searches Gmail for that detention so you can reply in place.",
     ].join("\n");
 
-    const html = emailShellHtml(`
-      ${brandHeaderHtml("Detention Follow-Ups")}
-      <p style="margin:20px 24px 4px;font-size:15px;color:#0f172a">${escapeHtml(opener)}</p>
+    const html = brandedDetentionEmail(
+      "Detention Follow-Ups",
+      `<p style="margin:20px 24px 4px;font-size:15px;color:#0f172a">${escapeHtml(opener)}</p>
       ${summaryBoxesHtml({
         leftLabel: "Submitted",
         leftValue: String(t.count),
@@ -636,8 +650,9 @@ export async function runDetentionFollowUpDigests(): Promise<FollowUpDigestResul
         "Dispatcher name is shown so AR knows who to ask if a document is missing.",
         "Anything still missing paperwork stays with the dispatcher and is not on this list.",
         "Each link searches Gmail for that detention so you can reply in place.",
-      ])}
-    `);
+      ])}`,
+      { padded: false }
+    );
 
     const send = await sendAppEmail({
       to: arTo,

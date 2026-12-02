@@ -26,6 +26,9 @@
 #                      generate:report
 #   daily-retention  → sync:tms-drivers (active/terminated for roster)
 #                      retention:occasions / schedule-surveys / reminders
+#   detention-intake.sh     → detention:intake           (every 5 min)
+#   detention-compliance.sh → detention:compliance-scan  (every 15 min)
+#   detention-reminders.sh  → detention:reminders        (daily 7 AM ET)
 #
 # Admin "Run job" UI (manualCrons.ts) still runs each script individually.
 #
@@ -51,6 +54,12 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Retention occasions / surveys / reminders — 8:00 AM Eastern (roster already synced)
 0 8 * * * bash /app/scripts/cron/daily-retention.sh
+
+# Detention Gmail intake (ar@) — every 5 minutes (= legacy host */5 job)
+*/5 * * * * bash /app/scripts/cron/detention-intake.sh
+
+# Detention reply scan for 48h compliance — every 15 minutes (= legacy host */15 job)
+*/15 * * * * bash /app/scripts/cron/detention-compliance.sh
 
 # Detention follow-ups + compliance digests — 7:00 AM Eastern (6:00 AM Chicago, shift start).
 # Monday’s run also sends David the previous Monday–Sunday summary
