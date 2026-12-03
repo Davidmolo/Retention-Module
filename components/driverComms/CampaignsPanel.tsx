@@ -12,7 +12,11 @@ type Campaign = {
   title: string;
   createdByName: string;
   sentCount: number;
+  deliveredCount?: number;
+  failedCount?: number;
+  skippedCount?: number;
   replyCount: number;
+  clickCount?: number;
   unseenCount: number;
   createdAt: string;
   status?: string;
@@ -33,9 +37,11 @@ export function CampaignsPanel() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sendNote, setSendNote] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [openTitle, setOpenTitle] = useState("");
+  const [openClickCount, setOpenClickCount] = useState(0);
   const [drivers, setDrivers] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [driverQuery, setDriverQuery] = useState("");
@@ -44,8 +50,15 @@ export function CampaignsPanel() {
 
   const load = useCallback(async () => {
     const res = await fetch("/api/driver-comms/campaigns");
-    const json = await res.json();
-    if (!json.ok) return;
+    const raw = await res.text();
+    let json: { ok?: boolean; data?: { campaigns?: Campaign[]; drivers?: { id: string; name: string }[] } };
+    try {
+      json = JSON.parse(raw) as typeof json;
+    } catch {
+      setError("Could not load campaigns. Run db:migrate if this is a fresh database.");
+      return;
+    }
+    if (!json.ok || !json.data) return;
     setCampaigns(json.data.campaigns || []);
     const next = (json.data.drivers || []) as { id: string; name: string }[];
     setDrivers(next);
@@ -65,6 +78,7 @@ export function CampaignsPanel() {
     }
     setBusy(true);
     setError(null);
+    setSendNote(null);
     try {
       const form = new FormData();
       form.set("title", title);
@@ -77,8 +91,41 @@ export function CampaignsPanel() {
         method: "POST",
         body: form,
       });
-      const json = await res.json();
+      const raw = await res.text();
+      let json: {
+        ok?: boolean;
+        error?: string;
+        data?: {
+          sent?: number;
+          delivered?: number;
+          failed?: number;
+          skipped?: number;
+          trackedLinks?: number;
+          scheduled?: boolean;
+        };
+      };
+      try {
+        json = JSON.parse(raw) as typeof json;
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Server returned an invalid response. Run db:migrate if campaigns were never migrated."
+            : `Could not send (${res.status}). The server may need migration 060/061 or returned an error page.`
+        );
+      }
       if (!json.ok) throw new Error(json.error || "Could not send");
+      const r = json.data;
+      if (r?.scheduled) {
+        setSendNote("Campaign scheduled.");
+      } else if (r) {
+        const links =
+          (r.trackedLinks ?? 0) > 0
+            ? ` · ${r.trackedLinks} tracked link(s) in SMS`
+            : "";
+        setSendNote(
+          `Sent to ${r.sent ?? 0} drivers · received (delivered) ${r.delivered ?? 0} · failed ${r.failed ?? 0} · skipped (opt-out) ${r.skipped ?? 0}${links}. Received uses GHL delivery status right after send; some phones update later.`
+        );
+      }
       setTitle("");
       setText("");
       setScheduledAt("");
@@ -97,6 +144,7 @@ export function CampaignsPanel() {
     const json = await res.json();
     if (!json.ok) return;
     setOpenTitle(json.data.campaign.title || "");
+    setOpenClickCount(Number(json.data.campaign.clickCount ?? 0));
     setReplies(json.data.campaign.replies || []);
     await load();
   }
@@ -129,6 +177,7 @@ export function CampaignsPanel() {
           className="w-full rounded-lg border border-[var(--xxii-line)] px-3 py-2 text-sm"
         />
         {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+        {sendNote ? <p className="text-sm text-emerald-700">{sendNote}</p> : null}
         <label className="block text-sm">
           <span className="mb-1 block text-[var(--xxii-muted)]">Send later</span>
           <input
@@ -223,7 +272,12 @@ export function CampaignsPanel() {
                   {" · "}
                   {campaign.status === "scheduled"
                     ? `scheduled ${campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : ""}`
-                    : `sent ${campaign.sentCount}`}
+                    : `sent ${campaign.sentCount}${
+                        (campaign.deliveredCount ?? 0) > 0
+                          ? ` · received ${campaign.deliveredCount}`
+                          : ""
+                      }${campaign.failedCount ? ` · failed ${campaign.failedCount}` : ""}${campaign.skippedCount ? ` · skipped ${campaign.skippedCount}` : ""}`}
+                  {(campaign.clickCount ?? 0) > 0 ? ` · clicks ${campaign.clickCount}` : ""}
                   {" · replies "}
                   {campaign.replyCount}
                 </span>
@@ -237,6 +291,7 @@ export function CampaignsPanel() {
         <section className="xxii-card p-4">
           <h2 className="text-sm font-bold">{openTitle}</h2>
           <p className="mt-1 text-xs text-[var(--xxii-muted)]">
+            {openClickCount > 0 ? `${openClickCount} link click(s) on this campaign. ` : ""}
             Only drivers who answered this campaign are listed.
           </p>
           {!replies.length ? (

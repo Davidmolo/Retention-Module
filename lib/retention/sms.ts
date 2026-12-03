@@ -26,9 +26,16 @@ export type SmsSendResult = {
   mocked: boolean;
   provider: "ghl" | "twilio" | "mock";
   providerMessageId: string | null;
+  /** GHL poll result; Twilio/mock usually empty. */
+  deliveryStatus?: string;
   error?: string;
   attachmentUrls?: string[];
 };
+
+export function isSmsHandsetDelivered(status: string | undefined | null): boolean {
+  const s = String(status || "").toLowerCase();
+  return s === "delivered" || s === "completed" || s === "read";
+}
 
 export type SmsMediaUpload = {
   buffer: Buffer;
@@ -179,6 +186,7 @@ async function sendViaGhl(
       mocked: false,
       provider: "ghl",
       providerMessageId: out.messageId,
+      deliveryStatus: out.deliveryStatus,
       attachmentUrls: out.attachmentUrls,
     };
   } catch (e) {

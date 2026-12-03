@@ -5,7 +5,15 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { getGpAdapter } from "@/lib/adapters/gp";
 import { getPool } from "@/lib/db";
 import { isRetentionExcludedDriverId } from "@/lib/retention/rosterExclusions";
-import { sendSms } from "@/lib/retention/sms";
+import {
+  refreshCampaignDeliveryForCampaign,
+  recordCampaignRecipientDelivery,
+} from "@/lib/driverComms/campaignDelivery";
+import {
+  buildTrackedSmsBody,
+  campaignClickTotal,
+} from "@/lib/driverComms/linkTracking";
+import { isSmsHandsetDelivered, sendSms } from "@/lib/retention/sms";
 import { retentionStore } from "@/lib/retention/store";
 
 export type CampaignSummary = {
@@ -15,6 +23,10 @@ export type CampaignSummary = {
   createdByName: string;
   createdByUserId: number;
   sentCount: number;
+  deliveredCount: number;
+  failedCount: number;
+  skippedCount: number;
+  clickCount: number;
   replyCount: number;
   unseenCount: number;
   createdAt: string;
@@ -34,8 +46,14 @@ export async function listCampaigns(): Promise<CampaignSummary[]> {
     console.error("[campaigns] due send", (error as Error).message);
   }
   const pool = getPool();
-  const counts = `(SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id) AS reply_count,
-            (SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id AND r.seen_at IS NULL) AS unseen_count
+  const replyCounts = `(SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id) AS reply_count,
+            (SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id AND r.seen_at IS NULL) AS unseen_count`;
+  const clickSum = `(SELECT COALESCE(SUM(l.click_count), 0) FROM driver_comms_campaign_links l WHERE l.campaign_id = c.id) AS click_count`;
+  const countsWithClicks = `${replyCounts},
+            ${clickSum}
+       FROM driver_comms_campaigns c
+      ORDER BY c.created_at DESC`;
+  const countsRepliesOnly = `${replyCounts}
        FROM driver_comms_campaigns c
       ORDER BY c.created_at DESC`;
   const base = `SELECT c.id, c.title, c.body, c.created_by_name, c.created_by_user_id,
@@ -43,12 +61,28 @@ export async function listCampaigns(): Promise<CampaignSummary[]> {
   let rows: RowDataPacket[];
   try {
     const [rich] = await pool.query<RowDataPacket[]>(
-      `${base}, c.status, c.scheduled_at, ${counts}`
+      `${base}, c.failed_count, c.skipped_count, c.delivered_count, c.status, c.scheduled_at, ${countsWithClicks}`
     );
     rows = rich;
   } catch {
-    const [plain] = await pool.query<RowDataPacket[]>(`${base}, ${counts}`);
-    rows = plain;
+    try {
+      const [mid] = await pool.query<RowDataPacket[]>(
+        `${base}, c.status, c.scheduled_at, ${countsWithClicks}`
+      );
+      rows = mid;
+    } catch {
+      try {
+        const [plain] = await pool.query<RowDataPacket[]>(
+          `${base}, ${countsWithClicks}`
+        );
+        rows = plain;
+      } catch {
+        const [minimal] = await pool.query<RowDataPacket[]>(
+          `${base}, ${countsRepliesOnly}`
+        );
+        rows = minimal;
+      }
+    }
   }
   return rows.map((row) => ({
     id: String(row.id),
@@ -57,6 +91,10 @@ export async function listCampaigns(): Promise<CampaignSummary[]> {
     createdByName: String(row.created_by_name || ""),
     createdByUserId: Number(row.created_by_user_id || 0),
     sentCount: Number(row.sent_count || 0),
+    deliveredCount: Number(row.delivered_count || 0),
+    failedCount: Number(row.failed_count || 0),
+    skippedCount: Number(row.skipped_count || 0),
+    clickCount: Number(row.click_count || 0),
     replyCount: Number(row.reply_count || 0),
     unseenCount: Number(row.unseen_count || 0),
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : "",
@@ -97,23 +135,34 @@ export async function createCampaign(input: {
     }
     await writeFile(path.join(dir, "manifest.json"), JSON.stringify(saved));
   }
-  await pool.query(
-    `INSERT INTO driver_comms_campaigns
-      (id, title, body, created_by_user_id, created_by_name, notify_email, sent_count,
-       scheduled_at, status, driver_ids_json)
-     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
-    [
-      id,
-      title,
-      body,
-      input.userId,
-      input.userName,
-      notifyEmail(input.username),
-      later && when ? when.toISOString().slice(0, 23).replace("T", " ") : null,
-      later ? "scheduled" : "sent",
-      input.driverIds?.length ? JSON.stringify(input.driverIds) : null,
-    ]
-  );
+  const notify = notifyEmail(input.username);
+  const scheduleSql = later && when ? when.toISOString().slice(0, 23).replace("T", " ") : null;
+  const driverJson = input.driverIds?.length ? JSON.stringify(input.driverIds) : null;
+  try {
+    await pool.query(
+      `INSERT INTO driver_comms_campaigns
+        (id, title, body, created_by_user_id, created_by_name, notify_email, sent_count,
+         scheduled_at, status, driver_ids_json)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+      [id, title, body, input.userId, input.userName, notify, scheduleSql, later ? "scheduled" : "sent", driverJson]
+    );
+  } catch (error) {
+    const msg = String(error);
+    if (!/Unknown column/i.test(msg)) throw error;
+    await pool.query(
+      `INSERT INTO driver_comms_campaigns
+        (id, title, body, created_by_user_id, created_by_name, notify_email, sent_count)
+       VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [id, title, body, input.userId, input.userName, notify]
+    );
+    if (later) {
+      const err = new Error(
+        "Scheduled campaigns need database migration 060_campaign_schedule.sql. Send now or run db:migrate."
+      );
+      (err as Error & { status?: number }).status = 503;
+      throw err;
+    }
+  }
   if (later) return { id, title, sent: 0, skipped: 0, failed: 0, scheduled: true };
   return deliverCampaign(id);
 }
@@ -145,13 +194,22 @@ async function campaignFiles(id: string) {
 
 async function deliverCampaign(id: string) {
   const pool = getPool();
-  const [locked] = await pool.query<ResultSetHeader>(
-    `UPDATE driver_comms_campaigns
-        SET status = 'sent', sent_count = -1
-      WHERE id = ? AND sent_count = 0
-        AND (scheduled_at IS NULL OR scheduled_at <= UTC_TIMESTAMP(3))`,
-    [id]
-  );
+  let locked: ResultSetHeader;
+  try {
+    [locked] = await pool.query<ResultSetHeader>(
+      `UPDATE driver_comms_campaigns
+          SET status = 'sent', sent_count = -1
+        WHERE id = ? AND sent_count = 0
+          AND (scheduled_at IS NULL OR scheduled_at <= UTC_TIMESTAMP(3))`,
+      [id]
+    );
+  } catch (error) {
+    if (!/Unknown column/i.test(String(error))) throw error;
+    [locked] = await pool.query<ResultSetHeader>(
+      `UPDATE driver_comms_campaigns SET sent_count = -1 WHERE id = ? AND sent_count = 0`,
+      [id]
+    );
+  }
   if (!locked.affectedRows) {
     return { id, title: "", sent: 0, skipped: 0, failed: 0, scheduled: false };
   }
@@ -161,7 +219,8 @@ async function deliverCampaign(id: string) {
   );
   const row = rows[0];
   const title = String(row?.title || "");
-  const body = String(row?.body || "");
+  const rawBody = String(row?.body || "");
+  const { body, linkCount } = await buildTrackedSmsBody(id, rawBody);
   let chosen: string[] | null = null;
   if (row?.driver_ids_json) {
     try {
@@ -180,6 +239,7 @@ async function deliverCampaign(id: string) {
   });
   const files = await campaignFiles(id);
   let sent = 0;
+  let delivered = 0;
   let skipped = 0;
   let failed = 0;
   for (const driver of targets) {
@@ -199,17 +259,62 @@ async function deliverCampaign(id: string) {
       continue;
     }
     sent += 1;
-    await pool.query(
-      `INSERT IGNORE INTO driver_comms_campaign_recipients (campaign_id, driver_id)
-       VALUES (?, ?)`,
-      [id, String(driver.id)]
+    if (isSmsHandsetDelivered(sms.deliveryStatus)) {
+      delivered += 1;
+    }
+    await recordCampaignRecipientDelivery(
+      id,
+      String(driver.id),
+      sms.providerMessageId,
+      sms.deliveryStatus
     );
   }
-  await pool.query(
-    `UPDATE driver_comms_campaigns SET sent_count = ?, status = 'sent' WHERE id = ?`,
-    [sent, id]
-  );
-  return { id, title, sent, skipped, failed, scheduled: false };
+  try {
+    await pool.query(
+      `UPDATE driver_comms_campaigns
+          SET sent_count = ?, delivered_count = ?, failed_count = ?, skipped_count = ?, status = 'sent'
+        WHERE id = ?`,
+      [sent, delivered, failed, skipped, id]
+    );
+  } catch (error) {
+    if (!/Unknown column/i.test(String(error))) throw error;
+    try {
+      await pool.query(
+        `UPDATE driver_comms_campaigns
+            SET sent_count = ?, failed_count = ?, skipped_count = ?, status = 'sent'
+          WHERE id = ?`,
+        [sent, failed, skipped, id]
+      );
+    } catch {
+      await pool.query(
+        `UPDATE driver_comms_campaigns SET sent_count = ?, status = 'sent' WHERE id = ?`,
+        [sent, id]
+      );
+    }
+  }
+  try {
+    const refreshed = await refreshCampaignDeliveryForCampaign(id);
+    delivered = refreshed.delivered;
+    await pool.query(
+      `UPDATE driver_comms_campaigns SET delivered_count = ? WHERE id = ?`,
+      [delivered, id]
+    );
+  } catch (error) {
+    if (!/Unknown column/i.test(String(error))) {
+      console.error("[campaigns] delivery refresh", (error as Error).message);
+    }
+  }
+
+  return {
+    id,
+    title,
+    sent,
+    delivered,
+    skipped,
+    failed,
+    trackedLinks: linkCount,
+    scheduled: false,
+  };
 }
 
 export async function sendDueCampaigns() {
@@ -249,6 +354,7 @@ export async function getCampaign(id: string, viewerUserId: number) {
   );
   const drivers = await getGpAdapter().listDrivers({ includeInactive: true });
   const names = new Map(drivers.map((d) => [String(d.id), d.name]));
+  const clickCount = await campaignClickTotal(id);
   return {
     id: String(campaign.id),
     title: String(campaign.title),
@@ -256,6 +362,7 @@ export async function getCampaign(id: string, viewerUserId: number) {
     createdByName: String(campaign.created_by_name),
     mine,
     sentCount: Number(campaign.sent_count || 0),
+    clickCount,
     replies: replies.map((row) => ({
       id: String(row.id),
       driverId: String(row.driver_id),

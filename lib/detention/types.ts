@@ -150,6 +150,8 @@ export type DetentionComplianceItem = {
   id: string;
   customer: string | null;
   loadNumber: string | null;
+  /** OpenRoad load page when link or TMS load id is known. */
+  loadLink: string | null;
   shipmentNumber: string | null;
   driverName: string | null;
   amount: number | null;
@@ -203,11 +205,11 @@ export type DetentionKpis = {
   followUpDue: number;
   paid: number;
   openAmount: number;
-  /** Sum collected on Paid claims (settled amount when set, else claim amount). */
+  /** Sum of manually entered received amounts on Paid claims (settled_amount). */
   paidAmount: number;
-  /** Amount expected on Paid claims. Missing expected counts as 0. */
+  /** Billed/expected amounts on Paid claims (amount from email or policy). */
   paidExpected: number;
-  /** Amount received on Paid claims. */
+  /** Actually received on Paid claims (settled_amount only). */
   paidReceived: number;
   /** Paid count ÷ all detentions, one decimal. */
   paidRate: number;

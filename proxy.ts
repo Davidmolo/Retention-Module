@@ -15,6 +15,7 @@ export async function proxy(request: NextRequest) {
     path.startsWith('/invite') ||
     path.startsWith('/api/invites') ||
     path.startsWith('/s/') ||
+    path.startsWith('/c/') ||
     path.startsWith('/api/survey') ||
     path.startsWith('/api/retention/sms/') ||
     path === '/detention/connect-ar-mailbox' ||

@@ -31,6 +31,32 @@ function money(n: number | null | undefined) {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+function OpenRoadLoadLine({
+  loadNumber,
+  loadLink,
+}: {
+  loadNumber: string | null;
+  loadLink: string | null;
+}) {
+  if (loadLink && loadNumber) {
+    return (
+      <>
+        Load{" "}
+        <a
+          href={loadLink}
+          target="_blank"
+          rel="noreferrer"
+          title="Open load in OpenRoad"
+          className="font-medium text-[var(--xxii-brand,#1e4d9c)] hover:underline"
+        >
+          {loadNumber}
+        </a>
+      </>
+    );
+  }
+  return <>Load {loadNumber || "—"}</>;
+}
+
 
 
 function monthKey(iso: string | null | undefined) {
@@ -724,7 +750,11 @@ export function DetentionComplianceView({
                       {visibleItems.map((item) => (
                         <div key={item.id} className="rounded-xl border border-border p-3 text-xs">
                           <div className="font-semibold">{item.customer || "—"}</div>
-                          <div className="text-slate-500">Load {item.loadNumber || "—"} · {formatWhen(item.emailDate)}</div>
+                          <div className="text-slate-500">
+                            <OpenRoadLoadLine loadNumber={item.loadNumber} loadLink={item.loadLink} />
+                            {" · "}
+                            {formatWhen(item.emailDate)}
+                          </div>
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <ComplianceMark value={item.dispatcherCompliance} />
                             <span>{item.dispatcherCompliance === "missed" ? money(DISPATCHER_UNANSWERED_FINE) : "No fine"}</span>
@@ -762,7 +792,7 @@ export function DetentionComplianceView({
                                 {item.customer || "—"}
                               </div>
                               <div className="text-xs text-slate-500">
-                                Load {item.loadNumber || "—"}
+                                <OpenRoadLoadLine loadNumber={item.loadNumber} loadLink={item.loadLink} />
                                 {item.shipmentNumber
                                   ? ` · Ship ${item.shipmentNumber}`
                                   : ""}
@@ -942,7 +972,7 @@ function ArComplianceSection({
                     {item.customer || "—"}
                   </div>
                   <div className="text-xs text-slate-500">
-                    Load {item.loadNumber || "—"}
+                    <OpenRoadLoadLine loadNumber={item.loadNumber} loadLink={item.loadLink} />
                     {item.shipmentNumber ? ` · Ship ${item.shipmentNumber}` : ""}
                   </div>
                 </td>

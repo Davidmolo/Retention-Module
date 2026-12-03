@@ -726,7 +726,20 @@ function DispatcherEmails({
                     <td className="px-3 py-2">
                       <div className="font-medium">{item.customer || "—"}</div>
                       <div className="text-slate-500">
-                        Load {item.loadNumber || "—"}
+                        Load{" "}
+                        {item.loadLink && item.loadNumber ? (
+                          <a
+                            href={item.loadLink}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="Open load in OpenRoad"
+                            className="font-medium text-[var(--xxii-brand,#1e4d9c)] hover:underline"
+                          >
+                            {item.loadNumber}
+                          </a>
+                        ) : (
+                          item.loadNumber || "—"
+                        )}
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">

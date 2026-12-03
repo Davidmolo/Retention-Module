@@ -14,7 +14,9 @@ import { DETENTION_OPEN_STATUS_SQL } from "@/lib/detention/types";
 const EMAIL_DAY = "DATE(COALESCE(email_date, created_at))";
 const AMT = "COALESCE(amount, 0)";
 const RCVD =
-  "CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END";
+  "CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, 0) ELSE 0 END";
+const PAID_EXPECTED =
+  "CASE WHEN status = 'Paid' THEN COALESCE(amount, 0) ELSE 0 END";
 const MINS = "COALESCE(detention_mins, 0)";
 
 function money(n: unknown): number {
@@ -48,12 +50,12 @@ export async function getDetentionKpisForWindow(
        SUM(CASE WHEN status IN ('Pending POD','Docs Pending') THEN 1 ELSE 0 END) AS pending_pod_count,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS submitted_count,
        SUM(CASE WHEN status IN (${DETENTION_OPEN_STATUS_SQL}) THEN ${AMT} ELSE 0 END) AS open_amount,
-       SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END) AS paid_amount,
+       SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, 0) ELSE 0 END) AS paid_amount,
        SUM(${AMT}) AS billed_amount,
        SUM(CASE WHEN status IN (${DETENTION_OPEN_STATUS_SQL}) THEN ${AMT} ELSE 0 END) AS outstanding_amount,
        SUM(${RCVD}) AS received_amount,
        SUM(CASE WHEN status IN ('Paid','Denied') THEN ${AMT} ELSE 0 END) AS decided_amount,
-       SUM(CASE WHEN status = 'Paid' THEN ${AMT} ELSE 0 END) AS paid_billed_amount,
+       SUM(${PAID_EXPECTED}) AS paid_billed_amount,
        SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, 0) ELSE 0 END) AS paid_received,
        SUM(${MINS}) AS total_mins
      FROM detentions
@@ -73,8 +75,8 @@ export async function getDetentionKpisForWindow(
     paid: Number(r.paid_count || 0),
     openAmount: money(r.open_amount),
     paidAmount: money(r.paid_amount),
-    paidExpected: money(r.paid_received),
-    paidReceived: money(r.paid_billed_amount),
+    paidExpected: money(r.paid_billed_amount),
+    paidReceived: money(r.paid_received),
     paidRate:
       total > 0
         ? Math.round((Number(r.paid_count || 0) / total) * 1000) / 10

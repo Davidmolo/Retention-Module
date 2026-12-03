@@ -552,9 +552,15 @@ export async function getDetentionComplianceByDispatcher(
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        id, customer, load_number, shipment_number, driver_name, amount, status,
-       email_date, thread_url, thread_id, message_id, source,
+       email_date, thread_url, thread_id, message_id, source, load_link,
        dispatcher, dispatcher_email,
-       dispatcher_replied_at, dispatcher_compliance
+       dispatcher_replied_at, dispatcher_compliance,
+       (SELECT l.id FROM loads l
+          WHERE l.gp_load IS NOT NULL
+            AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
+                REPLACE(REPLACE(TRIM(detentions.load_number), '#', ''), ' ', '')
+          ORDER BY l.id DESC
+          LIMIT 1) AS openroad_load_id
      FROM detentions
      WHERE ${whereSql}
      ORDER BY dispatcher ASC, COALESCE(email_date, created_at) DESC`,
@@ -673,6 +679,10 @@ export async function getDetentionComplianceByDispatcher(
       id: String(r.id),
       customer: r.customer ? String(r.customer) : null,
       loadNumber: r.load_number ? String(r.load_number) : null,
+      loadLink: openRoadLoadHref(
+        r.load_link ? String(r.load_link) : null,
+        r.openroad_load_id == null ? null : Number(r.openroad_load_id)
+      ),
       shipmentNumber: r.shipment_number ? String(r.shipment_number) : null,
       driverName: r.driver_name ? String(r.driver_name) : null,
       amount: r.amount == null ? null : Number(r.amount),
@@ -837,9 +847,15 @@ export async function getArComplianceGroup(): Promise<DetentionComplianceGroup> 
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        id, customer, load_number, shipment_number, driver_name, amount, status,
-       email_date, thread_url, dispatcher, dispatcher_email,
+       email_date, thread_url, load_link, dispatcher, dispatcher_email,
        dispatcher_replied_at, last_reply_from, last_reply_at,
-       ar_replied_at, ar_compliance
+       ar_replied_at, ar_compliance,
+       (SELECT l.id FROM loads l
+          WHERE l.gp_load IS NOT NULL
+            AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
+                REPLACE(REPLACE(TRIM(detentions.load_number), '#', ''), ' ', '')
+          ORDER BY l.id DESC
+          LIMIT 1) AS openroad_load_id
      FROM detentions
      WHERE dispatcher_replied_at IS NOT NULL
         OR ar_replied_at IS NOT NULL
@@ -882,6 +898,10 @@ export async function getArComplianceGroup(): Promise<DetentionComplianceGroup> 
       id: String(r.id),
       customer: r.customer ? String(r.customer) : null,
       loadNumber: r.load_number ? String(r.load_number) : null,
+      loadLink: openRoadLoadHref(
+        r.load_link ? String(r.load_link) : null,
+        r.openroad_load_id == null ? null : Number(r.openroad_load_id)
+      ),
       shipmentNumber: r.shipment_number ? String(r.shipment_number) : null,
       driverName: r.driver_name ? String(r.driver_name) : null,
       amount: r.amount == null ? null : Number(r.amount),

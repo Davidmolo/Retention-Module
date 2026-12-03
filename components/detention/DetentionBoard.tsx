@@ -746,10 +746,12 @@ export function DetentionBoard() {
                             : "—")}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums">
-                        {row.settledAmount == null ? "—" : money(row.settledAmount)}
+                        {row.amount == null ? "—" : money(row.amount)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums text-emerald-700">
-                        {money(row.amount)}
+                        {row.status === "Paid" && row.settledAmount != null
+                          ? money(row.settledAmount)
+                          : "—"}
                       </td>
                       <td className="px-3 py-3">
                         <DetentionStatusPill status={row.status} />
@@ -1089,7 +1091,7 @@ function DetentionDetailDrawer({
                     Changing this recalculates amount below
                   </span>
                 </Field>
-                <Field label="Amount received">
+                <Field label="Amount expected">
                   <input
                     type="number"
                     step="0.01"
@@ -1107,7 +1109,7 @@ function DetentionDetailDrawer({
                     className="w-full rounded-lg border border-border px-2 py-1.5 font-semibold"
                   />
                 </Field>
-                <Field label="Amount expected">
+                <Field label="Amount received (manual when Paid)">
                   <input
                     type="number"
                     step="0.01"

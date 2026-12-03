@@ -356,6 +356,8 @@ export async function sendGhlSms(opts: {
   contactId: string;
   conversationId: string | null;
   attachmentUrls: string[];
+  /** Lowercase GHL status after a short poll (empty if unknown). */
+  deliveryStatus: string;
 }> {
   const message = String(opts.body || "").trim();
   const preset = (opts.attachments || [])
@@ -416,6 +418,7 @@ export async function sendGhlSms(opts: {
   }
 
   const messageId = result.messageId ? String(result.messageId) : null;
+  let deliveryStatus = messageId ? "pending" : "";
 
   // GHL often accepts the POST then fails delivery async (e.g. country block).
   if (messageId) {
@@ -423,6 +426,7 @@ export async function sendGhlSms(opts: {
       await sleep(700);
       try {
         const st = await getGhlMessageStatus(messageId);
+        if (st.status) deliveryStatus = st.status;
         if (st.status === "failed" || st.status === "undelivered") {
           throw new Error(
             st.error ||
@@ -454,5 +458,6 @@ export async function sendGhlSms(opts: {
       : null,
     messageId,
     attachmentUrls,
+    deliveryStatus,
   };
 }
