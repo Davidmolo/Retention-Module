@@ -164,7 +164,21 @@ export async function createCampaign(input: {
     }
   }
   if (later) return { id, title, sent: 0, skipped: 0, failed: 0, scheduled: true };
-  return deliverCampaign(id);
+  // Send in background — syncing dozens of GHL SMS can exceed nginx read timeout (HTML 504).
+  void deliverCampaign(id).catch((error) => {
+    console.error("[campaigns] background deliver", (error as Error).message);
+  });
+  return {
+    id,
+    title,
+    sent: 0,
+    delivered: 0,
+    skipped: 0,
+    failed: 0,
+    trackedLinks: 0,
+    scheduled: false,
+    sending: true,
+  };
 }
 
 async function campaignFiles(id: string) {

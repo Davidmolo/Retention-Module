@@ -102,6 +102,7 @@ export function CampaignsPanel() {
           skipped?: number;
           trackedLinks?: number;
           scheduled?: boolean;
+          sending?: boolean;
         };
       };
       try {
@@ -117,6 +118,10 @@ export function CampaignsPanel() {
       const r = json.data;
       if (r?.scheduled) {
         setSendNote("Campaign scheduled.");
+      } else if (r?.sending) {
+        setSendNote(
+          "Campaign is sending in the background. Refresh this page in a minute for sent, failed, skipped, clicks, and received counts."
+        );
       } else if (r) {
         const links =
           (r.trackedLinks ?? 0) > 0
@@ -272,11 +277,13 @@ export function CampaignsPanel() {
                   {" · "}
                   {campaign.status === "scheduled"
                     ? `scheduled ${campaign.scheduledAt ? new Date(campaign.scheduledAt).toLocaleString() : ""}`
-                    : `sent ${campaign.sentCount}${
-                        (campaign.deliveredCount ?? 0) > 0
-                          ? ` · received ${campaign.deliveredCount}`
-                          : ""
-                      }${campaign.failedCount ? ` · failed ${campaign.failedCount}` : ""}${campaign.skippedCount ? ` · skipped ${campaign.skippedCount}` : ""}`}
+                    : campaign.sentCount < 0
+                      ? "sending…"
+                      : `sent ${campaign.sentCount}${
+                          (campaign.deliveredCount ?? 0) > 0
+                            ? ` · received ${campaign.deliveredCount}`
+                            : ""
+                        }${campaign.failedCount ? ` · failed ${campaign.failedCount}` : ""}${campaign.skippedCount ? ` · skipped ${campaign.skippedCount}` : ""}`}
                   {(campaign.clickCount ?? 0) > 0 ? ` · clicks ${campaign.clickCount}` : ""}
                   {" · replies "}
                   {campaign.replyCount}

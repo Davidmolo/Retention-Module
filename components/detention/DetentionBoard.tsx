@@ -17,6 +17,10 @@ import {
   Search,
 } from "lucide-react";
 import {
+  detentionExpectedAmount,
+  detentionReceivedAmount,
+} from "@/lib/detention/amounts";
+import {
   DETENTION_STATUSES,
   type DetentionAnalytics,
   type DetentionKpis,
@@ -746,12 +750,12 @@ export function DetentionBoard() {
                             : "—")}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums">
-                        {row.amount == null ? "—" : money(row.amount)}
+                        {money(detentionExpectedAmount(row.amount, row.billableAmount))}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 tabular-nums text-emerald-700">
-                        {row.status === "Paid" && row.settledAmount != null
-                          ? money(row.settledAmount)
-                          : "—"}
+                        {money(
+                          detentionReceivedAmount(row.status, row.settledAmount)
+                        )}
                       </td>
                       <td className="px-3 py-3">
                         <DetentionStatusPill status={row.status} />
@@ -1096,7 +1100,9 @@ function DetentionDetailDrawer({
                     type="number"
                     step="0.01"
                     min="0"
-                    value={d.amount ?? ""}
+                    value={
+                      detentionExpectedAmount(d.amount, d.billableAmount) ?? ""
+                    }
                     disabled={saving}
                     onChange={(e) => {
                       const v =
