@@ -1031,7 +1031,20 @@ function DetentionDetailDrawer({
                   <select
                     value={d.status}
                     disabled={saving}
-                    onChange={(e) => void patch({ status: e.target.value })}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (
+                        next === "Paid" &&
+                        (d.settledAmount == null ||
+                          !Number.isFinite(d.settledAmount))
+                      ) {
+                        setError(
+                          "Enter amount received before marking as Paid."
+                        );
+                        return;
+                      }
+                      void patch({ status: next });
+                    }}
                     className="w-full rounded-lg border border-border px-2 py-1.5"
                   >
                     {statuses.map((s) => (
@@ -1125,6 +1138,15 @@ function DetentionDetailDrawer({
                     onChange={(e) => {
                       const v =
                         e.target.value === "" ? null : Number(e.target.value);
+                      if (
+                        d.status === "Paid" &&
+                        (v == null || !Number.isFinite(v))
+                      ) {
+                        setError(
+                          "Amount received is required while status is Paid."
+                        );
+                        return;
+                      }
                       void patch({ settledAmount: v });
                     }}
                     className="w-full rounded-lg border border-border px-2 py-1.5"

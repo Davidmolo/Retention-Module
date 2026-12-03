@@ -18,3 +18,24 @@ export function detentionReceivedAmount(
   if (settledAmount == null || !Number.isFinite(settledAmount)) return null;
   return settledAmount;
 }
+
+export function isDetentionReceivedAmountValid(
+  value: number | null | undefined
+): boolean {
+  return value != null && Number.isFinite(value);
+}
+
+/** Paid claims must have a manually entered received amount. */
+export function assertPaidHasReceivedAmount(
+  status: string,
+  settledAmount: number | null | undefined
+): void {
+  if (status !== "Paid") return;
+  if (!isDetentionReceivedAmountValid(settledAmount)) {
+    const err = new Error(
+      "Amount received is required when status is Paid."
+    );
+    (err as Error & { status?: number }).status = 400;
+    throw err;
+  }
+}

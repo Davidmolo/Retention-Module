@@ -6,6 +6,7 @@ import {
   dispatcherMatchKeys,
   uniqueCanonicalDispatchers,
 } from "./dispatcherNames";
+import { assertPaidHasReceivedAmount } from "./amounts";
 import {
   resolveArCompliance,
   resolveDispatcherCompliance,
@@ -450,6 +451,13 @@ export async function updateDetention(
     (err as Error & { status?: number }).status = 404;
     throw err;
   }
+
+  const nextStatus = patch.status ?? current.status;
+  const nextSettled =
+    patch.settledAmount !== undefined
+      ? patch.settledAmount
+      : current.settledAmount;
+  assertPaidHasReceivedAmount(nextStatus, nextSettled);
 
   const pool = getPool();
   const sets: string[] = [];
