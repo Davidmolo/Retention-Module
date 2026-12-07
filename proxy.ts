@@ -15,6 +15,9 @@ export async function proxy(request: NextRequest) {
     path.startsWith('/invite') ||
     path.startsWith('/api/invites') ||
     path.startsWith('/s/') ||
+    path.startsWith('/hire') ||
+    path.startsWith('/api/culture/hire') ||
+    path.startsWith('/api/culture/apply') ||
     path.startsWith('/c/') ||
     path.startsWith('/api/survey') ||
     path.startsWith('/api/retention/sms/') ||
@@ -33,6 +36,8 @@ export async function proxy(request: NextRequest) {
     path.startsWith('/gross-profit') ||
     path.startsWith('/retention') ||
     path.startsWith('/detention') ||
+    path.startsWith('/culture') ||
+    path.startsWith('/api/culture') ||
     path.startsWith('/driver-comms') ||
     path.startsWith('/api/detention') ||
     path.startsWith('/api/retention') ||

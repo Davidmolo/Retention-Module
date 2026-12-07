@@ -1,0 +1,465 @@
+"use client";
+
+import clsx from "clsx";
+import { useEffect, useState } from "react";
+import type { InvitationCategory } from "@/lib/culture/types";
+import { Button } from "@/components/ui/button";
+import { cultureApi, cultureUpload } from "@/lib/culture/client";
+import { cultureFieldClass, CultureCard } from "./ui";
+
+type Word = { id: string; label: string };
+type Step = "intro" | "words1" | "words2" | "done";
+
+export function InviteCultureSurvey({ token }: { token: string }) {
+  const [ctx, setCtx] = useState<{
+    category: InvitationCategory;
+    positions: { id: string; title: string }[];
+    wordBank: Word[];
+    email: string | null;
+    positionId: string | null;
+  } | null>(null);
+  const [step, setStep] = useState<Step>("intro");
+  const [sessionId, setSessionId] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [positionIds, setPositionIds] = useState<string[]>([]);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [s1, setS1] = useState<string[]>([]);
+  const [s2, setS2] = useState<string[]>([]);
+  const [patternLabel, setPatternLabel] = useState("");
+
+  useEffect(() => {
+    cultureApi<typeof ctx>(`/api/culture/hire/${token}`)
+      .then((data) => {
+        setCtx(data);
+        if (data?.email) setEmail(data.email);
+        if (data?.positionId) setPositionIds([data.positionId]);
+      })
+      .catch(console.error);
+  }, [token]);
+
+  function toggle(list: string[], id: string, set: (v: string[]) => void) {
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  }
+
+  if (!ctx) {
+    return <div className="xxii-card xxii-skeleton h-48 w-full rounded-lg" />;
+  }
+
+  const showResume = ctx.category === "applicant";
+  const pickPositions =
+    ctx.category === "applicant" && ctx.positions.length > 1;
+
+  return (
+    <WordSurveyBody
+      step={step}
+      setStep={setStep}
+      wordBank={ctx.wordBank}
+      positions={ctx.positions}
+      showResume={showResume}
+      pickPositions={pickPositions}
+      resumeFile={resumeFile}
+      setResumeFile={setResumeFile}
+      firstName={firstName}
+      setFirstName={setFirstName}
+      lastName={lastName}
+      setLastName={setLastName}
+      email={email}
+      setEmail={setEmail}
+      positionIds={positionIds}
+      setPositionIds={setPositionIds}
+      s1={s1}
+      setS1={setS1}
+      s2={s2}
+      setS2={setS2}
+      patternLabel={patternLabel}
+      subtitle={
+        ctx.category === "general"
+          ? "General culture survey — not tied to a specific job posting."
+          : "Applicant survey — role fit may be evaluated against open positions."
+      }
+      onStart={async () => {
+        const res = await cultureApi<{ sessionId: string }>(
+          `/api/culture/hire/${token}/start`,
+          {
+            method: "POST",
+            body: JSON.stringify({ firstName, lastName, email, positionIds }),
+          },
+        );
+        setSessionId(res.sessionId);
+        if (showResume && resumeFile) {
+          await cultureUpload(
+            `/api/culture/hire/${token}/sessions/${res.sessionId}/resume`,
+            resumeFile,
+          );
+        }
+        setStep("words1");
+      }}
+      onSubmit={async () => {
+        const res = await cultureApi<{ patternLabel: string }>(
+          `/api/culture/hire/${token}/sessions/${sessionId}/submit`,
+          {
+            method: "POST",
+            body: JSON.stringify({ section1WordIds: s1, section2WordIds: s2 }),
+          },
+        );
+        setPatternLabel(res.patternLabel);
+        setStep("done");
+      }}
+      toggle={toggle}
+    />
+  );
+}
+
+export function ApplyCultureSurvey({
+  companySlug,
+  positionSlug,
+  mode = "applicant",
+}: {
+  companySlug: string;
+  positionSlug?: string;
+  mode?: "applicant" | "general";
+}) {
+  const base = positionSlug
+    ? `/api/culture/apply/${companySlug}/${positionSlug}`
+    : `/api/culture/apply/${companySlug}`;
+  const startPath = positionSlug
+    ? `${base}/start`
+    : `/api/culture/apply/${companySlug}/start`;
+
+  const [ctx, setCtx] = useState<{
+    companyName: string;
+    positions: { id: string; title: string }[];
+    selectedPosition: { id: string } | null;
+    wordBank: Word[];
+  } | null>(null);
+  const [step, setStep] = useState<Step>("intro");
+  const [sessionId, setSessionId] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [positionIds, setPositionIds] = useState<string[]>([]);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [s1, setS1] = useState<string[]>([]);
+  const [s2, setS2] = useState<string[]>([]);
+  const [patternLabel, setPatternLabel] = useState("");
+
+  useEffect(() => {
+    cultureApi<typeof ctx>(base)
+      .then((data) => {
+        setCtx(data);
+        if (mode === "applicant" && data?.selectedPosition) {
+          setPositionIds([data.selectedPosition.id]);
+        }
+      })
+      .catch(console.error);
+  }, [base, mode]);
+
+  function toggle(list: string[], id: string, set: (v: string[]) => void) {
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  }
+
+  if (!ctx) {
+    return <div className="xxii-card xxii-skeleton h-48 w-full rounded-lg" />;
+  }
+
+  const showResume = mode === "applicant";
+  const pickPositions =
+    !positionSlug &&
+    ctx.positions.length > 0 &&
+    (mode === "general" ? ctx.positions.length >= 1 : ctx.positions.length > 1);
+
+  return (
+    <WordSurveyBody
+      step={step}
+      setStep={setStep}
+      wordBank={ctx.wordBank}
+      positions={ctx.positions}
+      showResume={showResume}
+      pickPositions={pickPositions}
+      resumeFile={resumeFile}
+      setResumeFile={setResumeFile}
+      firstName={firstName}
+      setFirstName={setFirstName}
+      lastName={lastName}
+      setLastName={setLastName}
+      email={email}
+      setEmail={setEmail}
+      positionIds={positionIds}
+      setPositionIds={setPositionIds}
+      s1={s1}
+      setS1={setS1}
+      s2={s2}
+      setS2={setS2}
+      patternLabel={patternLabel}
+      header={
+        <p className="mb-4 text-sm font-medium text-muted-foreground">{ctx.companyName}</p>
+      }
+      subtitle={
+        mode === "general"
+          ? "Share your work style — positions are optional."
+          : "Apply and complete the culture survey for open roles."
+      }
+      onStart={async () => {
+        const res = await cultureApi<{ sessionId: string }>(startPath, {
+          method: "POST",
+          body: JSON.stringify({
+            firstName,
+            lastName,
+            email,
+            positionIds,
+          }),
+        });
+        setSessionId(res.sessionId);
+        if (showResume && resumeFile) {
+          await cultureUpload(
+            `/api/culture/apply/${companySlug}/sessions/${res.sessionId}/resume`,
+            resumeFile,
+          );
+        }
+        setStep("words1");
+      }}
+      onSubmit={async () => {
+        const res = await cultureApi<{ patternLabel: string }>(
+          `/api/culture/apply/${companySlug}/sessions/${sessionId}/submit`,
+          {
+            method: "POST",
+            body: JSON.stringify({ section1WordIds: s1, section2WordIds: s2 }),
+          },
+        );
+        setPatternLabel(res.patternLabel);
+        setStep("done");
+      }}
+      toggle={toggle}
+    />
+  );
+}
+
+function WordSurveyBody(props: {
+  step: Step;
+  setStep: (s: Step) => void;
+  wordBank: Word[];
+  positions: { id: string; title: string }[];
+  showResume: boolean;
+  pickPositions: boolean;
+  resumeFile: File | null;
+  setResumeFile: (f: File | null) => void;
+  firstName: string;
+  setFirstName: (v: string) => void;
+  lastName: string;
+  setLastName: (v: string) => void;
+  email: string;
+  setEmail: (v: string) => void;
+  positionIds: string[];
+  setPositionIds: (v: string[]) => void;
+  s1: string[];
+  setS1: (v: string[]) => void;
+  s2: string[];
+  setS2: (v: string[]) => void;
+  patternLabel: string;
+  header?: React.ReactNode;
+  subtitle?: string;
+  onStart: () => Promise<void>;
+  onSubmit: () => Promise<void>;
+  toggle: (
+    list: string[],
+    id: string,
+    set: (v: string[]) => void,
+  ) => void;
+}) {
+  const {
+    step,
+    wordBank,
+    showResume,
+    pickPositions,
+    resumeFile,
+    setResumeFile,
+    firstName,
+    setFirstName,
+    lastName,
+    setLastName,
+    email,
+    setEmail,
+    positionIds,
+    setPositionIds,
+    positions,
+    s1,
+    setS1,
+    s2,
+    setS2,
+    patternLabel,
+    header,
+    subtitle,
+    onStart,
+    onSubmit,
+    toggle,
+    setStep,
+  } = props;
+
+  const [starting, setStarting] = useState(false);
+
+  async function handleStart() {
+    setStarting(true);
+    try {
+      await onStart();
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  return (
+    <CultureCard className="w-full p-6 sm:p-8">
+      {header}
+      <h1 className="text-lg font-semibold tracking-tight text-foreground">
+        Culture survey
+      </h1>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {subtitle ??
+          "Select words that describe you. There are no right or wrong answers."}
+      </p>
+      {step === "intro" && (
+        <div className="mt-6 space-y-3">
+          <input
+            className={cultureFieldClass}
+            placeholder="First name"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+          />
+          <input
+            className={cultureFieldClass}
+            placeholder="Last name"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+          />
+          <input
+            className={cultureFieldClass}
+            placeholder="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          {pickPositions && (
+            <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Positions (optional)
+              </p>
+              {positions.map((p) => (
+                <label key={p.id} className="flex cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="rounded border-input"
+                    checked={positionIds.includes(p.id)}
+                    onChange={() => toggle(positionIds, p.id, setPositionIds)}
+                  />
+                  {p.title}
+                </label>
+              ))}
+            </div>
+          )}
+          {showResume && (
+            <label className="block text-sm">
+              <span className="text-xs font-medium text-muted-foreground">
+                Resume (optional, PDF or Word)
+              </span>
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,application/pdf"
+                className="mt-1 block w-full text-sm"
+                onChange={(e) => setResumeFile(e.target.files?.[0] ?? null)}
+              />
+              {resumeFile ? (
+                <span className="mt-1 text-xs text-muted-foreground">{resumeFile.name}</span>
+              ) : null}
+            </label>
+          )}
+          <Button
+            type="button"
+            size="lg"
+            className="mt-2 w-full sm:w-auto"
+            disabled={starting}
+            onClick={() => void handleStart()}
+          >
+            {starting ? "Starting…" : "Continue"}
+          </Button>
+        </div>
+      )}
+      {step === "words1" && (
+        <WordGrid
+          title="Section 1 — traits"
+          words={wordBank}
+          selected={s1}
+          onToggle={(id) => toggle(s1, id, setS1)}
+          onNext={() => setStep("words2")}
+        />
+      )}
+      {step === "words2" && (
+        <WordGrid
+          title="Section 2 — at work"
+          words={wordBank}
+          selected={s2}
+          onToggle={(id) => toggle(s2, id, setS2)}
+          onNext={() => void onSubmit()}
+          nextLabel="Submit"
+        />
+      )}
+      {step === "done" && (
+        <div className="mt-8 rounded-lg bg-[var(--xxii-blue-soft)] px-4 py-5 text-center text-sm">
+          <p className="font-medium text-foreground">Thank you for completing the survey.</p>
+          <p className="mt-2 text-muted-foreground">
+            Profile:{" "}
+            <span className="font-semibold text-[var(--xxii-blue)]">{patternLabel}</span>
+          </p>
+        </div>
+      )}
+    </CultureCard>
+  );
+}
+
+function WordGrid({
+  title,
+  words,
+  selected,
+  onToggle,
+  onNext,
+  nextLabel = "Next",
+}: {
+  title: string;
+  words: Word[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  onNext: () => void;
+  nextLabel?: string;
+}) {
+  const selectedSet = new Set(selected);
+
+  return (
+    <div className="mt-6">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Tap every word that applies to you.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {words.map((w) => {
+          const on = selectedSet.has(w.id);
+          return (
+            <button
+              key={w.id}
+              type="button"
+              onClick={() => onToggle(w.id)}
+              className={clsx(
+                "rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
+                on
+                  ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white shadow-sm"
+                  : "border-border bg-background text-foreground hover:border-[var(--xxii-blue)]/50 hover:bg-muted/40",
+              )}
+            >
+              {w.label}
+            </button>
+          );
+        })}
+      </div>
+      <Button type="button" size="lg" className="mt-8 w-full sm:w-auto" onClick={onNext}>
+        {nextLabel}
+      </Button>
+    </div>
+  );
+}

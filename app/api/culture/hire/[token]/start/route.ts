@@ -1,0 +1,28 @@
+import { fail, ok } from "@/lib/http";
+import { startInviteSession } from "@/lib/culture/store";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ token: string }> },
+) {
+  try {
+    const { token } = await params;
+    const body = (await request.json()) as {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      positionIds?: string[];
+    };
+    const result = await startInviteSession(token, {
+      firstName: body.firstName ?? "",
+      lastName: body.lastName ?? "",
+      email: body.email ?? "",
+      positionIds: body.positionIds,
+    });
+    return ok(result);
+  } catch (error) {
+    return fail(error);
+  }
+}

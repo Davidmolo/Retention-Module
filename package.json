@@ -49,7 +49,9 @@
     "cron:daily-tms": "bash scripts/cron/daily-tms.sh",
     "cron:weekly-gp": "bash scripts/cron/weekly-gp.sh",
     "cron:daily-retention": "bash scripts/cron/daily-retention.sh",
-    "cron:fuel": "bash scripts/cron/fuel.sh"
+    "cron:fuel": "bash scripts/cron/fuel.sh",
+    "culture:import": "node scripts/import-culture-index.mjs",
+    "culture:seed-demo": "node scripts/seed-culture-demo.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
@@ -67,6 +69,7 @@
     "nanoid": "^6.0.1",
     "next": "16.2.6",
     "nodemailer": "^10.0.10",
+    "pdfkit": "^0.21.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "3.8.0",
@@ -80,6 +83,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^24",
     "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@types/ssh2-sftp-client": "^9.0.6",

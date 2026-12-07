@@ -29,7 +29,8 @@ type PageKey =
   | 'retention'
   | 'settings'
   | 'detention'
-  | 'driver-comms';
+  | 'driver-comms'
+  | 'culture-survey';
 
 interface NavigationProps {
   currentPage: PageKey;
@@ -77,6 +78,23 @@ const DETENTION_CHILDREN: { href: string; label: string; match: string }[] = [
     label: 'Compliance',
     match: '/detention/compliance',
   },
+];
+
+const CULTURE_CHILDREN: { href: string; label: string; match: string }[] = [
+  { href: '/culture', label: 'Overview', match: '/culture' },
+  { href: '/culture/surveys', label: 'Surveys', match: '/culture/surveys' },
+  { href: '/culture/positions', label: 'Positions', match: '/culture/positions' },
+  {
+    href: '/culture/invitations',
+    label: 'Invitations',
+    match: '/culture/invitations',
+  },
+  {
+    href: '/culture/org-charts',
+    label: 'Org charts',
+    match: '/culture/org-charts',
+  },
+  { href: '/culture/users', label: 'Users', match: '/culture/users' },
 ];
 
 const DRIVER_COMMS_CHILDREN: { href: string; label: string; match: string }[] =
@@ -134,6 +152,10 @@ function NavigationInner({ currentPage }: NavigationProps) {
     () =>
       currentPage === 'driver-comms' || pathname.startsWith('/driver-comms')
   );
+  const [cultureOpen, setCultureOpen] = useState(
+    () =>
+      currentPage === 'culture-survey' || pathname.startsWith('/culture')
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -160,7 +182,9 @@ function NavigationInner({ currentPage }: NavigationProps) {
   const showRetention = canAccessModule(modules, 'retention');
   const showDetention = canAccessModule(modules, 'detention');
   const showDriverComms = canAccessModule(modules, 'driver-comms');
+  const showCultureSurvey = canAccessModule(modules, 'culture-survey');
   const onDetention = pathname.startsWith('/detention');
+  const onCulture = pathname.startsWith('/culture');
   const onDriverComms = pathname.startsWith('/driver-comms');
 
   const handleLogout = async () => {
@@ -217,7 +241,8 @@ function NavigationInner({ currentPage }: NavigationProps) {
                 currentPage === 'dashboard' &&
                   !onSettings &&
                   !onRetention &&
-                  !onDetention
+                  !onDetention &&
+                  !onCulture
               )}
             >
               Dashboard
@@ -326,6 +351,48 @@ function NavigationInner({ currentPage }: NavigationProps) {
                     const active =
                       item.match === '/detention'
                         ? pathname === '/detention'
+                        : pathname.startsWith(item.match);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setOpen(false)}
+                        className={linkClass(active)}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {showCultureSurvey && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setCultureOpen((v) => !v)}
+                aria-expanded={cultureOpen}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm font-medium transition ${
+                  onCulture
+                    ? 'bg-muted/60 text-foreground'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                Culture / Hiring
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 transition-transform ${
+                    cultureOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+              {cultureOpen && (
+                <div className="mt-1 ml-2 pl-2 border-l border-border space-y-1">
+                  {CULTURE_CHILDREN.map((item) => {
+                    const active =
+                      item.match === '/culture'
+                        ? pathname === '/culture'
                         : pathname.startsWith(item.match);
                     return (
                       <Link

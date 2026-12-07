@@ -1,4 +1,74 @@
 export const text = {
+  culture: {
+    moduleTitle: 'Culture / hiring',
+    overviewTitle: 'Overview',
+    overviewSubtitle:
+      'Hiring surveys, position fit, and applicant pipeline for XXII Century.',
+    positionsTitle: 'Positions',
+    positionsSubtitle: 'Open roles, ideal profiles, and public apply links.',
+    invitationsTitle: 'Invitations',
+    invitationsSubtitle: 'Invite links and email delivery for culture surveys.',
+    backSurveys: '← Back to surveys',
+    backInvitations: '← Back to invitations',
+    invitationDetailTitle: 'Invitation',
+    invitationInfoSection: 'Invitation information',
+    positionInfoSection: 'Position information',
+    surveysTitle: 'Surveys',
+    surveysSubtitle: 'Completed assessments with trait and job-behavior profiles.',
+    positionDetailTitle: 'Position',
+    deletePosition: 'Delete position',
+    deletePositionConfirm:
+      'Delete this position? Invitations will be unlinked; survey history stays.',
+    surveyDetailTitle: 'Survey',
+    emptyPositions: 'No positions yet. Add one to start collecting applicants.',
+    emptySurveys: 'No completed surveys yet.',
+    emptyInvitations: 'No invitations yet.',
+    orgChartDetailTitle: 'Org chart',
+    orgChartDetails: 'Chart details',
+    orgChartVisualNote:
+      'Interactive org layout from Culture Index is not editable here yet; metadata is synced from export.',
+    backOrgCharts: '← Back to org charts',
+    portalUserDetailTitle: 'Portal user',
+    portalUserDetails: 'User details',
+    backPortalUsers: '← Back to users',
+    orgChartsTitle: 'Org charts',
+    orgChartsSubtitle:
+      'Organization charts from Culture Index export. Card view matches CI layout (top 4 patterns + Other).',
+    orgChartMixNote:
+      'Culture Index shows pattern mix per org chart from chart members. Per-chart mix is not in your export yet, so cards show chart metadata only.',
+    orgChartOverviewNote:
+      'Each card is a different chart from Culture Index. Pattern mix per chart appears after member data is imported.',
+    orgChartCardNoMix:
+      'Open for chart details. Trait mix per chart is not synced from export yet.',
+    orgChartMixFromMembers: 'Pattern mix from linked surveys',
+    orgChartMixFromCompany: 'Company-wide survey mix (link positions to this chart via import)',
+    downloadResume: 'Download resume',
+    previewResume: 'Preview resume',
+    ciDocumentsReceived: 'Documents received in Culture Index',
+    ciSurveyReport: 'Culture Index survey report',
+    noResumeOnFile: 'No resume file on file',
+    emptyOrgCharts:
+      'No org charts yet. Run Culture Index export import (pnpm culture:import).',
+    portalUsersTitle: 'Portal users',
+    portalUsersSubtitle:
+      'Culture Index portal user list (who had access in CI — not XXII Admin logins).',
+    portalUsersNote:
+      'These rows sync from your Culture Index Users export. To grant XXII Admin access, use Settings → permissions (culture-survey module).',
+    emptyPortalUsers:
+      'No portal users yet. Run Culture Index export import (pnpm culture:import).',
+    loading: 'Loading…',
+    errorConnectionTitle: 'Database connection dropped',
+    errorConnectionDetail:
+      'MySQL closed the connection (ECONNRESET). This is not a sign-in problem. Restart pnpm dev, confirm MySQL is running, then refresh this page.',
+    errorAccessTitle: 'Culture / Hiring access required',
+    errorAccessDetail:
+      'Sign in to XXII Admin with a user that has Culture / Hiring enabled under Settings → permissions.',
+    errorDbTitle: 'Database unavailable',
+    errorDbDetail:
+      'The app could not reach MySQL. Check DATABASE_URL in .env and that the database server is running.',
+    errorGenericTitle: 'Could not load this page',
+    retryLoad: 'Try again',
+  },
   retention: {
     resolvedTitle: 'Resolved',
     resolvedCases: 'Each case marked resolved, including older ones.',

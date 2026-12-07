@@ -49,17 +49,10 @@ export const MODULE_LABELS: Record<AppModule, string> = {
   retention: 'Retention',
   detention: 'Detention',
   'driver-comms': 'Driver Comms',
+  'culture-survey': 'Culture / Hiring',
 };
 
-export function appBaseUrl(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
-    process.env.APP_URL?.trim() ||
-    (process.env.NODE_ENV === 'production'
-      ? 'https://v2.goxxii.com'
-      : 'http://localhost:3000');
-  return raw.replace(/\/$/, '');
-}
+export { publicAppUrl as appBaseUrl } from '@/lib/publicAppUrl';
 
 export function displayNameFromEmail(email: string): string {
   const local = String(email || '').split('@')[0] || '';

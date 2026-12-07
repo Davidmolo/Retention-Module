@@ -29,6 +29,7 @@ const FLOW_MODULES: { id: AppModule; label: string }[] = [
   { id: 'retention', label: 'Retention' },
   { id: 'detention', label: 'Detention' },
   { id: 'driver-comms', label: 'Driver Comms' },
+  { id: 'culture-survey', label: 'Culture / Hiring' },
 ];
 
 function roleLabel(role: UserRole | string): string {

@@ -26,6 +26,9 @@ yarn-error.log*
 # files attached to a scheduled driver campaign
 /data/campaign-media
 
+# culture survey résumé uploads (local)
+/data/culture/resumes
+
 # files downloaded from the SFTP server
 /data/sftp-incoming
 

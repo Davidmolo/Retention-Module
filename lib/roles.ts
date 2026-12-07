@@ -5,7 +5,8 @@ export type AppModule =
   | "gross-profit"
   | "retention"
   | "detention"
-  | "driver-comms";
+  | "driver-comms"
+  | "culture-survey";
 
 export const ALL_MODULES: AppModule[] = [
   "dashboard",
@@ -13,6 +14,7 @@ export const ALL_MODULES: AppModule[] = [
   "retention",
   "detention",
   "driver-comms",
+  "culture-survey",
 ];
 
 export function normalizeUserRole(raw: unknown): UserRole {
@@ -45,7 +47,14 @@ export function isAdminRole(role: UserRole | string | null | undefined): boolean
 export function defaultModulesForRole(role: UserRole): AppModule[] {
   if (role === "staff") return ["dashboard", "retention", "driver-comms"];
   // Admin + Super Admin always see every XXII flow.
-  return ["dashboard", "gross-profit", "retention", "detention", "driver-comms"];
+  return [
+    "dashboard",
+    "gross-profit",
+    "retention",
+    "detention",
+    "driver-comms",
+    "culture-survey",
+  ];
 }
 
 /** True when this role is expected to have full module access. */
@@ -149,6 +158,16 @@ export function pathAllowedForModules(
     path.startsWith("/api/driver-comms")
   ) {
     return canAccessModule(modules, "driver-comms");
+  }
+  if (
+    path.startsWith("/hire") ||
+    path.startsWith("/api/culture/hire") ||
+    path.startsWith("/api/culture/apply")
+  ) {
+    return true;
+  }
+  if (path.startsWith("/culture") || path.startsWith("/api/culture")) {
+    return canAccessModule(modules, "culture-survey");
   }
   return false;
 }

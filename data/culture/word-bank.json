@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "description": "HR-editable word bank. Add words with trait weights A,B,C,D,L,I (-2 to 2 typical).",
+  "words": [
+    { "id": "w01", "label": "Decisive", "weights": { "A": 2 } },
+    { "id": "w02", "label": "Independent", "weights": { "A": 2, "L": 1 } },
+    { "id": "w03", "label": "Direct", "weights": { "A": 1, "C": 1 } },
+    { "id": "w04", "label": "Outgoing", "weights": { "B": 2 } },
+    { "id": "w05", "label": "Collaborative", "weights": { "B": 2, "D": 1 } },
+    { "id": "w06", "label": "Persuasive", "weights": { "B": 1, "I": 1 } },
+    { "id": "w07", "label": "Urgent", "weights": { "C": 2 } },
+    { "id": "w08", "label": "Steady", "weights": { "C": -1, "D": 1 } },
+    { "id": "w09", "label": "Patient", "weights": { "C": -2 } },
+    { "id": "w10", "label": "Structured", "weights": { "D": 2 } },
+    { "id": "w11", "label": "Detail-oriented", "weights": { "D": 1, "L": 2 } },
+    { "id": "w12", "label": "Rule-focused", "weights": { "D": 2, "A": -1 } },
+    { "id": "w13", "label": "Analytical", "weights": { "L": 2 } },
+    { "id": "w14", "label": "Logical", "weights": { "L": 2, "I": -1 } },
+    { "id": "w15", "label": "Skeptical", "weights": { "L": 1, "A": 1 } },
+    { "id": "w16", "label": "Imaginative", "weights": { "I": 2 } },
+    { "id": "w17", "label": "Inventive", "weights": { "I": 2, "A": 1 } },
+    { "id": "w18", "label": "Conceptual", "weights": { "I": 1, "L": 1 } },
+    { "id": "w19", "label": "Energetic", "weights": { "C": 1, "A": 1 } },
+    { "id": "w20", "label": "Reserved", "weights": { "B": -2, "D": 1 } },
+    { "id": "w21", "label": "Supportive", "weights": { "B": 1, "D": 1 } },
+    { "id": "w22", "label": "Competitive", "weights": { "A": 2, "C": 1 } },
+    { "id": "w23", "label": "Methodical", "weights": { "D": 2, "L": 1 } },
+    { "id": "w24", "label": "Curious", "weights": { "I": 1, "L": 1 } }
+  ]
+}
