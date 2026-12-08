@@ -4,11 +4,11 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { getPool } from "@/lib/db";
 import { sendAppEmail } from "@/lib/mail";
 import {
-  assignPattern,
-  matchPercent,
-  scoreSelectedWords,
+  matchPercentForIdeal,
+  scoreSurveySections,
 } from "./scoring";
-import { getWordBank } from "./wordBank";
+import { ciInventoryEnabled, getCiSectionColumns } from "./ciInventory";
+import { getWordBankForSection, mapWordsForClient } from "./wordBank";
 import {
   DEFAULT_IDEAL_PROFILE,
   type CultureInvitation,
@@ -482,7 +482,16 @@ export async function getInviteSurveyContext(token: string) {
       title: p.title,
       patternKey: p.idealProfile.patternKey,
     })),
-    wordBank: getWordBank().map((w) => ({ id: w.id, label: w.label })),
+    ...(ciInventoryEnabled()
+      ? {
+          wordLayout: "ci-columns" as const,
+          wordColumnsTraits: getCiSectionColumns(1),
+          wordColumnsJob: getCiSectionColumns(2),
+        }
+      : {
+          wordBankTraits: mapWordsForClient(getWordBankForSection("traits")),
+          wordBankJob: mapWordsForClient(getWordBankForSection("job")),
+        }),
   };
 }
 
@@ -581,7 +590,16 @@ export async function getApplyContext(companySlug: string, positionSlug?: string
     selectedPosition: selected
       ? { id: selected.id, title: selected.title, slug: selected.slug }
       : null,
-    wordBank: getWordBank().map((w) => ({ id: w.id, label: w.label })),
+    ...(ciInventoryEnabled()
+      ? {
+          wordLayout: "ci-columns" as const,
+          wordColumnsTraits: getCiSectionColumns(1),
+          wordColumnsJob: getCiSectionColumns(2),
+        }
+      : {
+          wordBankTraits: mapWordsForClient(getWordBankForSection("traits")),
+          wordBankJob: mapWordsForClient(getWordBankForSection("job")),
+        }),
   };
 }
 
@@ -654,9 +672,7 @@ async function completeSession(
   const session = rows[0];
   if (!session) throw Object.assign(new Error("Session not found"), { status: 404 });
 
-  const trait = scoreSelectedWords(section1WordIds);
-  const job = scoreSelectedWords(section2WordIds);
-  const pattern = assignPattern(trait.scores, trait.avoidant);
+  const scored = scoreSurveySections(section1WordIds, section2WordIds);
   const positionIds = parseJson<string[]>(session.position_ids_json, []);
 
   const matches: SessionMatch[] = [];
@@ -665,7 +681,11 @@ async function completeSession(
     if (!pos) continue;
     matches.push({
       positionId: pid,
-      matchPercent: matchPercent(trait.scores, job.scores, pos.idealProfile),
+      matchPercent: matchPercentForIdeal(
+        scored.traitScores,
+        scored.jobScores,
+        pos.idealProfile,
+      ),
     });
   }
 
@@ -684,11 +704,11 @@ async function completeSession(
     [
       JSON.stringify(section1WordIds),
       JSON.stringify(section2WordIds),
-      JSON.stringify(trait.scores),
-      JSON.stringify(job.scores),
-      pattern.patternKey,
-      pattern.patternLabel,
-      trait.avoidant ? 1 : 0,
+      JSON.stringify(scored.traitScores),
+      JSON.stringify(scored.jobScores),
+      scored.patternKey,
+      scored.patternLabel,
+      scored.avoidant ? 1 : 0,
       JSON.stringify(matches),
       sessionId,
     ],
@@ -696,10 +716,10 @@ async function completeSession(
   if (opts?.onComplete) await opts.onComplete();
 
   return {
-    patternKey: pattern.patternKey,
-    patternLabel: pattern.patternLabel,
-    traitScores: trait.scores,
-    jobScores: job.scores,
+    patternKey: scored.patternKey,
+    patternLabel: scored.patternLabel,
+    traitScores: scored.traitScores,
+    jobScores: scored.jobScores,
     matches,
   };
 }
@@ -790,7 +810,7 @@ async function linkedPositionsForSession(
     const pct =
       matchMap.get(pid) ??
       (traitScores && jobScores
-        ? matchPercent(traitScores, jobScores, pos.idealProfile)
+        ? matchPercentForIdeal(traitScores, jobScores, pos.idealProfile)
         : null);
     linked.push({
       id: pos.id,
@@ -1164,12 +1184,73 @@ export async function getOrgChartDetail(id: string): Promise<CultureOrgChartDeta
     patternMixSource = "company";
   }
 
+  const [posRows] = await pool.query<RowDataPacket[]>(
+    `SELECT p.id, p.title FROM culture_org_chart_positions ocp
+     INNER JOIN culture_positions p ON p.id = ocp.position_id
+     WHERE ocp.org_chart_id = ?
+     ORDER BY p.title`,
+    [id],
+  );
+  const linkedPositions = posRows.map((r) => ({
+    id: String(r.id),
+    title: String(r.title),
+  }));
+
   return {
     ...base,
     memberCount,
     patternDistribution,
     patternMixSource,
+    linkedPositions,
   };
+}
+
+export async function setOrgChartPositions(
+  orgChartId: string,
+  positionIds: string[],
+): Promise<CultureOrgChartDetail | null> {
+  const company = await defaultCompany();
+  const pool = getPool();
+  const detail = await getOrgChartDetail(orgChartId);
+  if (!detail) return null;
+
+  const unique = [...new Set(positionIds.filter(Boolean))];
+  await pool.query(
+    `DELETE ocp FROM culture_org_chart_positions ocp
+     INNER JOIN culture_org_charts c ON c.id = ocp.org_chart_id
+     WHERE ocp.org_chart_id = ? AND c.company_id = ?`,
+    [orgChartId, company.id],
+  );
+  for (const pid of unique) {
+    const [pos] = await pool.query<RowDataPacket[]>(
+      `SELECT id FROM culture_positions WHERE id = ? AND company_id = ? LIMIT 1`,
+      [pid, company.id],
+    );
+    if (!pos[0]) continue;
+    await pool.query(
+      `INSERT INTO culture_org_chart_positions (org_chart_id, position_id) VALUES (?, ?)`,
+      [orgChartId, pid],
+    );
+  }
+
+  await pool.query(
+    `DELETE m FROM culture_org_chart_members m
+     INNER JOIN culture_org_charts c ON c.id = m.org_chart_id
+     WHERE m.org_chart_id = ? AND c.company_id = ?`,
+    [orgChartId, company.id],
+  );
+  await pool.query(
+    `INSERT IGNORE INTO culture_org_chart_members (org_chart_id, survey_session_id)
+     SELECT ocp.org_chart_id, s.id
+     FROM culture_org_chart_positions ocp
+     INNER JOIN culture_survey_sessions s ON s.company_id = ?
+       AND s.status = 'complete'
+       AND JSON_CONTAINS(s.position_ids_json, JSON_QUOTE(ocp.position_id), '$')
+     WHERE ocp.org_chart_id = ?`,
+    [company.id, orgChartId],
+  );
+
+  return getOrgChartDetail(orgChartId);
 }
 
 /** @deprecated Use getOrgChartDetail */

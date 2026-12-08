@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { cultureApi } from "@/lib/culture/client";
-import type { CultureOrgChartDetail } from "@/lib/culture/types";
+import type { CultureOrgChartDetail, CulturePosition } from "@/lib/culture/types";
 import { formatCultureDate } from "@/lib/culture/formatDate";
 import { text } from "@/src/constants/text";
+import { Button } from "@/components/ui/button";
 import { CultureOrgChartIcon } from "./CultureOrgChartIcon";
 import { CulturePatternPieChart } from "./CulturePatternPieChart";
 import { CulturePatternMixLines } from "./CulturePatternMixLines";
@@ -19,10 +20,44 @@ import {
 
 export function CultureOrgChartDetailPanel({ id }: { id: string }) {
   const [chart, setChart] = useState<CultureOrgChartDetail | null>(null);
+  const [allPositions, setAllPositions] = useState<CulturePosition[]>([]);
+  const [linkedIds, setLinkedIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    cultureApi<CultureOrgChartDetail>(`/api/culture/org-charts/${id}`).then(setChart);
+    cultureApi<CultureOrgChartDetail>(`/api/culture/org-charts/${id}`).then((c) => {
+      setChart(c);
+      setLinkedIds(c?.linkedPositions.map((p) => p.id) ?? []);
+    });
+    cultureApi<{ items: CulturePosition[] }>("/api/culture/positions").then((res) =>
+      setAllPositions(res.items ?? []),
+    );
   }, [id]);
+
+  function togglePosition(pid: string) {
+    setLinkedIds((prev) =>
+      prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid],
+    );
+  }
+
+  async function saveLinks() {
+    setSaving(true);
+    setSaveMsg(null);
+    try {
+      const updated = await cultureApi<CultureOrgChartDetail>(
+        `/api/culture/org-charts/${id}/positions`,
+        { method: "PATCH", body: JSON.stringify({ positionIds: linkedIds }) },
+      );
+      setChart(updated);
+      setLinkedIds(updated.linkedPositions.map((p) => p.id));
+      setSaveMsg(text.culture.orgChartSaveLinksOk);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (!chart) {
     return <div className="xxii-card xxii-skeleton h-48 rounded-lg" />;
@@ -49,6 +84,35 @@ export function CultureOrgChartDetailPanel({ id }: { id: string }) {
           <CultureStatusBadge status={chart.status} />
         </div>
       </CultureCard>
+
+      <CultureSection title={text.culture.orgChartLinkedPositions}>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {text.culture.orgChartLinkedPositionsHint}
+        </p>
+        {allPositions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{text.culture.emptyPositions}</p>
+        ) : (
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm">
+            {allPositions.map((p) => (
+              <label key={p.id} className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="rounded border-input"
+                  checked={linkedIds.includes(p.id)}
+                  onChange={() => togglePosition(p.id)}
+                />
+                {p.title}
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={saving} onClick={() => void saveLinks()}>
+            {saving ? "Saving…" : text.culture.orgChartSaveLinks}
+          </Button>
+          {saveMsg ? <span className="text-xs text-muted-foreground">{saveMsg}</span> : null}
+        </div>
+      </CultureSection>
 
       <CultureSection title="Survey pattern mix">
         {chart.patternDistribution.length > 0 ? (

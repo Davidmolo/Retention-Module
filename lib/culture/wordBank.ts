@@ -50,6 +50,17 @@ export function getWordBank(): WordEntry[] {
   return cache;
 }
 
+export function getWordBankForSection(section: "traits" | "job"): WordEntry[] {
+  return getWordBank().filter((w) => {
+    const s = w.section ?? "both";
+    return s === "both" || s === section;
+  });
+}
+
+export function mapWordsForClient(words: WordEntry[]) {
+  return words.map((w) => ({ id: w.id, label: w.label }));
+}
+
 const map = () => new Map(getWordBank().map((w) => [w.id, w]));
 
 export function getWordById(id: string): WordEntry | undefined {

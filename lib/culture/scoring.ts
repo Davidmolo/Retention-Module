@@ -4,6 +4,9 @@ import {
   type TraitAxis,
   type TraitScores,
 } from "./types";
+import { scoreCiSession, matchPercentCi } from "./ciEngine";
+import { ciInventoryEnabled } from "./ciInventory";
+import { assignCiStylePattern } from "./ciPatterns";
 import { getWordById } from "./wordBank";
 
 function emptyTotals(): Record<TraitAxis, number> {
@@ -71,38 +74,62 @@ export function matchPercent(
   return Math.min(100, Math.max(0, Math.round(raw * 100)));
 }
 
-const PATTERN_RULES: {
-  key: string;
-  label: string;
-  dominant: (s: TraitScores) => boolean;
-}[] = [
-  { key: "driver", label: "Driver", dominant: (s) => s.A >= 7 && s.C >= 6 },
-  { key: "connector", label: "Connector", dominant: (s) => s.B >= 7 },
-  {
-    key: "analyst",
-    label: "Analyst",
-    dominant: (s) => s.L >= 7 && s.D >= 5,
-  },
-  { key: "innovator", label: "Innovator", dominant: (s) => s.I >= 7 },
-  {
-    key: "stabilizer",
-    label: "Stabilizer",
-    dominant: (s) => s.D >= 7 && s.C <= 5,
-  },
-  { key: "balanced", label: "Balanced", dominant: () => true },
-];
-
 export function assignPattern(
   traitScores: TraitScores,
+  jobScores: TraitScores,
   avoidant: boolean,
 ): { patternKey: string; patternLabel: string } {
-  if (avoidant) {
-    return { patternKey: "low_engagement", patternLabel: "Low engagement" };
+  return assignCiStylePattern(traitScores, jobScores, avoidant);
+}
+
+export type SurveyScoreResult = {
+  traitScores: TraitScores;
+  jobScores: TraitScores;
+  patternKey: string;
+  patternLabel: string;
+  jobPatternKey?: string;
+  jobPatternLabel?: string;
+  avoidant: boolean;
+  traitArrow?: number;
+  jobArrow?: number;
+};
+
+export function scoreSurveySections(
+  section1WordIds: string[],
+  section2WordIds: string[],
+): SurveyScoreResult {
+  if (ciInventoryEnabled()) {
+    const r = scoreCiSession(section1WordIds, section2WordIds);
+    return {
+      traitScores: r.trait.scores,
+      jobScores: r.job.scores,
+      patternKey: r.patternKey,
+      patternLabel: r.patternLabel,
+      jobPatternKey: r.jobPatternKey,
+      jobPatternLabel: r.jobPatternLabel,
+      avoidant: r.avoidant,
+      traitArrow: r.trait.arrow,
+      jobArrow: r.job.arrow,
+    };
   }
-  for (const rule of PATTERN_RULES) {
-    if (rule.key !== "balanced" && rule.dominant(traitScores)) {
-      return { patternKey: rule.key, patternLabel: rule.label };
-    }
-  }
-  return { patternKey: "balanced", patternLabel: "Balanced" };
+
+  const trait = scoreSelectedWords(section1WordIds);
+  const job = scoreSelectedWords(section2WordIds);
+  const pattern = assignPattern(trait.scores, job.scores, trait.avoidant);
+  return {
+    traitScores: trait.scores,
+    jobScores: job.scores,
+    patternKey: pattern.patternKey,
+    patternLabel: pattern.patternLabel,
+    avoidant: trait.avoidant,
+  };
+}
+
+export function matchPercentForIdeal(
+  trait: TraitScores,
+  job: TraitScores,
+  ideal: IdealProfile,
+): number {
+  if (ciInventoryEnabled()) return matchPercentCi(trait, job, ideal);
+  return matchPercent(trait, job, ideal);
 }

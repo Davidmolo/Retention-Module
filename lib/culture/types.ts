@@ -17,6 +17,8 @@ export type WordEntry = {
   id: string;
   label: string;
   weights: Partial<Record<TraitAxis, number>>;
+  /** traits = section 1, job = section 2, both = either section */
+  section?: "traits" | "job" | "both";
 };
 
 export const TRAIT_AXES: TraitAxis[] = ["A", "B", "C", "D", "L", "I"];
@@ -157,10 +159,16 @@ export type CultureOrgChart = {
   sourceModifiedAt: string | null;
 };
 
+export type CultureOrgChartLinkedPosition = {
+  id: string;
+  title: string;
+};
+
 export type CultureOrgChartDetail = CultureOrgChart & {
   memberCount: number;
   patternDistribution: { label: string; count: number }[];
   patternMixSource: "members" | "company" | "empty";
+  linkedPositions: CultureOrgChartLinkedPosition[];
 };
 
 export type CultureOverviewOrgChart = CultureOrgChart & {

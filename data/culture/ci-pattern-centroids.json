@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "description": "Trait/job blend centroids for CI-style pattern labels (HR-tunable; not CI proprietary data).",
+  "patterns": [
+    { "key": "craftsman", "label": "Craftsman", "centroid": { "A": 5, "B": 4, "C": 4, "D": 8, "L": 7, "I": 3 } },
+    { "key": "specialist", "label": "Specialist", "centroid": { "A": 4, "B": 4, "C": 4, "D": 7, "L": 8, "I": 5 } },
+    { "key": "technical_expert", "label": "Technical Expert", "centroid": { "A": 4, "B": 3, "C": 3, "D": 8, "L": 8, "I": 6 } },
+    { "key": "philosopher", "label": "Philosopher", "centroid": { "A": 4, "B": 4, "C": 3, "D": 5, "L": 7, "I": 7 } },
+    { "key": "coordinator", "label": "Coordinator", "centroid": { "A": 5, "B": 6, "C": 5, "D": 8, "L": 6, "I": 4 } },
+    { "key": "socializer", "label": "Socializer", "centroid": { "A": 5, "B": 8, "C": 5, "D": 4, "L": 4, "I": 6 } },
+    { "key": "persuader", "label": "Persuader", "centroid": { "A": 7, "B": 8, "C": 6, "D": 4, "L": 4, "I": 6 } },
+    { "key": "enterpriser", "label": "Enterpriser", "centroid": { "A": 8, "B": 6, "C": 7, "D": 4, "L": 5, "I": 7 } },
+    { "key": "architect", "label": "Architect", "centroid": { "A": 5, "B": 4, "C": 4, "D": 6, "L": 8, "I": 8 } },
+    { "key": "traditionalist", "label": "Traditionalist", "centroid": { "A": 5, "B": 5, "C": 5, "D": 8, "L": 6, "I": 3 } },
+    { "key": "administrator", "label": "Administrator", "centroid": { "A": 4, "B": 5, "C": 5, "D": 8, "L": 7, "I": 3 } },
+    { "key": "influencer", "label": "Influencer", "centroid": { "A": 7, "B": 8, "C": 6, "D": 4, "L": 4, "I": 6 } },
+    { "key": "scholar", "label": "Scholar", "centroid": { "A": 3, "B": 4, "C": 4, "D": 6, "L": 9, "I": 6 } },
+    { "key": "operator", "label": "Operator", "centroid": { "A": 6, "B": 4, "C": 7, "D": 7, "L": 5, "I": 4 } },
+    { "key": "trailblazer", "label": "Trailblazer", "centroid": { "A": 8, "B": 5, "C": 7, "D": 4, "L": 5, "I": 8 } },
+    { "key": "rainmaker", "label": "Rainmaker", "centroid": { "A": 8, "B": 8, "C": 7, "D": 4, "L": 4, "I": 7 } },
+    { "key": "debater", "label": "Debater", "centroid": { "A": 8, "B": 5, "C": 6, "D": 4, "L": 7, "I": 6 } },
+    { "key": "facilitator", "label": "Facilitator", "centroid": { "A": 5, "B": 8, "C": 5, "D": 6, "L": 5, "I": 5 } },
+    { "key": "chameleon", "label": "Chameleon", "centroid": { "A": 5, "B": 5, "C": 5, "D": 5, "L": 5, "I": 5 } },
+    { "key": "daredevil", "label": "Daredevil", "centroid": { "A": 8, "B": 5, "C": 8, "D": 3, "L": 4, "I": 7 } }
+  ]
+}

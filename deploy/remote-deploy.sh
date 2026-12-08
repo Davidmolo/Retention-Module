@@ -43,6 +43,23 @@ else
   pnpm run db:migrate
 fi
 
+CULTURE_IMPORT_MARKER="$HOME/culture-ci-import.done"
+if [[ -n "${CULTURE_IMPORT_DIR:-}" && -d "$CULTURE_IMPORT_DIR" ]]; then
+  if [[ "${CULTURE_IMPORT_ON_DEPLOY:-}" == "1" || "${CULTURE_IMPORT_FORCE:-}" == "1" || ! -f "$CULTURE_IMPORT_MARKER" ]]; then
+    echo "==> Culture Index import from $CULTURE_IMPORT_DIR"
+    pnpm culture:import -- "$CULTURE_IMPORT_DIR"
+    touch "$CULTURE_IMPORT_MARKER"
+  else
+    echo "Culture import skipped (set CULTURE_IMPORT_ON_DEPLOY=1 or CULTURE_IMPORT_FORCE=1 to re-run)"
+  fi
+elif [[ -d "$APP_DIR/data/culture/import" ]] && find "$APP_DIR/data/culture/import" -maxdepth 1 -name 'surveys_*.csv' -print -quit 2>/dev/null | grep -q .; then
+  if [[ ! -f "$CULTURE_IMPORT_MARKER" ]]; then
+    echo "==> Culture Index import from bundled data/culture/import CSVs"
+    pnpm culture:import -- "$APP_DIR/data/culture/import"
+    touch "$CULTURE_IMPORT_MARKER"
+  fi
+fi
+
 # One-time merge of detention rows that share a load # and shipment #.
 # Marker lives outside the rsync tree so later deploys do not run it again.
 DEDUPE_MARKER="$HOME/retention-dedupe-same-load.done"

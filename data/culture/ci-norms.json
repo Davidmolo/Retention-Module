@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "Culture Index primer norms N=493 (reconstruction PDF section 0)",
+  "survey": {
+    "A": { "items": 21, "mean": 10.56, "sd": 5.04 },
+    "B": { "items": 23, "mean": 11.6, "sd": 5.48 },
+    "C": { "items": 19, "mean": 7.59, "sd": 4.21 },
+    "D": { "items": 34, "mean": 13.2, "sd": 6.61 },
+    "L": { "items": 33, "mean": 4.03, "sd": 4.75 },
+    "I": { "items": 23, "mean": 12.22, "sd": 5.7 },
+    "EU": { "items": 97, "mean": 42.76, "sd": 16.47 }
+  },
+  "job": {
+    "A": { "items": 21, "mean": 9.69, "sd": 5.17 },
+    "B": { "items": 23, "mean": 8.95, "sd": 5.05 },
+    "C": { "items": 19, "mean": 6.27, "sd": 4.04 },
+    "D": { "items": 34, "mean": 13.46, "sd": 6.74 },
+    "L": { "items": 33, "mean": 1.72, "sd": 2.22 },
+    "I": { "items": 23, "mean": 11.56, "sd": 5.79 },
+    "EU": { "items": 97, "mean": 37.97, "sd": 17.63 }
+  }
+}

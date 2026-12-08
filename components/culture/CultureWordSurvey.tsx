@@ -10,14 +10,38 @@ import { cultureFieldClass, CultureCard } from "./ui";
 type Word = { id: string; label: string };
 type Step = "intro" | "words1" | "words2" | "done";
 
+type WordCtx = {
+  wordLayout?: "ci-columns";
+  wordColumnsTraits?: Word[][];
+  wordColumnsJob?: Word[][];
+  wordBankTraits?: Word[];
+  wordBankJob?: Word[];
+  wordBank?: Word[];
+};
+
+function surveyWordUi(ctx: WordCtx) {
+  if (ctx.wordLayout === "ci-columns" && ctx.wordColumnsTraits?.length) {
+    return {
+      layout: "ci-columns" as const,
+      traits: ctx.wordColumnsTraits,
+      job: ctx.wordColumnsJob ?? ctx.wordColumnsTraits,
+    };
+  }
+  const traits =
+    ctx.wordBankTraits?.length ? ctx.wordBankTraits : (ctx.wordBank ?? []);
+  const job = ctx.wordBankJob?.length ? ctx.wordBankJob : traits;
+  return { layout: "wrap" as const, traits, job };
+}
+
 export function InviteCultureSurvey({ token }: { token: string }) {
-  const [ctx, setCtx] = useState<{
-    category: InvitationCategory;
-    positions: { id: string; title: string }[];
-    wordBank: Word[];
-    email: string | null;
-    positionId: string | null;
-  } | null>(null);
+  const [ctx, setCtx] = useState<
+    WordCtx & {
+      category: InvitationCategory;
+      positions: { id: string; title: string }[];
+      email: string | null;
+      positionId: string | null;
+    }
+  | null>(null);
   const [step, setStep] = useState<Step>("intro");
   const [sessionId, setSessionId] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -47,6 +71,7 @@ export function InviteCultureSurvey({ token }: { token: string }) {
     return <div className="xxii-card xxii-skeleton h-48 w-full rounded-lg" />;
   }
 
+  const wordUi = surveyWordUi(ctx);
   const showResume = ctx.category === "applicant";
   const pickPositions =
     ctx.category === "applicant" && ctx.positions.length > 1;
@@ -55,7 +80,7 @@ export function InviteCultureSurvey({ token }: { token: string }) {
     <WordSurveyBody
       step={step}
       setStep={setStep}
-      wordBank={ctx.wordBank}
+      wordUi={wordUi}
       positions={ctx.positions}
       showResume={showResume}
       pickPositions={pickPositions}
@@ -128,12 +153,13 @@ export function ApplyCultureSurvey({
     ? `${base}/start`
     : `/api/culture/apply/${companySlug}/start`;
 
-  const [ctx, setCtx] = useState<{
-    companyName: string;
-    positions: { id: string; title: string }[];
-    selectedPosition: { id: string } | null;
-    wordBank: Word[];
-  } | null>(null);
+  const [ctx, setCtx] = useState<
+    WordCtx & {
+      companyName: string;
+      positions: { id: string; title: string }[];
+      selectedPosition: { id: string } | null;
+    }
+  | null>(null);
   const [step, setStep] = useState<Step>("intro");
   const [sessionId, setSessionId] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -164,6 +190,7 @@ export function ApplyCultureSurvey({
     return <div className="xxii-card xxii-skeleton h-48 w-full rounded-lg" />;
   }
 
+  const wordUi = surveyWordUi(ctx);
   const showResume = mode === "applicant";
   const pickPositions =
     !positionSlug &&
@@ -174,7 +201,7 @@ export function ApplyCultureSurvey({
     <WordSurveyBody
       step={step}
       setStep={setStep}
-      wordBank={ctx.wordBank}
+      wordUi={wordUi}
       positions={ctx.positions}
       showResume={showResume}
       pickPositions={pickPositions}
@@ -239,7 +266,9 @@ export function ApplyCultureSurvey({
 function WordSurveyBody(props: {
   step: Step;
   setStep: (s: Step) => void;
-  wordBank: Word[];
+  wordUi:
+    | { layout: "ci-columns"; traits: Word[][]; job: Word[][] }
+    | { layout: "wrap"; traits: Word[]; job: Word[] };
   positions: { id: string; title: string }[];
   showResume: boolean;
   pickPositions: boolean;
@@ -270,7 +299,7 @@ function WordSurveyBody(props: {
 }) {
   const {
     step,
-    wordBank,
+    wordUi,
     showResume,
     pickPositions,
     resumeFile,
@@ -385,18 +414,22 @@ function WordSurveyBody(props: {
         </div>
       )}
       {step === "words1" && (
-        <WordGrid
-          title="Section 1 — traits"
-          words={wordBank}
+        <WordSection
+          title="Describe Who You Are"
+          directions="Read down each column and check every word that describes you."
+          layout={wordUi.layout}
+          words={wordUi.traits}
           selected={s1}
           onToggle={(id) => toggle(s1, id, setS1)}
           onNext={() => setStep("words2")}
         />
       )}
       {step === "words2" && (
-        <WordGrid
-          title="Section 2 — at work"
-          words={wordBank}
+        <WordSection
+          title="Describe How You Should Behave at Work"
+          directions="Read down each column and check those words that describe how you must behave to be successful."
+          layout={wordUi.layout}
+          words={wordUi.job}
           selected={s2}
           onToggle={(id) => toggle(s2, id, setS2)}
           onNext={() => void onSubmit()}
@@ -416,8 +449,19 @@ function WordSurveyBody(props: {
   );
 }
 
-function WordGrid({
+function wordBtnClass(on: boolean) {
+  return clsx(
+    "rounded border px-1.5 py-1 text-left text-[10px] leading-tight transition sm:text-[11px]",
+    on
+      ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
+      : "border-border bg-background hover:border-[var(--xxii-blue)]/40",
+  );
+}
+
+function WordSection({
   title,
+  directions,
+  layout,
   words,
   selected,
   onToggle,
@@ -425,7 +469,9 @@ function WordGrid({
   nextLabel = "Next",
 }: {
   title: string;
-  words: Word[];
+  directions: string;
+  layout: "ci-columns" | "wrap";
+  words: Word[] | Word[][];
   selected: string[];
   onToggle: (id: string) => void;
   onNext: () => void;
@@ -436,27 +482,38 @@ function WordGrid({
   return (
     <div className="mt-6">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      <p className="mt-1 text-xs text-muted-foreground">Tap every word that applies to you.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {words.map((w) => {
-          const on = selectedSet.has(w.id);
-          return (
+      <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
+      {layout === "ci-columns" ? (
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-9">
+          {(words as Word[][]).map((col, ci) => (
+            <div key={ci} className="flex flex-col gap-1">
+              {col.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  onClick={() => onToggle(w.id)}
+                  className={wordBtnClass(selectedSet.has(w.id))}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(words as Word[]).map((w) => (
             <button
               key={w.id}
               type="button"
               onClick={() => onToggle(w.id)}
-              className={clsx(
-                "rounded-full border px-3.5 py-1.5 text-xs font-medium transition",
-                on
-                  ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white shadow-sm"
-                  : "border-border bg-background text-foreground hover:border-[var(--xxii-blue)]/50 hover:bg-muted/40",
-              )}
+              className={clsx(wordBtnClass(selectedSet.has(w.id)), "rounded-full px-3.5 py-1.5")}
             >
               {w.label}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
       <Button type="button" size="lg" className="mt-8 w-full sm:w-auto" onClick={onNext}>
         {nextLabel}
       </Button>

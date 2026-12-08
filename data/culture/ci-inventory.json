@@ -1,0 +1,2272 @@
+{
+  "version": 1,
+  "wordCount": 174,
+  "section1Layout": [
+    {
+      "id": "ci_self_confident",
+      "label": "Self-confident"
+    },
+    {
+      "id": "ci_fashionable",
+      "label": "Fashionable"
+    },
+    {
+      "id": "ci_comfortable",
+      "label": "Comfortable"
+    },
+    {
+      "id": "ci_traditional",
+      "label": "Traditional"
+    },
+    {
+      "id": "ci_dogmatic",
+      "label": "Dogmatic"
+    },
+    {
+      "id": "ci_sensitive",
+      "label": "Sensitive"
+    },
+    {
+      "id": "ci_pessimistic",
+      "label": "Pessimistic"
+    },
+    {
+      "id": "ci_inventive",
+      "label": "Inventive"
+    },
+    {
+      "id": "ci_strong_willed",
+      "label": "Strong Willed"
+    },
+    {
+      "id": "ci_sociable",
+      "label": "Sociable"
+    },
+    {
+      "id": "ci_modest",
+      "label": "Modest"
+    },
+    {
+      "id": "ci_thrifty",
+      "label": "Thrifty"
+    },
+    {
+      "id": "ci_observant",
+      "label": "Observant"
+    },
+    {
+      "id": "ci_cynical",
+      "label": "Cynical"
+    },
+    {
+      "id": "ci_suggestible",
+      "label": "Suggestible"
+    },
+    {
+      "id": "ci_insightful",
+      "label": "Insightful"
+    },
+    {
+      "id": "ci_ambitious",
+      "label": "Ambitious"
+    },
+    {
+      "id": "ci_popular",
+      "label": "Popular"
+    },
+    {
+      "id": "ci_at_ease",
+      "label": "At Ease"
+    },
+    {
+      "id": "ci_structured",
+      "label": "Structured"
+    },
+    {
+      "id": "ci_anxious",
+      "label": "Anxious"
+    },
+    {
+      "id": "ci_analytical",
+      "label": "Analytical"
+    },
+    {
+      "id": "ci_demanding",
+      "label": "Demanding"
+    },
+    {
+      "id": "ci_playful",
+      "label": "Playful"
+    },
+    {
+      "id": "ci_peaceful",
+      "label": "Peaceful"
+    },
+    {
+      "id": "ci_frugal",
+      "label": "Frugal"
+    },
+    {
+      "id": "ci_restless",
+      "label": "Restless"
+    },
+    {
+      "id": "ci_clever",
+      "label": "Clever"
+    },
+    {
+      "id": "ci_fearless",
+      "label": "Fearless"
+    },
+    {
+      "id": "ci_expressive",
+      "label": "Expressive"
+    },
+    {
+      "id": "ci_nonchalant",
+      "label": "Nonchalant"
+    },
+    {
+      "id": "ci_thorough",
+      "label": "Thorough"
+    },
+    {
+      "id": "ci_immature",
+      "label": "Immature"
+    },
+    {
+      "id": "ci_creative",
+      "label": "Creative"
+    },
+    {
+      "id": "ci_relentless",
+      "label": "Relentless"
+    },
+    {
+      "id": "ci_talkative",
+      "label": "Talkative"
+    },
+    {
+      "id": "ci_even_tempered",
+      "label": "Even Tempered"
+    },
+    {
+      "id": "ci_meticulous",
+      "label": "Meticulous"
+    },
+    {
+      "id": "ci_fearful",
+      "label": "Fearful"
+    },
+    {
+      "id": "ci_experimental",
+      "label": "Experimental"
+    },
+    {
+      "id": "ci_decisive",
+      "label": "Decisive"
+    },
+    {
+      "id": "ci_formal",
+      "label": "Formal"
+    },
+    {
+      "id": "ci_rigorous",
+      "label": "Rigorous"
+    },
+    {
+      "id": "ci_self_assured",
+      "label": "Self-assured"
+    },
+    {
+      "id": "ci_attractive",
+      "label": "Attractive"
+    },
+    {
+      "id": "ci_patient",
+      "label": "Patient"
+    },
+    {
+      "id": "ci_cautious",
+      "label": "Cautious"
+    },
+    {
+      "id": "ci_historical",
+      "label": "Historical"
+    },
+    {
+      "id": "ci_dispirited",
+      "label": "Dispirited"
+    },
+    {
+      "id": "ci_reluctant",
+      "label": "Reluctant"
+    },
+    {
+      "id": "ci_perceptive",
+      "label": "Perceptive"
+    },
+    {
+      "id": "ci_bold",
+      "label": "Bold"
+    },
+    {
+      "id": "ci_outgoing",
+      "label": "Outgoing"
+    },
+    {
+      "id": "ci_unhurried",
+      "label": "Unhurried"
+    },
+    {
+      "id": "ci_controlled",
+      "label": "Controlled"
+    },
+    {
+      "id": "ci_risk_averse",
+      "label": "Risk-averse"
+    },
+    {
+      "id": "ci_indulgent",
+      "label": "Indulgent"
+    },
+    {
+      "id": "ci_confused",
+      "label": "Confused"
+    },
+    {
+      "id": "ci_original",
+      "label": "Original"
+    },
+    {
+      "id": "ci_opportunistic",
+      "label": "Opportunistic"
+    },
+    {
+      "id": "ci_life_of_the_party",
+      "label": "Life of the Party"
+    },
+    {
+      "id": "ci_systematic",
+      "label": "Systematic"
+    },
+    {
+      "id": "ci_exacting",
+      "label": "Exacting"
+    },
+    {
+      "id": "ci_easily_excited",
+      "label": "Easily Excited"
+    },
+    {
+      "id": "ci_inquisitive",
+      "label": "Inquisitive"
+    },
+    {
+      "id": "ci_determined",
+      "label": "Determined"
+    },
+    {
+      "id": "ci_entertaining",
+      "label": "Entertaining"
+    },
+    {
+      "id": "ci_predictable",
+      "label": "Predictable"
+    },
+    {
+      "id": "ci_watchful",
+      "label": "Watchful"
+    },
+    {
+      "id": "ci_fragile",
+      "label": "Fragile"
+    },
+    {
+      "id": "ci_keen",
+      "label": "Keen"
+    },
+    {
+      "id": "ci_venturesome",
+      "label": "Venturesome"
+    },
+    {
+      "id": "ci_cheerful",
+      "label": "Cheerful"
+    },
+    {
+      "id": "ci_unruffled",
+      "label": "Unruffled"
+    },
+    {
+      "id": "ci_conforming",
+      "label": "Conforming"
+    },
+    {
+      "id": "ci_gullible",
+      "label": "Gullible"
+    },
+    {
+      "id": "ci_knowledgeable",
+      "label": "Knowledgeable"
+    },
+    {
+      "id": "ci_commanding",
+      "label": "Commanding"
+    },
+    {
+      "id": "ci_good_mixer",
+      "label": "Good Mixer"
+    },
+    {
+      "id": "ci_accepting",
+      "label": "Accepting"
+    },
+    {
+      "id": "ci_crisp",
+      "label": "Crisp"
+    },
+    {
+      "id": "ci_sentimental",
+      "label": "Sentimental"
+    },
+    {
+      "id": "ci_shrewd",
+      "label": "Shrewd"
+    },
+    {
+      "id": "ci_persistent",
+      "label": "Persistent"
+    },
+    {
+      "id": "ci_consistent",
+      "label": "Consistent"
+    },
+    {
+      "id": "ci_respectful",
+      "label": "Respectful"
+    },
+    {
+      "id": "ci_perplexed",
+      "label": "Perplexed"
+    },
+    {
+      "id": "ci_self_reliant",
+      "label": "Self-reliant"
+    },
+    {
+      "id": "ci_spontaneous",
+      "label": "Spontaneous"
+    },
+    {
+      "id": "ci_easy_going",
+      "label": "Easy Going"
+    },
+    {
+      "id": "ci_conventional",
+      "label": "Conventional"
+    },
+    {
+      "id": "ci_fastidious",
+      "label": "Fastidious"
+    },
+    {
+      "id": "ci_temperamental",
+      "label": "Temperamental"
+    },
+    {
+      "id": "ci_ashamed",
+      "label": "Ashamed"
+    },
+    {
+      "id": "ci_innovative",
+      "label": "Innovative"
+    },
+    {
+      "id": "ci_resourceful",
+      "label": "Resourceful"
+    },
+    {
+      "id": "ci_appealing",
+      "label": "Appealing"
+    },
+    {
+      "id": "ci_tranquil",
+      "label": "Tranquil"
+    },
+    {
+      "id": "ci_accurate",
+      "label": "Accurate"
+    },
+    {
+      "id": "ci_organized",
+      "label": "Organized"
+    },
+    {
+      "id": "ci_nit_picky",
+      "label": "Nit Picky"
+    },
+    {
+      "id": "ci_impulsive",
+      "label": "Impulsive"
+    },
+    {
+      "id": "ci_astute",
+      "label": "Astute"
+    },
+    {
+      "id": "ci_daring",
+      "label": "Daring"
+    },
+    {
+      "id": "ci_communicative",
+      "label": "Communicative"
+    },
+    {
+      "id": "ci_placid",
+      "label": "Placid"
+    },
+    {
+      "id": "ci_finite",
+      "label": "Finite"
+    },
+    {
+      "id": "ci_emotional",
+      "label": "Emotional"
+    },
+    {
+      "id": "ci_agile",
+      "label": "Agile"
+    },
+    {
+      "id": "ci_individualistic",
+      "label": "Individualistic"
+    },
+    {
+      "id": "ci_conversational",
+      "label": "Conversational"
+    },
+    {
+      "id": "ci_laid_back",
+      "label": "Laid Back"
+    },
+    {
+      "id": "ci_vigilant",
+      "label": "Vigilant"
+    },
+    {
+      "id": "ci_nervous",
+      "label": "Nervous"
+    },
+    {
+      "id": "ci_incisive",
+      "label": "Incisive"
+    },
+    {
+      "id": "ci_courageous",
+      "label": "Courageous"
+    },
+    {
+      "id": "ci_interactive",
+      "label": "Interactive"
+    },
+    {
+      "id": "ci_calm",
+      "label": "Calm"
+    },
+    {
+      "id": "ci_old_fashioned",
+      "label": "Old Fashioned"
+    },
+    {
+      "id": "ci_preoccupied",
+      "label": "Preoccupied"
+    },
+    {
+      "id": "ci_savvy",
+      "label": "Savvy"
+    },
+    {
+      "id": "ci_likable",
+      "label": "Likable"
+    },
+    {
+      "id": "ci_disciplined",
+      "label": "Disciplined"
+    },
+    {
+      "id": "ci_restful",
+      "label": "Restful"
+    },
+    {
+      "id": "ci_unwavering",
+      "label": "Unwavering"
+    },
+    {
+      "id": "ci_rattled",
+      "label": "Rattled"
+    },
+    {
+      "id": "ci_intelligent",
+      "label": "Intelligent"
+    },
+    {
+      "id": "ci_pedantic",
+      "label": "Pedantic"
+    },
+    {
+      "id": "ci_resolute",
+      "label": "Resolute"
+    },
+    {
+      "id": "ci_chatty",
+      "label": "Chatty"
+    },
+    {
+      "id": "ci_approachable",
+      "label": "Approachable"
+    },
+    {
+      "id": "ci_orderly",
+      "label": "Orderly"
+    },
+    {
+      "id": "ci_efficient",
+      "label": "Efficient"
+    },
+    {
+      "id": "ci_perfectionist",
+      "label": "Perfectionist"
+    },
+    {
+      "id": "ci_forgetful",
+      "label": "Forgetful"
+    },
+    {
+      "id": "ci_deductive",
+      "label": "Deductive"
+    },
+    {
+      "id": "ci_single_minded",
+      "label": "Single-minded"
+    },
+    {
+      "id": "ci_facilitating",
+      "label": "Facilitating"
+    },
+    {
+      "id": "ci_purposeful",
+      "label": "Purposeful"
+    },
+    {
+      "id": "ci_purposeful",
+      "label": "Purposeful"
+    },
+    {
+      "id": "ci_endearing",
+      "label": "Endearing"
+    },
+    {
+      "id": "ci_steady",
+      "label": "Steady"
+    },
+    {
+      "id": "ci_flawless",
+      "label": "Flawless"
+    },
+    {
+      "id": "ci_dynamic",
+      "label": "Dynamic"
+    },
+    {
+      "id": "ci_status_conscious",
+      "label": "Status-conscious"
+    },
+    {
+      "id": "ci_frail",
+      "label": "Frail"
+    },
+    {
+      "id": "ci_influential",
+      "label": "Influential"
+    },
+    {
+      "id": "ci_relaxed",
+      "label": "Relaxed"
+    },
+    {
+      "id": "ci_stringent",
+      "label": "Stringent"
+    },
+    {
+      "id": "ci_lingering",
+      "label": "Lingering"
+    },
+    {
+      "id": "ci_prudent",
+      "label": "Prudent"
+    },
+    {
+      "id": "ci_self_centered",
+      "label": "Self-centered"
+    },
+    {
+      "id": "ci_fluent",
+      "label": "Fluent"
+    },
+    {
+      "id": "ci_idealistic",
+      "label": "Idealistic"
+    },
+    {
+      "id": "ci_jovial",
+      "label": "Jovial"
+    },
+    {
+      "id": "ci_unconcerned",
+      "label": "Unconcerned"
+    },
+    {
+      "id": "ci_careful",
+      "label": "Careful"
+    },
+    {
+      "id": "ci_diligent",
+      "label": "Diligent"
+    },
+    {
+      "id": "ci_particular",
+      "label": "Particular"
+    },
+    {
+      "id": "ci_particular",
+      "label": "Particular"
+    },
+    {
+      "id": "ci_compliant",
+      "label": "Compliant"
+    },
+    {
+      "id": "ci_conservative",
+      "label": "Conservative"
+    },
+    {
+      "id": "ci_loquacious",
+      "label": "Loquacious"
+    },
+    {
+      "id": "ci_moody",
+      "label": "Moody"
+    },
+    {
+      "id": "ci_spatial",
+      "label": "Spatial"
+    },
+    {
+      "id": "ci_sensing",
+      "label": "Sensing"
+    },
+    {
+      "id": "ci_polished",
+      "label": "Polished"
+    },
+    {
+      "id": "ci_strict",
+      "label": "Strict"
+    },
+    {
+      "id": "ci_strict",
+      "label": "Strict"
+    },
+    {
+      "id": "ci_easily_distracted",
+      "label": "Easily distracted"
+    },
+    {
+      "id": "ci_farsighted",
+      "label": "Farsighted"
+    },
+    {
+      "id": "ci_acute",
+      "label": "Acute"
+    },
+    {
+      "id": "ci_pondering",
+      "label": "Pondering"
+    },
+    {
+      "id": "ci_painstaking",
+      "label": "Painstaking"
+    }
+  ],
+  "section2Layout": [
+    {
+      "id": "ci_resourceful",
+      "label": "Resourceful"
+    },
+    {
+      "id": "ci_supportive",
+      "label": "Supportive"
+    },
+    {
+      "id": "ci_accepting",
+      "label": "Accepting"
+    },
+    {
+      "id": "ci_risk_averse",
+      "label": "Risk-averse"
+    },
+    {
+      "id": "ci_gullible",
+      "label": "Gullible"
+    },
+    {
+      "id": "ci_spatial",
+      "label": "Spatial"
+    },
+    {
+      "id": "ci_resolute",
+      "label": "Resolute"
+    },
+    {
+      "id": "ci_fashionable",
+      "label": "Fashionable"
+    },
+    {
+      "id": "ci_laid_back",
+      "label": "Laid Back"
+    },
+    {
+      "id": "ci_careful",
+      "label": "Careful"
+    },
+    {
+      "id": "ci_preoccupied",
+      "label": "Preoccupied"
+    },
+    {
+      "id": "ci_intelligent",
+      "label": "Intelligent"
+    },
+    {
+      "id": "ci_commanding",
+      "label": "Commanding"
+    },
+    {
+      "id": "ci_cheerful",
+      "label": "Cheerful"
+    },
+    {
+      "id": "ci_lingering",
+      "label": "Lingering"
+    },
+    {
+      "id": "ci_efficient",
+      "label": "Efficient"
+    },
+    {
+      "id": "ci_moody",
+      "label": "Moody"
+    },
+    {
+      "id": "ci_knowledgeable",
+      "label": "Knowledgeable"
+    },
+    {
+      "id": "ci_aware",
+      "label": "Aware"
+    },
+    {
+      "id": "ci_interactive",
+      "label": "Interactive"
+    },
+    {
+      "id": "ci_pondering",
+      "label": "Pondering"
+    },
+    {
+      "id": "ci_nit_picky",
+      "label": "Nit Picky"
+    },
+    {
+      "id": "ci_dispirited",
+      "label": "Dispirited"
+    },
+    {
+      "id": "ci_original",
+      "label": "Original"
+    },
+    {
+      "id": "ci_bold",
+      "label": "Bold"
+    },
+    {
+      "id": "ci_attractive",
+      "label": "Attractive"
+    },
+    {
+      "id": "ci_systematic",
+      "label": "Systematic"
+    },
+    {
+      "id": "ci_precise",
+      "label": "Precise"
+    },
+    {
+      "id": "ci_emotional",
+      "label": "Emotional"
+    },
+    {
+      "id": "ci_innovative",
+      "label": "Innovative"
+    },
+    {
+      "id": "ci_daring",
+      "label": "Daring"
+    },
+    {
+      "id": "ci_sensing",
+      "label": "Sensing"
+    },
+    {
+      "id": "ci_tranquil",
+      "label": "Tranquil"
+    },
+    {
+      "id": "ci_frugal",
+      "label": "Frugal"
+    },
+    {
+      "id": "ci_impulsive",
+      "label": "Impulsive"
+    },
+    {
+      "id": "ci_inquisitive",
+      "label": "Inquisitive"
+    },
+    {
+      "id": "ci_opportunistic",
+      "label": "Opportunistic"
+    },
+    {
+      "id": "ci_endearing",
+      "label": "Endearing"
+    },
+    {
+      "id": "ci_restful",
+      "label": "Restful"
+    },
+    {
+      "id": "ci_exacting",
+      "label": "Exacting"
+    },
+    {
+      "id": "ci_ashamed",
+      "label": "Ashamed"
+    },
+    {
+      "id": "ci_astute",
+      "label": "Astute"
+    },
+    {
+      "id": "ci_fastidious",
+      "label": "Fastidious"
+    },
+    {
+      "id": "ci_dynamic",
+      "label": "Dynamic"
+    },
+    {
+      "id": "ci_sociable",
+      "label": "Sociable"
+    },
+    {
+      "id": "ci_calm",
+      "label": "Calm"
+    },
+    {
+      "id": "ci_controlled",
+      "label": "Controlled"
+    },
+    {
+      "id": "ci_restless",
+      "label": "Restless"
+    },
+    {
+      "id": "ci_incisive",
+      "label": "Incisive"
+    },
+    {
+      "id": "ci_fearless",
+      "label": "Fearless"
+    },
+    {
+      "id": "ci_conversational",
+      "label": "Conversational"
+    },
+    {
+      "id": "ci_unconcerned",
+      "label": "Unconcerned"
+    },
+    {
+      "id": "ci_compliant",
+      "label": "Compliant"
+    },
+    {
+      "id": "ci_rattled",
+      "label": "Rattled"
+    },
+    {
+      "id": "ci_clever",
+      "label": "Clever"
+    },
+    {
+      "id": "ci_decisive",
+      "label": "Decisive"
+    },
+    {
+      "id": "ci_loquacious",
+      "label": "Loquacious"
+    },
+    {
+      "id": "ci_nonchalant",
+      "label": "Nonchalant"
+    },
+    {
+      "id": "ci_observant",
+      "label": "Observant"
+    },
+    {
+      "id": "ci_temperamental",
+      "label": "Temperamental"
+    },
+    {
+      "id": "ci_experimental",
+      "label": "Experimental"
+    },
+    {
+      "id": "ci_idealistic",
+      "label": "Idealistic"
+    },
+    {
+      "id": "ci_jovial",
+      "label": "Jovial"
+    },
+    {
+      "id": "ci_at_ease",
+      "label": "At Ease"
+    },
+    {
+      "id": "ci_traditional",
+      "label": "Traditional"
+    },
+    {
+      "id": "ci_cynical",
+      "label": "Cynical"
+    },
+    {
+      "id": "ci_shrewd",
+      "label": "Shrewd"
+    },
+    {
+      "id": "ci_self_confident",
+      "label": "Self-confident"
+    },
+    {
+      "id": "ci_popular",
+      "label": "Popular"
+    },
+    {
+      "id": "ci_steady",
+      "label": "Steady"
+    },
+    {
+      "id": "ci_conventional",
+      "label": "Conventional"
+    },
+    {
+      "id": "ci_sensitive",
+      "label": "Sensitive"
+    },
+    {
+      "id": "ci_analytical",
+      "label": "Analytical"
+    },
+    {
+      "id": "ci_ambitious",
+      "label": "Ambitious"
+    },
+    {
+      "id": "ci_communicative",
+      "label": "Communicative"
+    },
+    {
+      "id": "ci_comfortable",
+      "label": "Comfortable"
+    },
+    {
+      "id": "ci_accurate",
+      "label": "Accurate"
+    },
+    {
+      "id": "ci_forgetful",
+      "label": "Forgetful"
+    },
+    {
+      "id": "ci_facilitating",
+      "label": "Facilitating"
+    },
+    {
+      "id": "ci_individualistic",
+      "label": "Individualistic"
+    },
+    {
+      "id": "ci_formal",
+      "label": "Formal"
+    },
+    {
+      "id": "ci_peaceful",
+      "label": "Peaceful"
+    },
+    {
+      "id": "ci_painstaking",
+      "label": "Painstaking"
+    },
+    {
+      "id": "ci_anxious",
+      "label": "Anxious"
+    },
+    {
+      "id": "ci_agile",
+      "label": "Agile"
+    },
+    {
+      "id": "ci_dogmatic",
+      "label": "Dogmatic"
+    },
+    {
+      "id": "ci_perfectionist",
+      "label": "Perfectionist"
+    },
+    {
+      "id": "ci_courageous",
+      "label": "Courageous"
+    },
+    {
+      "id": "ci_expressive",
+      "label": "Expressive"
+    },
+    {
+      "id": "ci_unhurried",
+      "label": "Unhurried"
+    },
+    {
+      "id": "ci_organized",
+      "label": "Organized"
+    },
+    {
+      "id": "ci_easily_excited",
+      "label": "Easily Excited"
+    },
+    {
+      "id": "ci_creative",
+      "label": "Creative"
+    },
+    {
+      "id": "ci_relentless",
+      "label": "Relentless"
+    },
+    {
+      "id": "ci_talkative",
+      "label": "Talkative"
+    },
+    {
+      "id": "ci_even_tempered",
+      "label": "Even Tempered"
+    },
+    {
+      "id": "ci_stringent",
+      "label": "Stringent"
+    },
+    {
+      "id": "ci_fearful",
+      "label": "Fearful"
+    },
+    {
+      "id": "ci_acute",
+      "label": "Acute"
+    },
+    {
+      "id": "ci_self_assured",
+      "label": "Self-assured"
+    },
+    {
+      "id": "ci_good_mixer",
+      "label": "Good Mixer"
+    },
+    {
+      "id": "ci_relaxed",
+      "label": "Relaxed"
+    },
+    {
+      "id": "ci_flawless",
+      "label": "Flawless"
+    },
+    {
+      "id": "ci_immature",
+      "label": "Immature"
+    },
+    {
+      "id": "ci_farsighted",
+      "label": "Farsighted"
+    },
+    {
+      "id": "ci_persistent",
+      "label": "Persistent"
+    },
+    {
+      "id": "ci_outgoing",
+      "label": "Outgoing"
+    },
+    {
+      "id": "ci_modest",
+      "label": "Modest"
+    },
+    {
+      "id": "ci_respectful",
+      "label": "Respectful"
+    },
+    {
+      "id": "ci_reluctant",
+      "label": "Reluctant"
+    },
+    {
+      "id": "ci_perceptive",
+      "label": "Perceptive"
+    },
+    {
+      "id": "ci_pessimistic",
+      "label": "Pessimistic"
+    },
+    {
+      "id": "ci_playful",
+      "label": "Playful"
+    },
+    {
+      "id": "ci_patient",
+      "label": "Patient"
+    },
+    {
+      "id": "ci_vigilant",
+      "label": "Vigilant"
+    },
+    {
+      "id": "ci_suggestible",
+      "label": "Suggestible"
+    },
+    {
+      "id": "ci_deductive",
+      "label": "Deductive"
+    },
+    {
+      "id": "ci_influential",
+      "label": "Influential"
+    },
+    {
+      "id": "ci_spontaneous",
+      "label": "Spontaneous"
+    },
+    {
+      "id": "ci_consistent",
+      "label": "Consistent"
+    },
+    {
+      "id": "ci_watchful",
+      "label": "Watchful"
+    },
+    {
+      "id": "ci_confused",
+      "label": "Confused"
+    },
+    {
+      "id": "ci_insightful",
+      "label": "Insightful"
+    },
+    {
+      "id": "ci_purposeful",
+      "label": "Purposeful"
+    },
+    {
+      "id": "ci_rigorous",
+      "label": "Rigorous"
+    },
+    {
+      "id": "ci_placid",
+      "label": "Placid"
+    },
+    {
+      "id": "ci_thorough",
+      "label": "Thorough"
+    },
+    {
+      "id": "ci_frail",
+      "label": "Frail"
+    },
+    {
+      "id": "ci_inventive",
+      "label": "Inventive"
+    },
+    {
+      "id": "ci_historical",
+      "label": "Historical"
+    },
+    {
+      "id": "ci_prudent",
+      "label": "Prudent"
+    },
+    {
+      "id": "ci_strong_willed",
+      "label": "Strong Willed"
+    },
+    {
+      "id": "ci_likable",
+      "label": "Likable"
+    },
+    {
+      "id": "ci_status_conscious",
+      "label": "Status-conscious"
+    },
+    {
+      "id": "ci_structured",
+      "label": "Structured"
+    },
+    {
+      "id": "ci_sentimental",
+      "label": "Sentimental"
+    },
+    {
+      "id": "ci_savvy",
+      "label": "Savvy"
+    },
+    {
+      "id": "ci_unwavering",
+      "label": "Unwavering"
+    },
+    {
+      "id": "ci_polished",
+      "label": "Polished"
+    },
+    {
+      "id": "ci_unruffled",
+      "label": "Unruffled"
+    },
+    {
+      "id": "ci_finite",
+      "label": "Finite"
+    },
+    {
+      "id": "ci_perplexed",
+      "label": "Perplexed"
+    },
+    {
+      "id": "ci_keen",
+      "label": "Keen"
+    },
+    {
+      "id": "ci_demanding",
+      "label": "Demanding"
+    },
+    {
+      "id": "ci_easy_going",
+      "label": "Easy Going"
+    },
+    {
+      "id": "ci_strict",
+      "label": "Strict"
+    },
+    {
+      "id": "ci_self_centered",
+      "label": "Self-centered"
+    },
+    {
+      "id": "ci_venturesome",
+      "label": "Venturesome"
+    },
+    {
+      "id": "ci_entertaining",
+      "label": "Entertaining"
+    },
+    {
+      "id": "ci_determined",
+      "label": "Determined"
+    },
+    {
+      "id": "ci_cautious",
+      "label": "Cautious"
+    },
+    {
+      "id": "ci_fragile",
+      "label": "Fragile"
+    },
+    {
+      "id": "ci_predictable",
+      "label": "Predictable"
+    },
+    {
+      "id": "ci_indulgent",
+      "label": "Indulgent"
+    },
+    {
+      "id": "ci_nervous",
+      "label": "Nervous"
+    },
+    {
+      "id": "ci_conservative",
+      "label": "Conservative"
+    },
+    {
+      "id": "ci_easily_distracted",
+      "label": "Easily distracted"
+    },
+    {
+      "id": "ci_self_reliant",
+      "label": "Self-reliant"
+    },
+    {
+      "id": "ci_life_of_the_party",
+      "label": "Life of the Party"
+    },
+    {
+      "id": "ci_single_minded",
+      "label": "Single-minded"
+    },
+    {
+      "id": "ci_conforming",
+      "label": "Conforming"
+    },
+    {
+      "id": "ci_pedantic",
+      "label": "Pedantic"
+    },
+    {
+      "id": "ci_appealing",
+      "label": "Appealing"
+    },
+    {
+      "id": "ci_approachable",
+      "label": "Approachable"
+    },
+    {
+      "id": "ci_orderly",
+      "label": "Orderly"
+    },
+    {
+      "id": "ci_chatty",
+      "label": "Chatty"
+    },
+    {
+      "id": "ci_fluent",
+      "label": "Fluent"
+    },
+    {
+      "id": "ci_diligent",
+      "label": "Diligent"
+    },
+    {
+      "id": "ci_particular",
+      "label": "Particular"
+    },
+    {
+      "id": "ci_meticulous",
+      "label": "Meticulous"
+    },
+    {
+      "id": "ci_disciplined",
+      "label": "Disciplined"
+    },
+    {
+      "id": "ci_thrifty",
+      "label": "Thrifty"
+    },
+    {
+      "id": "ci_old_fashioned",
+      "label": "Old Fashioned"
+    },
+    {
+      "id": "ci_crisp",
+      "label": "Crisp"
+    }
+  ],
+  "words": [
+    {
+      "id": "ci_self_confident",
+      "label": "Self-confident",
+      "scale": "A"
+    },
+    {
+      "id": "ci_fashionable",
+      "label": "Fashionable",
+      "scale": "B"
+    },
+    {
+      "id": "ci_comfortable",
+      "label": "Comfortable",
+      "scale": "C"
+    },
+    {
+      "id": "ci_traditional",
+      "label": "Traditional",
+      "scale": "D"
+    },
+    {
+      "id": "ci_dogmatic",
+      "label": "Dogmatic",
+      "scale": "A"
+    },
+    {
+      "id": "ci_sensitive",
+      "label": "Sensitive",
+      "scale": "C"
+    },
+    {
+      "id": "ci_pessimistic",
+      "label": "Pessimistic",
+      "scale": "C"
+    },
+    {
+      "id": "ci_inventive",
+      "label": "Inventive",
+      "scale": "I"
+    },
+    {
+      "id": "ci_strong_willed",
+      "label": "Strong Willed",
+      "scale": null
+    },
+    {
+      "id": "ci_sociable",
+      "label": "Sociable",
+      "scale": "B"
+    },
+    {
+      "id": "ci_modest",
+      "label": "Modest",
+      "scale": "C"
+    },
+    {
+      "id": "ci_thrifty",
+      "label": "Thrifty",
+      "scale": "C"
+    },
+    {
+      "id": "ci_observant",
+      "label": "Observant",
+      "scale": "D"
+    },
+    {
+      "id": "ci_cynical",
+      "label": "Cynical",
+      "scale": "B"
+    },
+    {
+      "id": "ci_suggestible",
+      "label": "Suggestible",
+      "scale": null
+    },
+    {
+      "id": "ci_insightful",
+      "label": "Insightful",
+      "scale": "I"
+    },
+    {
+      "id": "ci_ambitious",
+      "label": "Ambitious",
+      "scale": "A"
+    },
+    {
+      "id": "ci_popular",
+      "label": "Popular",
+      "scale": "B"
+    },
+    {
+      "id": "ci_at_ease",
+      "label": "At Ease",
+      "scale": null
+    },
+    {
+      "id": "ci_structured",
+      "label": "Structured",
+      "scale": "D"
+    },
+    {
+      "id": "ci_anxious",
+      "label": "Anxious",
+      "scale": "C"
+    },
+    {
+      "id": "ci_analytical",
+      "label": "Analytical",
+      "scale": "L"
+    },
+    {
+      "id": "ci_demanding",
+      "label": "Demanding",
+      "scale": "A"
+    },
+    {
+      "id": "ci_playful",
+      "label": "Playful",
+      "scale": "B"
+    },
+    {
+      "id": "ci_peaceful",
+      "label": "Peaceful",
+      "scale": null
+    },
+    {
+      "id": "ci_frugal",
+      "label": "Frugal",
+      "scale": "C"
+    },
+    {
+      "id": "ci_restless",
+      "label": "Restless",
+      "scale": "C"
+    },
+    {
+      "id": "ci_clever",
+      "label": "Clever",
+      "scale": "I"
+    },
+    {
+      "id": "ci_fearless",
+      "label": "Fearless",
+      "scale": "A"
+    },
+    {
+      "id": "ci_expressive",
+      "label": "Expressive",
+      "scale": "B"
+    },
+    {
+      "id": "ci_nonchalant",
+      "label": "Nonchalant",
+      "scale": null
+    },
+    {
+      "id": "ci_thorough",
+      "label": "Thorough",
+      "scale": "D"
+    },
+    {
+      "id": "ci_immature",
+      "label": "Immature",
+      "scale": null
+    },
+    {
+      "id": "ci_creative",
+      "label": "Creative",
+      "scale": "I"
+    },
+    {
+      "id": "ci_relentless",
+      "label": "Relentless",
+      "scale": "A"
+    },
+    {
+      "id": "ci_talkative",
+      "label": "Talkative",
+      "scale": "B"
+    },
+    {
+      "id": "ci_even_tempered",
+      "label": "Even Tempered",
+      "scale": null
+    },
+    {
+      "id": "ci_meticulous",
+      "label": "Meticulous",
+      "scale": "D"
+    },
+    {
+      "id": "ci_fearful",
+      "label": "Fearful",
+      "scale": null
+    },
+    {
+      "id": "ci_experimental",
+      "label": "Experimental",
+      "scale": null
+    },
+    {
+      "id": "ci_decisive",
+      "label": "Decisive",
+      "scale": "A"
+    },
+    {
+      "id": "ci_formal",
+      "label": "Formal",
+      "scale": "D"
+    },
+    {
+      "id": "ci_rigorous",
+      "label": "Rigorous",
+      "scale": "D"
+    },
+    {
+      "id": "ci_self_assured",
+      "label": "Self-assured",
+      "scale": "A"
+    },
+    {
+      "id": "ci_attractive",
+      "label": "Attractive",
+      "scale": "B"
+    },
+    {
+      "id": "ci_patient",
+      "label": "Patient",
+      "scale": "C"
+    },
+    {
+      "id": "ci_cautious",
+      "label": "Cautious",
+      "scale": "D"
+    },
+    {
+      "id": "ci_historical",
+      "label": "Historical",
+      "scale": null
+    },
+    {
+      "id": "ci_dispirited",
+      "label": "Dispirited",
+      "scale": null
+    },
+    {
+      "id": "ci_reluctant",
+      "label": "Reluctant",
+      "scale": null
+    },
+    {
+      "id": "ci_perceptive",
+      "label": "Perceptive",
+      "scale": "I"
+    },
+    {
+      "id": "ci_bold",
+      "label": "Bold",
+      "scale": "A"
+    },
+    {
+      "id": "ci_outgoing",
+      "label": "Outgoing",
+      "scale": "B"
+    },
+    {
+      "id": "ci_unhurried",
+      "label": "Unhurried",
+      "scale": "C"
+    },
+    {
+      "id": "ci_controlled",
+      "label": "Controlled",
+      "scale": "L"
+    },
+    {
+      "id": "ci_risk_averse",
+      "label": "Risk-averse",
+      "scale": "D"
+    },
+    {
+      "id": "ci_indulgent",
+      "label": "Indulgent",
+      "scale": null
+    },
+    {
+      "id": "ci_confused",
+      "label": "Confused",
+      "scale": null
+    },
+    {
+      "id": "ci_original",
+      "label": "Original",
+      "scale": "I"
+    },
+    {
+      "id": "ci_opportunistic",
+      "label": "Opportunistic",
+      "scale": "A"
+    },
+    {
+      "id": "ci_life_of_the_party",
+      "label": "Life of the Party",
+      "scale": null
+    },
+    {
+      "id": "ci_systematic",
+      "label": "Systematic",
+      "scale": "D"
+    },
+    {
+      "id": "ci_exacting",
+      "label": "Exacting",
+      "scale": "D"
+    },
+    {
+      "id": "ci_easily_excited",
+      "label": "Easily Excited",
+      "scale": "C"
+    },
+    {
+      "id": "ci_inquisitive",
+      "label": "Inquisitive",
+      "scale": "I"
+    },
+    {
+      "id": "ci_determined",
+      "label": "Determined",
+      "scale": "A"
+    },
+    {
+      "id": "ci_entertaining",
+      "label": "Entertaining",
+      "scale": "B"
+    },
+    {
+      "id": "ci_predictable",
+      "label": "Predictable",
+      "scale": "C"
+    },
+    {
+      "id": "ci_watchful",
+      "label": "Watchful",
+      "scale": "D"
+    },
+    {
+      "id": "ci_fragile",
+      "label": "Fragile",
+      "scale": null
+    },
+    {
+      "id": "ci_keen",
+      "label": "Keen",
+      "scale": "I"
+    },
+    {
+      "id": "ci_venturesome",
+      "label": "Venturesome",
+      "scale": "A"
+    },
+    {
+      "id": "ci_cheerful",
+      "label": "Cheerful",
+      "scale": "B"
+    },
+    {
+      "id": "ci_unruffled",
+      "label": "Unruffled",
+      "scale": "L"
+    },
+    {
+      "id": "ci_conforming",
+      "label": "Conforming",
+      "scale": "D"
+    },
+    {
+      "id": "ci_gullible",
+      "label": "Gullible",
+      "scale": null
+    },
+    {
+      "id": "ci_knowledgeable",
+      "label": "Knowledgeable",
+      "scale": null
+    },
+    {
+      "id": "ci_commanding",
+      "label": "Commanding",
+      "scale": "A"
+    },
+    {
+      "id": "ci_good_mixer",
+      "label": "Good Mixer",
+      "scale": null
+    },
+    {
+      "id": "ci_accepting",
+      "label": "Accepting",
+      "scale": null
+    },
+    {
+      "id": "ci_crisp",
+      "label": "Crisp",
+      "scale": "D"
+    },
+    {
+      "id": "ci_sentimental",
+      "label": "Sentimental",
+      "scale": null
+    },
+    {
+      "id": "ci_shrewd",
+      "label": "Shrewd",
+      "scale": "A"
+    },
+    {
+      "id": "ci_persistent",
+      "label": "Persistent",
+      "scale": "A"
+    },
+    {
+      "id": "ci_consistent",
+      "label": "Consistent",
+      "scale": "C"
+    },
+    {
+      "id": "ci_respectful",
+      "label": "Respectful",
+      "scale": "D"
+    },
+    {
+      "id": "ci_perplexed",
+      "label": "Perplexed",
+      "scale": null
+    },
+    {
+      "id": "ci_self_reliant",
+      "label": "Self-reliant",
+      "scale": "A"
+    },
+    {
+      "id": "ci_spontaneous",
+      "label": "Spontaneous",
+      "scale": "C"
+    },
+    {
+      "id": "ci_easy_going",
+      "label": "Easy Going",
+      "scale": null
+    },
+    {
+      "id": "ci_conventional",
+      "label": "Conventional",
+      "scale": "D"
+    },
+    {
+      "id": "ci_fastidious",
+      "label": "Fastidious",
+      "scale": "D"
+    },
+    {
+      "id": "ci_temperamental",
+      "label": "Temperamental",
+      "scale": "C"
+    },
+    {
+      "id": "ci_ashamed",
+      "label": "Ashamed",
+      "scale": null
+    },
+    {
+      "id": "ci_innovative",
+      "label": "Innovative",
+      "scale": "I"
+    },
+    {
+      "id": "ci_resourceful",
+      "label": "Resourceful",
+      "scale": "I"
+    },
+    {
+      "id": "ci_appealing",
+      "label": "Appealing",
+      "scale": "B"
+    },
+    {
+      "id": "ci_tranquil",
+      "label": "Tranquil",
+      "scale": "C"
+    },
+    {
+      "id": "ci_accurate",
+      "label": "Accurate",
+      "scale": "D"
+    },
+    {
+      "id": "ci_organized",
+      "label": "Organized",
+      "scale": "D"
+    },
+    {
+      "id": "ci_nit_picky",
+      "label": "Nit Picky",
+      "scale": null
+    },
+    {
+      "id": "ci_impulsive",
+      "label": "Impulsive",
+      "scale": "C"
+    },
+    {
+      "id": "ci_astute",
+      "label": "Astute",
+      "scale": "I"
+    },
+    {
+      "id": "ci_daring",
+      "label": "Daring",
+      "scale": "A"
+    },
+    {
+      "id": "ci_communicative",
+      "label": "Communicative",
+      "scale": "B"
+    },
+    {
+      "id": "ci_placid",
+      "label": "Placid",
+      "scale": "C"
+    },
+    {
+      "id": "ci_finite",
+      "label": "Finite",
+      "scale": null
+    },
+    {
+      "id": "ci_emotional",
+      "label": "Emotional",
+      "scale": "C"
+    },
+    {
+      "id": "ci_agile",
+      "label": "Agile",
+      "scale": "C"
+    },
+    {
+      "id": "ci_individualistic",
+      "label": "Individualistic",
+      "scale": "A"
+    },
+    {
+      "id": "ci_conversational",
+      "label": "Conversational",
+      "scale": "B"
+    },
+    {
+      "id": "ci_laid_back",
+      "label": "Laid Back",
+      "scale": null
+    },
+    {
+      "id": "ci_vigilant",
+      "label": "Vigilant",
+      "scale": "D"
+    },
+    {
+      "id": "ci_nervous",
+      "label": "Nervous",
+      "scale": null
+    },
+    {
+      "id": "ci_incisive",
+      "label": "Incisive",
+      "scale": "L"
+    },
+    {
+      "id": "ci_courageous",
+      "label": "Courageous",
+      "scale": "A"
+    },
+    {
+      "id": "ci_interactive",
+      "label": "Interactive",
+      "scale": "B"
+    },
+    {
+      "id": "ci_calm",
+      "label": "Calm",
+      "scale": "C"
+    },
+    {
+      "id": "ci_old_fashioned",
+      "label": "Old Fashioned",
+      "scale": null
+    },
+    {
+      "id": "ci_preoccupied",
+      "label": "Preoccupied",
+      "scale": null
+    },
+    {
+      "id": "ci_savvy",
+      "label": "Savvy",
+      "scale": "A"
+    },
+    {
+      "id": "ci_likable",
+      "label": "Likable",
+      "scale": "B"
+    },
+    {
+      "id": "ci_disciplined",
+      "label": "Disciplined",
+      "scale": "D"
+    },
+    {
+      "id": "ci_restful",
+      "label": "Restful",
+      "scale": "C"
+    },
+    {
+      "id": "ci_unwavering",
+      "label": "Unwavering",
+      "scale": "A"
+    },
+    {
+      "id": "ci_rattled",
+      "label": "Rattled",
+      "scale": null
+    },
+    {
+      "id": "ci_intelligent",
+      "label": "Intelligent",
+      "scale": "I"
+    },
+    {
+      "id": "ci_pedantic",
+      "label": "Pedantic",
+      "scale": "D"
+    },
+    {
+      "id": "ci_resolute",
+      "label": "Resolute",
+      "scale": "A"
+    },
+    {
+      "id": "ci_chatty",
+      "label": "Chatty",
+      "scale": "B"
+    },
+    {
+      "id": "ci_approachable",
+      "label": "Approachable",
+      "scale": "B"
+    },
+    {
+      "id": "ci_orderly",
+      "label": "Orderly",
+      "scale": "D"
+    },
+    {
+      "id": "ci_efficient",
+      "label": "Efficient",
+      "scale": "D"
+    },
+    {
+      "id": "ci_perfectionist",
+      "label": "Perfectionist",
+      "scale": "D"
+    },
+    {
+      "id": "ci_forgetful",
+      "label": "Forgetful",
+      "scale": null
+    },
+    {
+      "id": "ci_deductive",
+      "label": "Deductive",
+      "scale": "L"
+    },
+    {
+      "id": "ci_single_minded",
+      "label": "Single-minded",
+      "scale": "A"
+    },
+    {
+      "id": "ci_facilitating",
+      "label": "Facilitating",
+      "scale": null
+    },
+    {
+      "id": "ci_purposeful",
+      "label": "Purposeful",
+      "scale": "A"
+    },
+    {
+      "id": "ci_endearing",
+      "label": "Endearing",
+      "scale": "B"
+    },
+    {
+      "id": "ci_steady",
+      "label": "Steady",
+      "scale": "C"
+    },
+    {
+      "id": "ci_flawless",
+      "label": "Flawless",
+      "scale": "D"
+    },
+    {
+      "id": "ci_dynamic",
+      "label": "Dynamic",
+      "scale": "C"
+    },
+    {
+      "id": "ci_status_conscious",
+      "label": "Status-conscious",
+      "scale": "B"
+    },
+    {
+      "id": "ci_frail",
+      "label": "Frail",
+      "scale": null
+    },
+    {
+      "id": "ci_influential",
+      "label": "Influential",
+      "scale": "B"
+    },
+    {
+      "id": "ci_relaxed",
+      "label": "Relaxed",
+      "scale": "C"
+    },
+    {
+      "id": "ci_stringent",
+      "label": "Stringent",
+      "scale": "D"
+    },
+    {
+      "id": "ci_lingering",
+      "label": "Lingering",
+      "scale": null
+    },
+    {
+      "id": "ci_prudent",
+      "label": "Prudent",
+      "scale": "D"
+    },
+    {
+      "id": "ci_self_centered",
+      "label": "Self-centered",
+      "scale": "A"
+    },
+    {
+      "id": "ci_fluent",
+      "label": "Fluent",
+      "scale": "B"
+    },
+    {
+      "id": "ci_idealistic",
+      "label": "Idealistic",
+      "scale": "I"
+    },
+    {
+      "id": "ci_jovial",
+      "label": "Jovial",
+      "scale": "B"
+    },
+    {
+      "id": "ci_unconcerned",
+      "label": "Unconcerned",
+      "scale": null
+    },
+    {
+      "id": "ci_careful",
+      "label": "Careful",
+      "scale": "D"
+    },
+    {
+      "id": "ci_diligent",
+      "label": "Diligent",
+      "scale": "D"
+    },
+    {
+      "id": "ci_particular",
+      "label": "Particular",
+      "scale": "D"
+    },
+    {
+      "id": "ci_compliant",
+      "label": "Compliant",
+      "scale": "D"
+    },
+    {
+      "id": "ci_conservative",
+      "label": "Conservative",
+      "scale": "D"
+    },
+    {
+      "id": "ci_loquacious",
+      "label": "Loquacious",
+      "scale": "B"
+    },
+    {
+      "id": "ci_moody",
+      "label": "Moody",
+      "scale": null
+    },
+    {
+      "id": "ci_spatial",
+      "label": "Spatial",
+      "scale": "I"
+    },
+    {
+      "id": "ci_sensing",
+      "label": "Sensing",
+      "scale": null
+    },
+    {
+      "id": "ci_polished",
+      "label": "Polished",
+      "scale": "B"
+    },
+    {
+      "id": "ci_strict",
+      "label": "Strict",
+      "scale": "D"
+    },
+    {
+      "id": "ci_easily_distracted",
+      "label": "Easily distracted",
+      "scale": "C"
+    },
+    {
+      "id": "ci_farsighted",
+      "label": "Farsighted",
+      "scale": "A"
+    },
+    {
+      "id": "ci_acute",
+      "label": "Acute",
+      "scale": "I"
+    },
+    {
+      "id": "ci_pondering",
+      "label": "Pondering",
+      "scale": null
+    },
+    {
+      "id": "ci_painstaking",
+      "label": "Painstaking",
+      "scale": "D"
+    },
+    {
+      "id": "ci_supportive",
+      "label": "Supportive",
+      "scale": null
+    },
+    {
+      "id": "ci_aware",
+      "label": "Aware",
+      "scale": "D"
+    },
+    {
+      "id": "ci_precise",
+      "label": "Precise",
+      "scale": "D"
+    }
+  ]
+}

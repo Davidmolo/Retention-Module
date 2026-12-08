@@ -22,11 +22,11 @@ Status key: **Done** | **Partial** | **Planned** | **Phase 2**
 | Public applicant apply | C-Filter link | `/hire/apply/...` | **Done** |
 | Public general survey | Yes | `/hire/survey/:companySlug` | **Done** |
 | Resume upload (apply / applicant invite) | Yes | POST resume APIs | **Done** |
-| Word bank JSON | Proprietary | `data/culture/word-bank.json` | **Done** (original) |
+| Word bank JSON | Proprietary | `data/culture/word-bank.json` | **Partial** (traits + job sections; CI centroid labels for new completions) |
 | CI position CSV import | Export | `pnpm culture:import` | **Done** (metadata) |
 | Legacy Nest app | — | Archived | **Done** |
 | Search / sort / export / labels | Yes | — | **Phase 2** |
-| Org Charts | Yes | List + per-chart mix via import | **Partial** (`org_chart_positions_` / `org_chart_members_` CSV; visual builder later) |
+| Org Charts | Yes | List + admin position links + import | **Partial** (PATCH `/api/culture/org-charts/[id]/positions`; no CI tree editor) |
 | Users (portal) | Yes | XXII Settings | **Phase 2** |
 
 Update this table as features ship. Do not store CI credentials or proprietary exports in git.

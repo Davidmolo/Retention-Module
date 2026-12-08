@@ -26,7 +26,12 @@ export const text = {
     orgChartDetailTitle: 'Org chart',
     orgChartDetails: 'Chart details',
     orgChartVisualNote:
-      'Interactive org layout from Culture Index is not editable here yet; metadata is synced from export.',
+      'Interactive org layout from Culture Index is not editable here; link open positions below to rebuild per-chart survey mix.',
+    orgChartLinkedPositions: 'Linked positions',
+    orgChartLinkedPositionsHint:
+      'Completed surveys that selected these positions are included in this chart’s pattern mix.',
+    orgChartSaveLinks: 'Save position links',
+    orgChartSaveLinksOk: 'Position links updated.',
     backOrgCharts: '← Back to org charts',
     portalUserDetailTitle: 'Portal user',
     portalUserDetails: 'User details',
@@ -35,13 +40,13 @@ export const text = {
     orgChartsSubtitle:
       'Organization charts from Culture Index export. Card view matches CI layout (top 4 patterns + Other).',
     orgChartMixNote:
-      'Culture Index shows pattern mix per org chart from chart members. Per-chart mix is not in your export yet, so cards show chart metadata only.',
+      'Link positions on this page (or via org_chart_positions_ import) so pattern mix reflects surveys tied to those roles.',
     orgChartOverviewNote:
       'Each card is a different chart from Culture Index. Pattern mix per chart appears after member data is imported.',
     orgChartCardNoMix:
       'Open for chart details. Trait mix per chart is not synced from export yet.',
     orgChartMixFromMembers: 'Pattern mix from linked surveys',
-    orgChartMixFromCompany: 'Company-wide survey mix (link positions to this chart via import)',
+    orgChartMixFromCompany: 'Company-wide survey mix (no linked positions with surveys yet)',
     downloadResume: 'Download resume',
     previewResume: 'Preview resume',
     ciDocumentsReceived: 'Documents received in Culture Index',
