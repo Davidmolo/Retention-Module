@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cultureApi } from "@/lib/culture/client";
 import { formatCultureDate } from "@/lib/culture/formatDate";
+import { formatBirthLabel } from "@/lib/culture/intake";
 import type { CultureSurveySession } from "@/lib/culture/types";
 import { text } from "@/src/constants/text";
 import { CultureDetailGrid, CultureDetailRow } from "./CultureDetailRows";
@@ -71,14 +72,22 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         {survey.traitScores ? (
-          <TraitChart scores={survey.traitScores} title="Survey trait" />
+          <TraitChart
+            scores={survey.traitScores}
+            title="Survey trait"
+            arrow={survey.traitArrow}
+          />
         ) : (
           <CultureCard className="flex items-center justify-center p-6 text-sm text-muted-foreground">
             Trait chart appears when the survey is completed in XXII (imported CI rows include pattern name only).
           </CultureCard>
         )}
         {survey.jobScores ? (
-          <TraitChart scores={survey.jobScores} title="Job behavior" />
+          <TraitChart
+            scores={survey.jobScores}
+            title="Job behavior"
+            arrow={survey.jobArrow}
+          />
         ) : (
           <CultureCard className="flex items-center justify-center p-6 text-sm text-muted-foreground">
             Job behavior chart appears when the survey is completed in XXII.
@@ -124,8 +133,13 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
           <CultureDetailRow label="Name" value={name || "—"} />
           <CultureDetailRow label="Email" value={survey.email} />
           <CultureDetailRow label="Phone" value={survey.phone} />
+          <CultureDetailRow
+            label="Birth (month/day)"
+            value={formatBirthLabel(survey.birthMonth, survey.birthDay)}
+          />
           <CultureDetailRow label="Title" value={survey.jobTitle} />
           <CultureDetailRow label="Trait pattern" value={survey.patternLabel} />
+          <CultureDetailRow label="Job pattern" value={survey.jobPatternLabel} />
           <CultureDetailRow label="Employee status" value={survey.employeeStatus} />
           <CultureDetailRow label="Completion status" value={survey.status} />
           <CultureDetailRow label="Survey ID" value={survey.externalId ?? survey.id} />

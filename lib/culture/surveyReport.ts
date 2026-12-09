@@ -19,8 +19,11 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
     name,
     email: session.email,
     patternLabel: session.patternLabel,
+    jobPatternLabel: session.jobPatternLabel,
     traitScores: session.traitScores,
     jobScores: session.jobScores,
+    traitArrow: session.traitArrow,
+    jobArrow: session.jobArrow,
     matches,
   });
 }

@@ -28,6 +28,7 @@ import {
 } from "./types";
 import { normalizeTraitScores } from "./normalizeScores";
 import { idealPatternLabel } from "./idealDisplay";
+import { normalizeIntake, type CultureSessionIntake } from "./intake";
 import {
   cultureApplicantApplyUrl,
   cultureGeneralSurveyUrl,
@@ -243,6 +244,7 @@ export async function listPositionApplicants(positionId: string) {
   const pool = getPool();
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT id, first_name, last_name, email, pattern_label, position_ids_json, matches_json,
+            trait_scores_json, job_scores_json,
             updated_at, resume_file_key, documents_received, ci_report_url
      FROM culture_survey_sessions
      WHERE company_id = ? AND status = 'complete'
@@ -268,8 +270,17 @@ export async function listPositionApplicants(positionId: string) {
     const sessionPositions = parseJson<string[]>(row.position_ids_json, []);
     if (!sessionPositions.includes(positionId)) continue;
     const matches = parseJson<SessionMatch[]>(row.matches_json, []);
-    const match =
-      matches.find((m) => m.positionId === positionId)?.matchPercent ?? 0;
+    let match = matches.find((m) => m.positionId === positionId)?.matchPercent;
+    if (match == null) {
+      const trait = normalizeTraitScores(parseJson(row.trait_scores_json, null));
+      const job = normalizeTraitScores(parseJson(row.job_scores_json, null));
+      const pos = await getPosition(positionId);
+      if (trait && job && pos) {
+        match = matchPercentForIdeal(trait, job, pos.idealProfile);
+      } else {
+        match = 0;
+      }
+    }
     out.push({
       surveyId: String(row.id),
       firstName: row.first_name ?? null,
@@ -508,17 +519,13 @@ async function listOpenPositions(companyId: string) {
 
 export async function startInviteSession(
   token: string,
-  input: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    positionIds?: string[];
-  },
+  input: CultureSessionIntake,
 ) {
+  const intake = normalizeIntake(input);
   const inv = await getInvitationByToken(token);
   if (!inv) throw Object.assign(new Error("Invitation not found"), { status: 404 });
   const company = await defaultCompany();
-  const ids = new Set<string>(input.positionIds ?? []);
+  const ids = new Set<string>(intake.positionIds ?? []);
   if (inv.positionId) ids.add(inv.positionId);
 
   const sessionId = nanoid();
@@ -531,22 +538,27 @@ export async function startInviteSession(
 
   await pool.query(
     `INSERT INTO culture_survey_sessions
-     (id, company_id, invitation_id, status, language, first_name, last_name, email, position_ids_json)
-     VALUES (?, ?, ?, 'started', ?, ?, ?, ?, ?)`,
+     (id, company_id, invitation_id, status, language, first_name, last_name, email,
+      phone, birth_month, birth_day, job_title, position_ids_json)
+     VALUES (?, ?, ?, 'started', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       sessionId,
       company.id,
       invId,
       inv.language,
-      input.firstName,
-      input.lastName,
-      input.email,
+      intake.firstName,
+      intake.lastName,
+      intake.email,
+      intake.phone,
+      intake.birthMonth,
+      intake.birthDay,
+      intake.jobTitle,
       JSON.stringify([...ids]),
     ],
   );
   await pool.query(
     `UPDATE culture_invitations SET status = 'opened', email = ? WHERE token = ?`,
-    [input.email, token],
+    [intake.email, token],
   );
   return { sessionId };
 }
@@ -605,17 +617,13 @@ export async function getApplyContext(companySlug: string, positionSlug?: string
 
 export async function startApplySession(
   companySlug: string,
-  input: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    positionIds?: string[];
-  },
+  input: CultureSessionIntake,
   positionSlug?: string,
 ) {
+  const intake = normalizeIntake(input);
   const company = await getCompanyBySlug(companySlug);
   if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
-  const ids = new Set<string>(input.positionIds ?? []);
+  const ids = new Set<string>(intake.positionIds ?? []);
   if (positionSlug) {
     const pool = getPool();
     const [rows] = await pool.query<RowDataPacket[]>(
@@ -627,14 +635,19 @@ export async function startApplySession(
   const sessionId = nanoid();
   await getPool().query(
     `INSERT INTO culture_survey_sessions
-     (id, company_id, status, language, first_name, last_name, email, position_ids_json)
-     VALUES (?, ?, 'started', 'en', ?, ?, ?, ?)`,
+     (id, company_id, status, language, first_name, last_name, email,
+      phone, birth_month, birth_day, job_title, position_ids_json)
+     VALUES (?, ?, 'started', 'en', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       sessionId,
       company.id,
-      input.firstName,
-      input.lastName,
-      input.email,
+      intake.firstName,
+      intake.lastName,
+      intake.email,
+      intake.phone,
+      intake.birthMonth,
+      intake.birthDay,
+      intake.jobTitle,
       JSON.stringify([...ids]),
     ],
   );
@@ -698,6 +711,10 @@ async function completeSession(
        job_scores_json = ?,
        pattern_key = ?,
        pattern_label = ?,
+       job_pattern_key = ?,
+       job_pattern_label = ?,
+       trait_arrow = ?,
+       job_arrow = ?,
        avoidant = ?,
        matches_json = ?
      WHERE id = ?`,
@@ -708,6 +725,10 @@ async function completeSession(
       JSON.stringify(scored.jobScores),
       scored.patternKey,
       scored.patternLabel,
+      scored.jobPatternKey ?? null,
+      scored.jobPatternLabel ?? null,
+      scored.traitArrow ?? null,
+      scored.jobArrow ?? null,
       scored.avoidant ? 1 : 0,
       JSON.stringify(matches),
       sessionId,
@@ -735,6 +756,8 @@ interface SessionRow extends RowDataPacket {
   email: string | null;
   job_title: string | null;
   phone?: string | null;
+  birth_month?: number | null;
+  birth_day?: number | null;
   employee_status?: string | null;
   notes?: string | null;
   external_id?: string | null;
@@ -748,6 +771,10 @@ interface SessionRow extends RowDataPacket {
   job_scores_json: unknown;
   pattern_key: string | null;
   pattern_label: string | null;
+  job_pattern_key?: string | null;
+  job_pattern_label?: string | null;
+  trait_arrow?: number | null;
+  job_arrow?: number | null;
   avoidant: number;
   matches_json: unknown;
   created_at: Date | string;
@@ -767,6 +794,13 @@ function mapSession(row: SessionRow, linkedPositions: CultureSurveySession["link
     positionIds: parseJson<string[]>(row.position_ids_json, []),
     patternKey: row.pattern_key,
     patternLabel: row.pattern_label,
+    jobPatternKey: row.job_pattern_key ?? null,
+    jobPatternLabel: row.job_pattern_label ?? null,
+    traitArrow:
+      row.trait_arrow != null ? Number(row.trait_arrow) : null,
+    jobArrow: row.job_arrow != null ? Number(row.job_arrow) : null,
+    birthMonth: row.birth_month != null ? Number(row.birth_month) : null,
+    birthDay: row.birth_day != null ? Number(row.birth_day) : null,
     traitScores: normalizeTraitScores(parseJson(row.trait_scores_json, null)),
     jobScores: normalizeTraitScores(parseJson(row.job_scores_json, null)),
     avoidant: Boolean(row.avoidant),

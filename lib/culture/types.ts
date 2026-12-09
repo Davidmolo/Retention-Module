@@ -120,8 +120,14 @@ export type CultureSurveySession = {
   positionIds: string[];
   patternKey: string | null;
   patternLabel: string | null;
+  jobPatternKey: string | null;
+  jobPatternLabel: string | null;
+  traitArrow: number | null;
+  jobArrow: number | null;
   traitScores: TraitScores | null;
   jobScores: TraitScores | null;
+  birthMonth: number | null;
+  birthDay: number | null;
   avoidant: boolean;
   matches: SessionMatch[];
   completedAt: string | null;

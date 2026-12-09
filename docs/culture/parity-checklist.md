@@ -9,9 +9,9 @@ Status key: **Done** | **Partial** | **Planned** | **Phase 2**
 | Sidebar: expandable Culture / Hiring | Nav rail | Yes | **Done** |
 | **Overview / Home** | Pie + open positions | `/culture` | **Done** |
 | Surveys list + mini charts | Card view | `/culture/surveys` | **Done** |
-| Survey detail + trait/job charts + info grid | Yes | `/culture/surveys/[id]` | **Partial** (CI import: pattern + CI report link; A–L after XXII completion) |
+| Survey detail + trait/job charts + info grid | Yes | `/culture/surveys/[id]` | **Done** (arrow, EU, job pattern; CI import keeps report link) |
 | Resume download / CI documents | Yes | Survey + position applicants | **Done** (upload + CI report URL + documents flag) |
-| Survey PDF | Yes | `GET /api/culture/surveys/[id]/report.pdf` | **Done** |
+| Survey PDF | Yes | `GET /api/culture/surveys/[id]/report.pdf` | **Done** (bar profiles, arrow, EU, matches) |
 | Positions list + manage | Yes | `/culture/positions` | **Done** |
 | Position edit + ideal A–L/I + EU | Yes | `/culture/positions/[id]` edit | **Done** |
 | Position detail + applicants by match % | Yes | `/culture/positions/[id]` | **Done** |

@@ -9,17 +9,16 @@ export async function POST(
 ) {
   try {
     const { companySlug } = await params;
-    const body = (await request.json()) as {
-      firstName?: string;
-      lastName?: string;
-      email?: string;
-      positionIds?: string[];
-    };
+    const body = (await request.json()) as Record<string, unknown>;
     const result = await startApplySession(companySlug, {
-      firstName: body.firstName ?? "",
-      lastName: body.lastName ?? "",
-      email: body.email ?? "",
-      positionIds: body.positionIds,
+      firstName: String(body.firstName ?? ""),
+      lastName: String(body.lastName ?? ""),
+      email: String(body.email ?? ""),
+      phone: body.phone as string | undefined,
+      birthMonth: body.birthMonth as number | undefined,
+      birthDay: body.birthDay as number | undefined,
+      jobTitle: body.jobTitle as string | undefined,
+      positionIds: body.positionIds as string[] | undefined,
     });
     return ok(result);
   } catch (error) {

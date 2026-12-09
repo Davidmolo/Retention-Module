@@ -4,6 +4,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -26,11 +27,14 @@ export function TraitChart({
   title,
   compact,
   borderless,
+  arrow,
 }: {
   scores: TraitScores;
   title: string;
   compact?: boolean;
   borderless?: boolean;
+  /** Average of A–D dots (CI-style energy arrow) */
+  arrow?: number | null;
 }) {
   const ready = useChartsReady();
   const data = scoresToSeries(scores);
@@ -58,6 +62,19 @@ export function TraitChart({
                 dot={{ r: 3 }}
                 isAnimationActive={false}
               />
+              {arrow != null && Number.isFinite(arrow) ? (
+                <ReferenceLine
+                  y={arrow}
+                  stroke="#c2410c"
+                  strokeDasharray="5 4"
+                  label={{
+                    value: `Arrow ${arrow.toFixed(1)}`,
+                    position: "insideTopRight",
+                    fontSize: 10,
+                    fill: "#c2410c",
+                  }}
+                />
+              ) : null}
             </LineChart>
           </ResponsiveContainer>
         </ChartFrame>

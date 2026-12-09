@@ -47,6 +47,10 @@ export function InviteCultureSurvey({ token }: { token: string }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthDay, setBirthDay] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [positionIds, setPositionIds] = useState<string[]>([]);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [s1, setS1] = useState<string[]>([]);
@@ -92,6 +96,15 @@ export function InviteCultureSurvey({ token }: { token: string }) {
       setLastName={setLastName}
       email={email}
       setEmail={setEmail}
+      phone={phone}
+      setPhone={setPhone}
+      birthMonth={birthMonth}
+      setBirthMonth={setBirthMonth}
+      birthDay={birthDay}
+      setBirthDay={setBirthDay}
+      jobTitle={jobTitle}
+      setJobTitle={setJobTitle}
+      showJobTitle={showResume}
       positionIds={positionIds}
       setPositionIds={setPositionIds}
       s1={s1}
@@ -109,7 +122,16 @@ export function InviteCultureSurvey({ token }: { token: string }) {
           `/api/culture/hire/${token}/start`,
           {
             method: "POST",
-            body: JSON.stringify({ firstName, lastName, email, positionIds }),
+            body: JSON.stringify({
+              firstName,
+              lastName,
+              email,
+              phone: phone || undefined,
+              birthMonth: birthMonth ? Number(birthMonth) : undefined,
+              birthDay: birthDay ? Number(birthDay) : undefined,
+              jobTitle: jobTitle || undefined,
+              positionIds,
+            }),
           },
         );
         setSessionId(res.sessionId);
@@ -165,6 +187,10 @@ export function ApplyCultureSurvey({
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthDay, setBirthDay] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [positionIds, setPositionIds] = useState<string[]>([]);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [s1, setS1] = useState<string[]>([]);
@@ -213,6 +239,15 @@ export function ApplyCultureSurvey({
       setLastName={setLastName}
       email={email}
       setEmail={setEmail}
+      phone={phone}
+      setPhone={setPhone}
+      birthMonth={birthMonth}
+      setBirthMonth={setBirthMonth}
+      birthDay={birthDay}
+      setBirthDay={setBirthDay}
+      jobTitle={jobTitle}
+      setJobTitle={setJobTitle}
+      showJobTitle={mode === "applicant"}
       positionIds={positionIds}
       setPositionIds={setPositionIds}
       s1={s1}
@@ -235,6 +270,10 @@ export function ApplyCultureSurvey({
             firstName,
             lastName,
             email,
+            phone: phone || undefined,
+            birthMonth: birthMonth ? Number(birthMonth) : undefined,
+            birthDay: birthDay ? Number(birthDay) : undefined,
+            jobTitle: jobTitle || undefined,
             positionIds,
           }),
         });
@@ -280,6 +319,15 @@ function WordSurveyBody(props: {
   setLastName: (v: string) => void;
   email: string;
   setEmail: (v: string) => void;
+  phone: string;
+  setPhone: (v: string) => void;
+  birthMonth: string;
+  setBirthMonth: (v: string) => void;
+  birthDay: string;
+  setBirthDay: (v: string) => void;
+  jobTitle: string;
+  setJobTitle: (v: string) => void;
+  showJobTitle: boolean;
   positionIds: string[];
   setPositionIds: (v: string[]) => void;
   s1: string[];
@@ -310,6 +358,15 @@ function WordSurveyBody(props: {
     setLastName,
     email,
     setEmail,
+    phone,
+    setPhone,
+    birthMonth,
+    setBirthMonth,
+    birthDay,
+    setBirthDay,
+    jobTitle,
+    setJobTitle,
+    showJobTitle,
     positionIds,
     setPositionIds,
     positions,
@@ -368,6 +425,54 @@ function WordSurveyBody(props: {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+          <input
+            className={cultureFieldClass}
+            placeholder="Phone"
+            type="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm">
+              <span className="text-xs font-medium text-muted-foreground">Birth month</span>
+              <select
+                className={clsx(cultureFieldClass, "mt-1")}
+                value={birthMonth}
+                onChange={(e) => setBirthMonth(e.target.value)}
+              >
+                <option value="">—</option>
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i + 1} value={String(i + 1)}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm">
+              <span className="text-xs font-medium text-muted-foreground">Birth day</span>
+              <select
+                className={clsx(cultureFieldClass, "mt-1")}
+                value={birthDay}
+                onChange={(e) => setBirthDay(e.target.value)}
+              >
+                <option value="">—</option>
+                {Array.from({ length: 31 }, (_, i) => (
+                  <option key={i + 1} value={String(i + 1)}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {showJobTitle ? (
+            <input
+              className={cultureFieldClass}
+              placeholder="Current job title (optional)"
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+            />
+          ) : null}
           {pickPositions && (
             <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
