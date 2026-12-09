@@ -641,7 +641,7 @@ function WordSurveyBody(props: {
 
 function wordBtnClass(on: boolean) {
   return clsx(
-    "min-h-9 w-full break-words rounded-md border px-2 py-2 text-left text-xs leading-snug transition sm:min-h-10 sm:px-2.5 sm:text-[13px]",
+    "min-h-9 w-full rounded-md border px-2.5 py-2 text-left text-[11px] leading-snug transition sm:min-h-10 sm:px-3 sm:text-xs",
     on
       ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
       : "border-border bg-background hover:border-[var(--xxii-blue)]/40",
@@ -679,15 +679,15 @@ function WordSection({
       <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
       {layout === "ci-columns" ? (
         <>
-          <p className="mt-2 text-[11px] text-muted-foreground xl:hidden">
-            Swipe or scroll sideways to see all nine columns.
+          <p className="mt-2 text-[11px] text-muted-foreground min-[110rem]:hidden">
+            Scroll sideways to see all nine columns.
           </p>
-          <div className="mt-3 overflow-x-auto pb-2 xl:overflow-visible">
-            <div className="flex min-w-max gap-2.5 sm:gap-3 xl:grid xl:min-w-0 xl:grid-cols-9 xl:gap-3">
+          <div className="mt-3 overflow-x-auto pb-2">
+            <div className="flex min-w-max gap-3 sm:gap-3.5">
               {(words as Word[][]).map((col, ci) => (
                 <div
                   key={ci}
-                  className="flex w-[8.25rem] shrink-0 flex-col gap-1.5 sm:w-[9rem] xl:w-auto xl:min-w-0"
+                  className="flex w-[11.75rem] shrink-0 flex-col gap-1.5 sm:w-[12.25rem]"
                 >
                   {col.map((w) => (
                     <button
