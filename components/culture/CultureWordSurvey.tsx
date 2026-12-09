@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { InvitationCategory } from "@/lib/culture/types";
 import { Button } from "@/components/ui/button";
 import { cultureApi, cultureUpload } from "@/lib/culture/client";
@@ -639,9 +639,26 @@ function WordSurveyBody(props: {
   );
 }
 
-function wordBtnClass(on: boolean) {
+function longestLabelChars(cols: Word[][]): number {
+  let max = 0;
+  for (const col of cols) {
+    for (const w of col) {
+      if (w.label.length > max) max = w.label.length;
+    }
+  }
+  return max;
+}
+
+/** ~11px text: pad longest label per section (max ~17 chars in CI bank). */
+function ciColumnWidthCh(cols: Word[][]): number {
+  const len = longestLabelChars(cols);
+  return Math.max(13, Math.min(22, len + 4));
+}
+
+function wordBtnClass(on: boolean, opts?: { singleLine?: boolean }) {
   return clsx(
-    "min-h-9 w-full rounded-md border px-2.5 py-2 text-left text-[11px] leading-snug transition sm:min-h-10 sm:px-3 sm:text-xs",
+    "min-h-9 w-full rounded-md border px-2 py-1.5 text-left text-[11px] leading-snug transition sm:min-h-10 sm:px-2.5 sm:text-xs",
+    opts?.singleLine && "whitespace-nowrap",
     on
       ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
       : "border-border bg-background hover:border-[var(--xxii-blue)]/40",
@@ -672,29 +689,40 @@ function WordSection({
   footer?: React.ReactNode;
 }) {
   const selectedSet = new Set(selected);
+  const ciCols = layout === "ci-columns" ? (words as Word[][]) : null;
+  const ciColWidthCh = ciCols ? ciColumnWidthCh(ciCols) : 0;
 
   return (
     <div className="mt-6">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
-      {layout === "ci-columns" ? (
+      {layout === "ci-columns" && ciCols ? (
         <>
-          <p className="mt-2 text-[11px] text-muted-foreground min-[110rem]:hidden">
+          <p className="mt-2 text-[11px] text-muted-foreground lg:hidden">
             Scroll sideways to see all nine columns.
           </p>
           <div className="mt-3 overflow-x-auto pb-2">
-            <div className="flex min-w-max gap-3 sm:gap-3.5">
-              {(words as Word[][]).map((col, ci) => (
+            <div
+              className="flex min-w-max gap-2 sm:gap-2.5"
+              style={
+                {
+                  "--ci-col-w": `${ciColWidthCh}ch`,
+                } as CSSProperties
+              }
+            >
+              {ciCols.map((col, ci) => (
                 <div
                   key={ci}
-                  className="flex w-[11.75rem] shrink-0 flex-col gap-1.5 sm:w-[12.25rem]"
+                  className="flex w-[var(--ci-col-w)] shrink-0 flex-col gap-1.5"
                 >
                   {col.map((w) => (
                     <button
                       key={w.id}
                       type="button"
                       onClick={() => onToggle(w.id)}
-                      className={wordBtnClass(selectedSet.has(w.id))}
+                      className={wordBtnClass(selectedSet.has(w.id), {
+                        singleLine: true,
+                      })}
                     >
                       {w.label}
                     </button>
