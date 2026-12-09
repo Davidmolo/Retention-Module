@@ -49,7 +49,7 @@ function prototypesPath() {
 
 function norms() {
   if (normsCache) return normsCache;
-  normsCache = readJson(normsPath);
+  normsCache = readJson(normsPath());
   return normsCache;
 }
 

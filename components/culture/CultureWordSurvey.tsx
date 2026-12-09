@@ -384,7 +384,9 @@ function WordSurveyBody(props: {
   } = props;
 
   const [starting, setStarting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [introError, setIntroError] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   function validateIntro(): boolean {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -419,6 +421,18 @@ function WordSurveyBody(props: {
       await onStart();
     } finally {
       setStarting(false);
+    }
+  }
+
+  async function handleSubmit() {
+    setSubmitError("");
+    setSubmitting(true);
+    try {
+      await onSubmit();
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : "Submit failed. Try again.");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -600,8 +614,16 @@ function WordSurveyBody(props: {
           words={wordUi.job}
           selected={s2}
           onToggle={(id) => toggle(s2, id, setS2)}
-          onNext={() => void onSubmit()}
-          nextLabel="Submit"
+          onNext={() => void handleSubmit()}
+          nextLabel={submitting ? "Submitting…" : "Submit"}
+          nextDisabled={submitting}
+          footer={
+            submitError ? (
+              <p className="text-sm text-destructive" role="alert">
+                {submitError}
+              </p>
+            ) : null
+          }
         />
       )}
       {step === "done" && (
@@ -635,6 +657,8 @@ function WordSection({
   onToggle,
   onNext,
   nextLabel = "Next",
+  nextDisabled = false,
+  footer,
 }: {
   title: string;
   directions: string;
@@ -644,6 +668,8 @@ function WordSection({
   onToggle: (id: string) => void;
   onNext: () => void;
   nextLabel?: string;
+  nextDisabled?: boolean;
+  footer?: React.ReactNode;
 }) {
   const selectedSet = new Set(selected);
 
@@ -692,8 +718,9 @@ function WordSection({
           ))}
         </div>
       )}
-      <div className="mt-8 flex justify-end">
-        <Button type="button" size="lg" onClick={onNext}>
+      <div className="mt-8 flex flex-col items-end gap-2">
+        {footer}
+        <Button type="button" size="lg" disabled={nextDisabled} onClick={onNext}>
           {nextLabel}
         </Button>
       </div>
