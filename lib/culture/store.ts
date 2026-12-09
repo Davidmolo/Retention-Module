@@ -28,7 +28,11 @@ import {
 } from "./types";
 import { normalizeTraitScores } from "./normalizeScores";
 import { idealPatternLabel } from "./idealDisplay";
-import { normalizeIntake, type CultureSessionIntake } from "./intake";
+import {
+  assertRequiredIntake,
+  normalizeIntake,
+  type CultureSessionIntake,
+} from "./intake";
 import {
   cultureApplicantApplyUrl,
   cultureGeneralSurveyUrl,
@@ -522,6 +526,7 @@ export async function startInviteSession(
   input: CultureSessionIntake,
 ) {
   const intake = normalizeIntake(input);
+  assertRequiredIntake(intake);
   const inv = await getInvitationByToken(token);
   if (!inv) throw Object.assign(new Error("Invitation not found"), { status: 404 });
   const company = await defaultCompany();
@@ -621,6 +626,7 @@ export async function startApplySession(
   positionSlug?: string,
 ) {
   const intake = normalizeIntake(input);
+  assertRequiredIntake(intake);
   const company = await getCompanyBySlug(companySlug);
   if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
   const ids = new Set<string>(intake.positionIds ?? []);

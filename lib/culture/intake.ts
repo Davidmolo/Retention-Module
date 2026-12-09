@@ -49,6 +49,29 @@ export function normalizeIntake(raw: CultureSessionIntake): {
   };
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** CI intake: name, email, birth month/day required. Birth is stored only — not used in scoring today. */
+export function assertRequiredIntake(
+  intake: ReturnType<typeof normalizeIntake>,
+): void {
+  if (!intake.firstName) {
+    throw Object.assign(new Error("First name is required"), { status: 400 });
+  }
+  if (!intake.lastName) {
+    throw Object.assign(new Error("Last name is required"), { status: 400 });
+  }
+  if (!intake.email || !EMAIL_RE.test(intake.email)) {
+    throw Object.assign(new Error("A valid email is required"), { status: 400 });
+  }
+  if (intake.birthMonth == null) {
+    throw Object.assign(new Error("Birth month is required"), { status: 400 });
+  }
+  if (intake.birthDay == null) {
+    throw Object.assign(new Error("Birth day is required"), { status: 400 });
+  }
+}
+
 export function formatBirthLabel(month: number | null, day: number | null): string | null {
   if (month == null && day == null) return null;
   if (month != null && day != null) {

@@ -8,9 +8,11 @@ export type CiInventoryWord = {
   scale: TraitAxis | null;
 };
 
+type CiLayoutCell = { id: string; wordId: string; label: string };
+
 type CiInventory = {
-  section1Layout: { id: string; label: string }[];
-  section2Layout: { id: string; label: string }[];
+  section1Layout: CiLayoutCell[];
+  section2Layout: CiLayoutCell[];
   words: CiInventoryWord[];
 };
 
@@ -48,6 +50,17 @@ export function getCiWordById(id: string): CiInventoryWord | undefined {
   return wordById().get(id);
 }
 
+/** Map grid slot id (s1-42) or legacy word id to scoring word. */
+export function getCiWordForSelection(id: string): CiInventoryWord | undefined {
+  const inv = getCiInventory();
+  if (!inv) return getCiWordById(id);
+  const cell =
+    inv.section1Layout.find((c) => c.id === id) ??
+    inv.section2Layout.find((c) => c.id === id);
+  if (cell) return getCiWordById(cell.wordId);
+  return getCiWordById(id);
+}
+
 export function getCiSectionLayout(section: 1 | 2) {
   const inv = getCiInventory();
   if (!inv) return [];
@@ -57,7 +70,7 @@ export function getCiSectionLayout(section: 1 | 2) {
 /** Column-down order: cols 1–8 × 20 rows, then col 9 × 14 rows. */
 export function getCiSectionColumns(section: 1 | 2) {
   const flat = getCiSectionLayout(section);
-  const cols: { id: string; label: string }[][] = [];
+  const cols: CiLayoutCell[][] = [];
   let i = 0;
   for (let c = 0; c < 9; c++) {
     const n = c === 8 ? Math.max(0, flat.length - i) : 20;

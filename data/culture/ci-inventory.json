@@ -1,1399 +1,1747 @@
 {
-  "version": 1,
+  "version": 2,
   "wordCount": 174,
   "section1Layout": [
     {
-      "id": "ci_self_confident",
+      "id": "s1-0",
+      "wordId": "ci_self_confident",
       "label": "Self-confident"
     },
     {
-      "id": "ci_fashionable",
+      "id": "s1-1",
+      "wordId": "ci_fashionable",
       "label": "Fashionable"
     },
     {
-      "id": "ci_comfortable",
+      "id": "s1-2",
+      "wordId": "ci_comfortable",
       "label": "Comfortable"
     },
     {
-      "id": "ci_traditional",
+      "id": "s1-3",
+      "wordId": "ci_traditional",
       "label": "Traditional"
     },
     {
-      "id": "ci_dogmatic",
+      "id": "s1-4",
+      "wordId": "ci_dogmatic",
       "label": "Dogmatic"
     },
     {
-      "id": "ci_sensitive",
+      "id": "s1-5",
+      "wordId": "ci_sensitive",
       "label": "Sensitive"
     },
     {
-      "id": "ci_pessimistic",
+      "id": "s1-6",
+      "wordId": "ci_pessimistic",
       "label": "Pessimistic"
     },
     {
-      "id": "ci_inventive",
+      "id": "s1-7",
+      "wordId": "ci_inventive",
       "label": "Inventive"
     },
     {
-      "id": "ci_strong_willed",
+      "id": "s1-8",
+      "wordId": "ci_strong_willed",
       "label": "Strong Willed"
     },
     {
-      "id": "ci_sociable",
+      "id": "s1-9",
+      "wordId": "ci_sociable",
       "label": "Sociable"
     },
     {
-      "id": "ci_modest",
+      "id": "s1-10",
+      "wordId": "ci_modest",
       "label": "Modest"
     },
     {
-      "id": "ci_thrifty",
+      "id": "s1-11",
+      "wordId": "ci_thrifty",
       "label": "Thrifty"
     },
     {
-      "id": "ci_observant",
+      "id": "s1-12",
+      "wordId": "ci_observant",
       "label": "Observant"
     },
     {
-      "id": "ci_cynical",
+      "id": "s1-13",
+      "wordId": "ci_cynical",
       "label": "Cynical"
     },
     {
-      "id": "ci_suggestible",
+      "id": "s1-14",
+      "wordId": "ci_suggestible",
       "label": "Suggestible"
     },
     {
-      "id": "ci_insightful",
+      "id": "s1-15",
+      "wordId": "ci_insightful",
       "label": "Insightful"
     },
     {
-      "id": "ci_ambitious",
+      "id": "s1-16",
+      "wordId": "ci_ambitious",
       "label": "Ambitious"
     },
     {
-      "id": "ci_popular",
+      "id": "s1-17",
+      "wordId": "ci_popular",
       "label": "Popular"
     },
     {
-      "id": "ci_at_ease",
+      "id": "s1-18",
+      "wordId": "ci_at_ease",
       "label": "At Ease"
     },
     {
-      "id": "ci_structured",
+      "id": "s1-19",
+      "wordId": "ci_structured",
       "label": "Structured"
     },
     {
-      "id": "ci_anxious",
+      "id": "s1-20",
+      "wordId": "ci_anxious",
       "label": "Anxious"
     },
     {
-      "id": "ci_analytical",
+      "id": "s1-21",
+      "wordId": "ci_analytical",
       "label": "Analytical"
     },
     {
-      "id": "ci_demanding",
+      "id": "s1-22",
+      "wordId": "ci_demanding",
       "label": "Demanding"
     },
     {
-      "id": "ci_playful",
+      "id": "s1-23",
+      "wordId": "ci_playful",
       "label": "Playful"
     },
     {
-      "id": "ci_peaceful",
+      "id": "s1-24",
+      "wordId": "ci_peaceful",
       "label": "Peaceful"
     },
     {
-      "id": "ci_frugal",
+      "id": "s1-25",
+      "wordId": "ci_frugal",
       "label": "Frugal"
     },
     {
-      "id": "ci_restless",
+      "id": "s1-26",
+      "wordId": "ci_restless",
       "label": "Restless"
     },
     {
-      "id": "ci_clever",
+      "id": "s1-27",
+      "wordId": "ci_clever",
       "label": "Clever"
     },
     {
-      "id": "ci_fearless",
+      "id": "s1-28",
+      "wordId": "ci_fearless",
       "label": "Fearless"
     },
     {
-      "id": "ci_expressive",
+      "id": "s1-29",
+      "wordId": "ci_expressive",
       "label": "Expressive"
     },
     {
-      "id": "ci_nonchalant",
+      "id": "s1-30",
+      "wordId": "ci_nonchalant",
       "label": "Nonchalant"
     },
     {
-      "id": "ci_thorough",
+      "id": "s1-31",
+      "wordId": "ci_thorough",
       "label": "Thorough"
     },
     {
-      "id": "ci_immature",
+      "id": "s1-32",
+      "wordId": "ci_immature",
       "label": "Immature"
     },
     {
-      "id": "ci_creative",
+      "id": "s1-33",
+      "wordId": "ci_creative",
       "label": "Creative"
     },
     {
-      "id": "ci_relentless",
+      "id": "s1-34",
+      "wordId": "ci_relentless",
       "label": "Relentless"
     },
     {
-      "id": "ci_talkative",
+      "id": "s1-35",
+      "wordId": "ci_talkative",
       "label": "Talkative"
     },
     {
-      "id": "ci_even_tempered",
+      "id": "s1-36",
+      "wordId": "ci_even_tempered",
       "label": "Even Tempered"
     },
     {
-      "id": "ci_meticulous",
+      "id": "s1-37",
+      "wordId": "ci_meticulous",
       "label": "Meticulous"
     },
     {
-      "id": "ci_fearful",
+      "id": "s1-38",
+      "wordId": "ci_fearful",
       "label": "Fearful"
     },
     {
-      "id": "ci_experimental",
+      "id": "s1-39",
+      "wordId": "ci_experimental",
       "label": "Experimental"
     },
     {
-      "id": "ci_decisive",
+      "id": "s1-40",
+      "wordId": "ci_decisive",
       "label": "Decisive"
     },
     {
-      "id": "ci_formal",
+      "id": "s1-41",
+      "wordId": "ci_formal",
       "label": "Formal"
     },
     {
-      "id": "ci_rigorous",
+      "id": "s1-42",
+      "wordId": "ci_rigorous",
       "label": "Rigorous"
     },
     {
-      "id": "ci_self_assured",
+      "id": "s1-43",
+      "wordId": "ci_self_assured",
       "label": "Self-assured"
     },
     {
-      "id": "ci_attractive",
+      "id": "s1-44",
+      "wordId": "ci_attractive",
       "label": "Attractive"
     },
     {
-      "id": "ci_patient",
+      "id": "s1-45",
+      "wordId": "ci_patient",
       "label": "Patient"
     },
     {
-      "id": "ci_cautious",
+      "id": "s1-46",
+      "wordId": "ci_cautious",
       "label": "Cautious"
     },
     {
-      "id": "ci_historical",
+      "id": "s1-47",
+      "wordId": "ci_historical",
       "label": "Historical"
     },
     {
-      "id": "ci_dispirited",
+      "id": "s1-48",
+      "wordId": "ci_dispirited",
       "label": "Dispirited"
     },
     {
-      "id": "ci_reluctant",
+      "id": "s1-49",
+      "wordId": "ci_reluctant",
       "label": "Reluctant"
     },
     {
-      "id": "ci_perceptive",
+      "id": "s1-50",
+      "wordId": "ci_perceptive",
       "label": "Perceptive"
     },
     {
-      "id": "ci_bold",
+      "id": "s1-51",
+      "wordId": "ci_bold",
       "label": "Bold"
     },
     {
-      "id": "ci_outgoing",
+      "id": "s1-52",
+      "wordId": "ci_outgoing",
       "label": "Outgoing"
     },
     {
-      "id": "ci_unhurried",
+      "id": "s1-53",
+      "wordId": "ci_unhurried",
       "label": "Unhurried"
     },
     {
-      "id": "ci_controlled",
+      "id": "s1-54",
+      "wordId": "ci_controlled",
       "label": "Controlled"
     },
     {
-      "id": "ci_risk_averse",
+      "id": "s1-55",
+      "wordId": "ci_risk_averse",
       "label": "Risk-averse"
     },
     {
-      "id": "ci_indulgent",
+      "id": "s1-56",
+      "wordId": "ci_indulgent",
       "label": "Indulgent"
     },
     {
-      "id": "ci_confused",
+      "id": "s1-57",
+      "wordId": "ci_confused",
       "label": "Confused"
     },
     {
-      "id": "ci_original",
+      "id": "s1-58",
+      "wordId": "ci_original",
       "label": "Original"
     },
     {
-      "id": "ci_opportunistic",
+      "id": "s1-59",
+      "wordId": "ci_opportunistic",
       "label": "Opportunistic"
     },
     {
-      "id": "ci_life_of_the_party",
+      "id": "s1-60",
+      "wordId": "ci_life_of_the_party",
       "label": "Life of the Party"
     },
     {
-      "id": "ci_systematic",
+      "id": "s1-61",
+      "wordId": "ci_systematic",
       "label": "Systematic"
     },
     {
-      "id": "ci_exacting",
+      "id": "s1-62",
+      "wordId": "ci_exacting",
       "label": "Exacting"
     },
     {
-      "id": "ci_easily_excited",
+      "id": "s1-63",
+      "wordId": "ci_easily_excited",
       "label": "Easily Excited"
     },
     {
-      "id": "ci_inquisitive",
+      "id": "s1-64",
+      "wordId": "ci_inquisitive",
       "label": "Inquisitive"
     },
     {
-      "id": "ci_determined",
+      "id": "s1-65",
+      "wordId": "ci_determined",
       "label": "Determined"
     },
     {
-      "id": "ci_entertaining",
+      "id": "s1-66",
+      "wordId": "ci_entertaining",
       "label": "Entertaining"
     },
     {
-      "id": "ci_predictable",
+      "id": "s1-67",
+      "wordId": "ci_predictable",
       "label": "Predictable"
     },
     {
-      "id": "ci_watchful",
+      "id": "s1-68",
+      "wordId": "ci_watchful",
       "label": "Watchful"
     },
     {
-      "id": "ci_fragile",
+      "id": "s1-69",
+      "wordId": "ci_fragile",
       "label": "Fragile"
     },
     {
-      "id": "ci_keen",
+      "id": "s1-70",
+      "wordId": "ci_keen",
       "label": "Keen"
     },
     {
-      "id": "ci_venturesome",
+      "id": "s1-71",
+      "wordId": "ci_venturesome",
       "label": "Venturesome"
     },
     {
-      "id": "ci_cheerful",
+      "id": "s1-72",
+      "wordId": "ci_cheerful",
       "label": "Cheerful"
     },
     {
-      "id": "ci_unruffled",
+      "id": "s1-73",
+      "wordId": "ci_unruffled",
       "label": "Unruffled"
     },
     {
-      "id": "ci_conforming",
+      "id": "s1-74",
+      "wordId": "ci_conforming",
       "label": "Conforming"
     },
     {
-      "id": "ci_gullible",
+      "id": "s1-75",
+      "wordId": "ci_gullible",
       "label": "Gullible"
     },
     {
-      "id": "ci_knowledgeable",
+      "id": "s1-76",
+      "wordId": "ci_knowledgeable",
       "label": "Knowledgeable"
     },
     {
-      "id": "ci_commanding",
+      "id": "s1-77",
+      "wordId": "ci_commanding",
       "label": "Commanding"
     },
     {
-      "id": "ci_good_mixer",
+      "id": "s1-78",
+      "wordId": "ci_good_mixer",
       "label": "Good Mixer"
     },
     {
-      "id": "ci_accepting",
+      "id": "s1-79",
+      "wordId": "ci_accepting",
       "label": "Accepting"
     },
     {
-      "id": "ci_crisp",
+      "id": "s1-80",
+      "wordId": "ci_crisp",
       "label": "Crisp"
     },
     {
-      "id": "ci_sentimental",
+      "id": "s1-81",
+      "wordId": "ci_sentimental",
       "label": "Sentimental"
     },
     {
-      "id": "ci_shrewd",
+      "id": "s1-82",
+      "wordId": "ci_shrewd",
       "label": "Shrewd"
     },
     {
-      "id": "ci_persistent",
+      "id": "s1-83",
+      "wordId": "ci_persistent",
       "label": "Persistent"
     },
     {
-      "id": "ci_consistent",
+      "id": "s1-84",
+      "wordId": "ci_consistent",
       "label": "Consistent"
     },
     {
-      "id": "ci_respectful",
+      "id": "s1-85",
+      "wordId": "ci_respectful",
       "label": "Respectful"
     },
     {
-      "id": "ci_perplexed",
+      "id": "s1-86",
+      "wordId": "ci_perplexed",
       "label": "Perplexed"
     },
     {
-      "id": "ci_self_reliant",
+      "id": "s1-87",
+      "wordId": "ci_self_reliant",
       "label": "Self-reliant"
     },
     {
-      "id": "ci_spontaneous",
+      "id": "s1-88",
+      "wordId": "ci_spontaneous",
       "label": "Spontaneous"
     },
     {
-      "id": "ci_easy_going",
+      "id": "s1-89",
+      "wordId": "ci_easy_going",
       "label": "Easy Going"
     },
     {
-      "id": "ci_conventional",
+      "id": "s1-90",
+      "wordId": "ci_conventional",
       "label": "Conventional"
     },
     {
-      "id": "ci_fastidious",
+      "id": "s1-91",
+      "wordId": "ci_fastidious",
       "label": "Fastidious"
     },
     {
-      "id": "ci_temperamental",
+      "id": "s1-92",
+      "wordId": "ci_temperamental",
       "label": "Temperamental"
     },
     {
-      "id": "ci_ashamed",
+      "id": "s1-93",
+      "wordId": "ci_ashamed",
       "label": "Ashamed"
     },
     {
-      "id": "ci_innovative",
+      "id": "s1-94",
+      "wordId": "ci_innovative",
       "label": "Innovative"
     },
     {
-      "id": "ci_resourceful",
+      "id": "s1-95",
+      "wordId": "ci_resourceful",
       "label": "Resourceful"
     },
     {
-      "id": "ci_appealing",
+      "id": "s1-96",
+      "wordId": "ci_appealing",
       "label": "Appealing"
     },
     {
-      "id": "ci_tranquil",
+      "id": "s1-97",
+      "wordId": "ci_tranquil",
       "label": "Tranquil"
     },
     {
-      "id": "ci_accurate",
+      "id": "s1-98",
+      "wordId": "ci_accurate",
       "label": "Accurate"
     },
     {
-      "id": "ci_organized",
+      "id": "s1-99",
+      "wordId": "ci_organized",
       "label": "Organized"
     },
     {
-      "id": "ci_nit_picky",
+      "id": "s1-100",
+      "wordId": "ci_nit_picky",
       "label": "Nit Picky"
     },
     {
-      "id": "ci_impulsive",
+      "id": "s1-101",
+      "wordId": "ci_impulsive",
       "label": "Impulsive"
     },
     {
-      "id": "ci_astute",
+      "id": "s1-102",
+      "wordId": "ci_astute",
       "label": "Astute"
     },
     {
-      "id": "ci_daring",
+      "id": "s1-103",
+      "wordId": "ci_daring",
       "label": "Daring"
     },
     {
-      "id": "ci_communicative",
+      "id": "s1-104",
+      "wordId": "ci_communicative",
       "label": "Communicative"
     },
     {
-      "id": "ci_placid",
+      "id": "s1-105",
+      "wordId": "ci_placid",
       "label": "Placid"
     },
     {
-      "id": "ci_finite",
+      "id": "s1-106",
+      "wordId": "ci_finite",
       "label": "Finite"
     },
     {
-      "id": "ci_emotional",
+      "id": "s1-107",
+      "wordId": "ci_emotional",
       "label": "Emotional"
     },
     {
-      "id": "ci_agile",
+      "id": "s1-108",
+      "wordId": "ci_agile",
       "label": "Agile"
     },
     {
-      "id": "ci_individualistic",
+      "id": "s1-109",
+      "wordId": "ci_individualistic",
       "label": "Individualistic"
     },
     {
-      "id": "ci_conversational",
+      "id": "s1-110",
+      "wordId": "ci_conversational",
       "label": "Conversational"
     },
     {
-      "id": "ci_laid_back",
+      "id": "s1-111",
+      "wordId": "ci_laid_back",
       "label": "Laid Back"
     },
     {
-      "id": "ci_vigilant",
+      "id": "s1-112",
+      "wordId": "ci_vigilant",
       "label": "Vigilant"
     },
     {
-      "id": "ci_nervous",
+      "id": "s1-113",
+      "wordId": "ci_nervous",
       "label": "Nervous"
     },
     {
-      "id": "ci_incisive",
+      "id": "s1-114",
+      "wordId": "ci_incisive",
       "label": "Incisive"
     },
     {
-      "id": "ci_courageous",
+      "id": "s1-115",
+      "wordId": "ci_courageous",
       "label": "Courageous"
     },
     {
-      "id": "ci_interactive",
+      "id": "s1-116",
+      "wordId": "ci_interactive",
       "label": "Interactive"
     },
     {
-      "id": "ci_calm",
+      "id": "s1-117",
+      "wordId": "ci_calm",
       "label": "Calm"
     },
     {
-      "id": "ci_old_fashioned",
+      "id": "s1-118",
+      "wordId": "ci_old_fashioned",
       "label": "Old Fashioned"
     },
     {
-      "id": "ci_preoccupied",
+      "id": "s1-119",
+      "wordId": "ci_preoccupied",
       "label": "Preoccupied"
     },
     {
-      "id": "ci_savvy",
+      "id": "s1-120",
+      "wordId": "ci_savvy",
       "label": "Savvy"
     },
     {
-      "id": "ci_likable",
+      "id": "s1-121",
+      "wordId": "ci_likable",
       "label": "Likable"
     },
     {
-      "id": "ci_disciplined",
+      "id": "s1-122",
+      "wordId": "ci_disciplined",
       "label": "Disciplined"
     },
     {
-      "id": "ci_restful",
+      "id": "s1-123",
+      "wordId": "ci_restful",
       "label": "Restful"
     },
     {
-      "id": "ci_unwavering",
+      "id": "s1-124",
+      "wordId": "ci_unwavering",
       "label": "Unwavering"
     },
     {
-      "id": "ci_rattled",
+      "id": "s1-125",
+      "wordId": "ci_rattled",
       "label": "Rattled"
     },
     {
-      "id": "ci_intelligent",
+      "id": "s1-126",
+      "wordId": "ci_intelligent",
       "label": "Intelligent"
     },
     {
-      "id": "ci_pedantic",
+      "id": "s1-127",
+      "wordId": "ci_pedantic",
       "label": "Pedantic"
     },
     {
-      "id": "ci_resolute",
+      "id": "s1-128",
+      "wordId": "ci_resolute",
       "label": "Resolute"
     },
     {
-      "id": "ci_chatty",
+      "id": "s1-129",
+      "wordId": "ci_chatty",
       "label": "Chatty"
     },
     {
-      "id": "ci_approachable",
+      "id": "s1-130",
+      "wordId": "ci_approachable",
       "label": "Approachable"
     },
     {
-      "id": "ci_orderly",
+      "id": "s1-131",
+      "wordId": "ci_orderly",
       "label": "Orderly"
     },
     {
-      "id": "ci_efficient",
+      "id": "s1-132",
+      "wordId": "ci_efficient",
       "label": "Efficient"
     },
     {
-      "id": "ci_perfectionist",
+      "id": "s1-133",
+      "wordId": "ci_perfectionist",
       "label": "Perfectionist"
     },
     {
-      "id": "ci_forgetful",
+      "id": "s1-134",
+      "wordId": "ci_forgetful",
       "label": "Forgetful"
     },
     {
-      "id": "ci_deductive",
+      "id": "s1-135",
+      "wordId": "ci_deductive",
       "label": "Deductive"
     },
     {
-      "id": "ci_single_minded",
+      "id": "s1-136",
+      "wordId": "ci_single_minded",
       "label": "Single-minded"
     },
     {
-      "id": "ci_facilitating",
+      "id": "s1-137",
+      "wordId": "ci_facilitating",
       "label": "Facilitating"
     },
     {
-      "id": "ci_purposeful",
+      "id": "s1-138",
+      "wordId": "ci_purposeful",
       "label": "Purposeful"
     },
     {
-      "id": "ci_purposeful",
+      "id": "s1-139",
+      "wordId": "ci_purposeful",
       "label": "Purposeful"
     },
     {
-      "id": "ci_endearing",
+      "id": "s1-140",
+      "wordId": "ci_endearing",
       "label": "Endearing"
     },
     {
-      "id": "ci_steady",
+      "id": "s1-141",
+      "wordId": "ci_steady",
       "label": "Steady"
     },
     {
-      "id": "ci_flawless",
+      "id": "s1-142",
+      "wordId": "ci_flawless",
       "label": "Flawless"
     },
     {
-      "id": "ci_dynamic",
+      "id": "s1-143",
+      "wordId": "ci_dynamic",
       "label": "Dynamic"
     },
     {
-      "id": "ci_status_conscious",
+      "id": "s1-144",
+      "wordId": "ci_status_conscious",
       "label": "Status-conscious"
     },
     {
-      "id": "ci_frail",
+      "id": "s1-145",
+      "wordId": "ci_frail",
       "label": "Frail"
     },
     {
-      "id": "ci_influential",
+      "id": "s1-146",
+      "wordId": "ci_influential",
       "label": "Influential"
     },
     {
-      "id": "ci_relaxed",
+      "id": "s1-147",
+      "wordId": "ci_relaxed",
       "label": "Relaxed"
     },
     {
-      "id": "ci_stringent",
+      "id": "s1-148",
+      "wordId": "ci_stringent",
       "label": "Stringent"
     },
     {
-      "id": "ci_lingering",
+      "id": "s1-149",
+      "wordId": "ci_lingering",
       "label": "Lingering"
     },
     {
-      "id": "ci_prudent",
+      "id": "s1-150",
+      "wordId": "ci_prudent",
       "label": "Prudent"
     },
     {
-      "id": "ci_self_centered",
+      "id": "s1-151",
+      "wordId": "ci_self_centered",
       "label": "Self-centered"
     },
     {
-      "id": "ci_fluent",
+      "id": "s1-152",
+      "wordId": "ci_fluent",
       "label": "Fluent"
     },
     {
-      "id": "ci_idealistic",
+      "id": "s1-153",
+      "wordId": "ci_idealistic",
       "label": "Idealistic"
     },
     {
-      "id": "ci_jovial",
+      "id": "s1-154",
+      "wordId": "ci_jovial",
       "label": "Jovial"
     },
     {
-      "id": "ci_unconcerned",
+      "id": "s1-155",
+      "wordId": "ci_unconcerned",
       "label": "Unconcerned"
     },
     {
-      "id": "ci_careful",
+      "id": "s1-156",
+      "wordId": "ci_careful",
       "label": "Careful"
     },
     {
-      "id": "ci_diligent",
+      "id": "s1-157",
+      "wordId": "ci_diligent",
       "label": "Diligent"
     },
     {
-      "id": "ci_particular",
+      "id": "s1-158",
+      "wordId": "ci_particular",
       "label": "Particular"
     },
     {
-      "id": "ci_particular",
+      "id": "s1-159",
+      "wordId": "ci_particular",
       "label": "Particular"
     },
     {
-      "id": "ci_compliant",
+      "id": "s1-160",
+      "wordId": "ci_compliant",
       "label": "Compliant"
     },
     {
-      "id": "ci_conservative",
+      "id": "s1-161",
+      "wordId": "ci_conservative",
       "label": "Conservative"
     },
     {
-      "id": "ci_loquacious",
+      "id": "s1-162",
+      "wordId": "ci_loquacious",
       "label": "Loquacious"
     },
     {
-      "id": "ci_moody",
+      "id": "s1-163",
+      "wordId": "ci_moody",
       "label": "Moody"
     },
     {
-      "id": "ci_spatial",
+      "id": "s1-164",
+      "wordId": "ci_spatial",
       "label": "Spatial"
     },
     {
-      "id": "ci_sensing",
+      "id": "s1-165",
+      "wordId": "ci_sensing",
       "label": "Sensing"
     },
     {
-      "id": "ci_polished",
+      "id": "s1-166",
+      "wordId": "ci_polished",
       "label": "Polished"
     },
     {
-      "id": "ci_strict",
+      "id": "s1-167",
+      "wordId": "ci_strict",
       "label": "Strict"
     },
     {
-      "id": "ci_strict",
+      "id": "s1-168",
+      "wordId": "ci_strict",
       "label": "Strict"
     },
     {
-      "id": "ci_easily_distracted",
+      "id": "s1-169",
+      "wordId": "ci_easily_distracted",
       "label": "Easily distracted"
     },
     {
-      "id": "ci_farsighted",
+      "id": "s1-170",
+      "wordId": "ci_farsighted",
       "label": "Farsighted"
     },
     {
-      "id": "ci_acute",
+      "id": "s1-171",
+      "wordId": "ci_acute",
       "label": "Acute"
     },
     {
-      "id": "ci_pondering",
+      "id": "s1-172",
+      "wordId": "ci_pondering",
       "label": "Pondering"
     },
     {
-      "id": "ci_painstaking",
+      "id": "s1-173",
+      "wordId": "ci_painstaking",
       "label": "Painstaking"
     }
   ],
   "section2Layout": [
     {
-      "id": "ci_resourceful",
+      "id": "s2-0",
+      "wordId": "ci_resourceful",
       "label": "Resourceful"
     },
     {
-      "id": "ci_supportive",
+      "id": "s2-1",
+      "wordId": "ci_supportive",
       "label": "Supportive"
     },
     {
-      "id": "ci_accepting",
+      "id": "s2-2",
+      "wordId": "ci_accepting",
       "label": "Accepting"
     },
     {
-      "id": "ci_risk_averse",
+      "id": "s2-3",
+      "wordId": "ci_risk_averse",
       "label": "Risk-averse"
     },
     {
-      "id": "ci_gullible",
+      "id": "s2-4",
+      "wordId": "ci_gullible",
       "label": "Gullible"
     },
     {
-      "id": "ci_spatial",
+      "id": "s2-5",
+      "wordId": "ci_spatial",
       "label": "Spatial"
     },
     {
-      "id": "ci_resolute",
+      "id": "s2-6",
+      "wordId": "ci_resolute",
       "label": "Resolute"
     },
     {
-      "id": "ci_fashionable",
+      "id": "s2-7",
+      "wordId": "ci_fashionable",
       "label": "Fashionable"
     },
     {
-      "id": "ci_laid_back",
+      "id": "s2-8",
+      "wordId": "ci_laid_back",
       "label": "Laid Back"
     },
     {
-      "id": "ci_careful",
+      "id": "s2-9",
+      "wordId": "ci_careful",
       "label": "Careful"
     },
     {
-      "id": "ci_preoccupied",
+      "id": "s2-10",
+      "wordId": "ci_preoccupied",
       "label": "Preoccupied"
     },
     {
-      "id": "ci_intelligent",
+      "id": "s2-11",
+      "wordId": "ci_intelligent",
       "label": "Intelligent"
     },
     {
-      "id": "ci_commanding",
+      "id": "s2-12",
+      "wordId": "ci_commanding",
       "label": "Commanding"
     },
     {
-      "id": "ci_cheerful",
+      "id": "s2-13",
+      "wordId": "ci_cheerful",
       "label": "Cheerful"
     },
     {
-      "id": "ci_lingering",
+      "id": "s2-14",
+      "wordId": "ci_lingering",
       "label": "Lingering"
     },
     {
-      "id": "ci_efficient",
+      "id": "s2-15",
+      "wordId": "ci_efficient",
       "label": "Efficient"
     },
     {
-      "id": "ci_moody",
+      "id": "s2-16",
+      "wordId": "ci_moody",
       "label": "Moody"
     },
     {
-      "id": "ci_knowledgeable",
+      "id": "s2-17",
+      "wordId": "ci_knowledgeable",
       "label": "Knowledgeable"
     },
     {
-      "id": "ci_aware",
+      "id": "s2-18",
+      "wordId": "ci_aware",
       "label": "Aware"
     },
     {
-      "id": "ci_interactive",
+      "id": "s2-19",
+      "wordId": "ci_interactive",
       "label": "Interactive"
     },
     {
-      "id": "ci_pondering",
+      "id": "s2-20",
+      "wordId": "ci_pondering",
       "label": "Pondering"
     },
     {
-      "id": "ci_nit_picky",
+      "id": "s2-21",
+      "wordId": "ci_nit_picky",
       "label": "Nit Picky"
     },
     {
-      "id": "ci_dispirited",
+      "id": "s2-22",
+      "wordId": "ci_dispirited",
       "label": "Dispirited"
     },
     {
-      "id": "ci_original",
+      "id": "s2-23",
+      "wordId": "ci_original",
       "label": "Original"
     },
     {
-      "id": "ci_bold",
+      "id": "s2-24",
+      "wordId": "ci_bold",
       "label": "Bold"
     },
     {
-      "id": "ci_attractive",
+      "id": "s2-25",
+      "wordId": "ci_attractive",
       "label": "Attractive"
     },
     {
-      "id": "ci_systematic",
+      "id": "s2-26",
+      "wordId": "ci_systematic",
       "label": "Systematic"
     },
     {
-      "id": "ci_precise",
+      "id": "s2-27",
+      "wordId": "ci_precise",
       "label": "Precise"
     },
     {
-      "id": "ci_emotional",
+      "id": "s2-28",
+      "wordId": "ci_emotional",
       "label": "Emotional"
     },
     {
-      "id": "ci_innovative",
+      "id": "s2-29",
+      "wordId": "ci_innovative",
       "label": "Innovative"
     },
     {
-      "id": "ci_daring",
+      "id": "s2-30",
+      "wordId": "ci_daring",
       "label": "Daring"
     },
     {
-      "id": "ci_sensing",
+      "id": "s2-31",
+      "wordId": "ci_sensing",
       "label": "Sensing"
     },
     {
-      "id": "ci_tranquil",
+      "id": "s2-32",
+      "wordId": "ci_tranquil",
       "label": "Tranquil"
     },
     {
-      "id": "ci_frugal",
+      "id": "s2-33",
+      "wordId": "ci_frugal",
       "label": "Frugal"
     },
     {
-      "id": "ci_impulsive",
+      "id": "s2-34",
+      "wordId": "ci_impulsive",
       "label": "Impulsive"
     },
     {
-      "id": "ci_inquisitive",
+      "id": "s2-35",
+      "wordId": "ci_inquisitive",
       "label": "Inquisitive"
     },
     {
-      "id": "ci_opportunistic",
+      "id": "s2-36",
+      "wordId": "ci_opportunistic",
       "label": "Opportunistic"
     },
     {
-      "id": "ci_endearing",
+      "id": "s2-37",
+      "wordId": "ci_endearing",
       "label": "Endearing"
     },
     {
-      "id": "ci_restful",
+      "id": "s2-38",
+      "wordId": "ci_restful",
       "label": "Restful"
     },
     {
-      "id": "ci_exacting",
+      "id": "s2-39",
+      "wordId": "ci_exacting",
       "label": "Exacting"
     },
     {
-      "id": "ci_ashamed",
+      "id": "s2-40",
+      "wordId": "ci_ashamed",
       "label": "Ashamed"
     },
     {
-      "id": "ci_astute",
+      "id": "s2-41",
+      "wordId": "ci_astute",
       "label": "Astute"
     },
     {
-      "id": "ci_fastidious",
+      "id": "s2-42",
+      "wordId": "ci_fastidious",
       "label": "Fastidious"
     },
     {
-      "id": "ci_dynamic",
+      "id": "s2-43",
+      "wordId": "ci_dynamic",
       "label": "Dynamic"
     },
     {
-      "id": "ci_sociable",
+      "id": "s2-44",
+      "wordId": "ci_sociable",
       "label": "Sociable"
     },
     {
-      "id": "ci_calm",
+      "id": "s2-45",
+      "wordId": "ci_calm",
       "label": "Calm"
     },
     {
-      "id": "ci_controlled",
+      "id": "s2-46",
+      "wordId": "ci_controlled",
       "label": "Controlled"
     },
     {
-      "id": "ci_restless",
+      "id": "s2-47",
+      "wordId": "ci_restless",
       "label": "Restless"
     },
     {
-      "id": "ci_incisive",
+      "id": "s2-48",
+      "wordId": "ci_incisive",
       "label": "Incisive"
     },
     {
-      "id": "ci_fearless",
+      "id": "s2-49",
+      "wordId": "ci_fearless",
       "label": "Fearless"
     },
     {
-      "id": "ci_conversational",
+      "id": "s2-50",
+      "wordId": "ci_conversational",
       "label": "Conversational"
     },
     {
-      "id": "ci_unconcerned",
+      "id": "s2-51",
+      "wordId": "ci_unconcerned",
       "label": "Unconcerned"
     },
     {
-      "id": "ci_compliant",
+      "id": "s2-52",
+      "wordId": "ci_compliant",
       "label": "Compliant"
     },
     {
-      "id": "ci_rattled",
+      "id": "s2-53",
+      "wordId": "ci_rattled",
       "label": "Rattled"
     },
     {
-      "id": "ci_clever",
+      "id": "s2-54",
+      "wordId": "ci_clever",
       "label": "Clever"
     },
     {
-      "id": "ci_decisive",
+      "id": "s2-55",
+      "wordId": "ci_decisive",
       "label": "Decisive"
     },
     {
-      "id": "ci_loquacious",
+      "id": "s2-56",
+      "wordId": "ci_loquacious",
       "label": "Loquacious"
     },
     {
-      "id": "ci_nonchalant",
+      "id": "s2-57",
+      "wordId": "ci_nonchalant",
       "label": "Nonchalant"
     },
     {
-      "id": "ci_observant",
+      "id": "s2-58",
+      "wordId": "ci_observant",
       "label": "Observant"
     },
     {
-      "id": "ci_temperamental",
+      "id": "s2-59",
+      "wordId": "ci_temperamental",
       "label": "Temperamental"
     },
     {
-      "id": "ci_experimental",
+      "id": "s2-60",
+      "wordId": "ci_experimental",
       "label": "Experimental"
     },
     {
-      "id": "ci_idealistic",
+      "id": "s2-61",
+      "wordId": "ci_idealistic",
       "label": "Idealistic"
     },
     {
-      "id": "ci_jovial",
+      "id": "s2-62",
+      "wordId": "ci_jovial",
       "label": "Jovial"
     },
     {
-      "id": "ci_at_ease",
+      "id": "s2-63",
+      "wordId": "ci_at_ease",
       "label": "At Ease"
     },
     {
-      "id": "ci_traditional",
+      "id": "s2-64",
+      "wordId": "ci_traditional",
       "label": "Traditional"
     },
     {
-      "id": "ci_cynical",
+      "id": "s2-65",
+      "wordId": "ci_cynical",
       "label": "Cynical"
     },
     {
-      "id": "ci_shrewd",
+      "id": "s2-66",
+      "wordId": "ci_shrewd",
       "label": "Shrewd"
     },
     {
-      "id": "ci_self_confident",
+      "id": "s2-67",
+      "wordId": "ci_self_confident",
       "label": "Self-confident"
     },
     {
-      "id": "ci_popular",
+      "id": "s2-68",
+      "wordId": "ci_popular",
       "label": "Popular"
     },
     {
-      "id": "ci_steady",
+      "id": "s2-69",
+      "wordId": "ci_steady",
       "label": "Steady"
     },
     {
-      "id": "ci_conventional",
+      "id": "s2-70",
+      "wordId": "ci_conventional",
       "label": "Conventional"
     },
     {
-      "id": "ci_sensitive",
+      "id": "s2-71",
+      "wordId": "ci_sensitive",
       "label": "Sensitive"
     },
     {
-      "id": "ci_analytical",
+      "id": "s2-72",
+      "wordId": "ci_analytical",
       "label": "Analytical"
     },
     {
-      "id": "ci_ambitious",
+      "id": "s2-73",
+      "wordId": "ci_ambitious",
       "label": "Ambitious"
     },
     {
-      "id": "ci_communicative",
+      "id": "s2-74",
+      "wordId": "ci_communicative",
       "label": "Communicative"
     },
     {
-      "id": "ci_comfortable",
+      "id": "s2-75",
+      "wordId": "ci_comfortable",
       "label": "Comfortable"
     },
     {
-      "id": "ci_accurate",
+      "id": "s2-76",
+      "wordId": "ci_accurate",
       "label": "Accurate"
     },
     {
-      "id": "ci_forgetful",
+      "id": "s2-77",
+      "wordId": "ci_forgetful",
       "label": "Forgetful"
     },
     {
-      "id": "ci_facilitating",
+      "id": "s2-78",
+      "wordId": "ci_facilitating",
       "label": "Facilitating"
     },
     {
-      "id": "ci_individualistic",
+      "id": "s2-79",
+      "wordId": "ci_individualistic",
       "label": "Individualistic"
     },
     {
-      "id": "ci_formal",
+      "id": "s2-80",
+      "wordId": "ci_formal",
       "label": "Formal"
     },
     {
-      "id": "ci_peaceful",
+      "id": "s2-81",
+      "wordId": "ci_peaceful",
       "label": "Peaceful"
     },
     {
-      "id": "ci_painstaking",
+      "id": "s2-82",
+      "wordId": "ci_painstaking",
       "label": "Painstaking"
     },
     {
-      "id": "ci_anxious",
+      "id": "s2-83",
+      "wordId": "ci_anxious",
       "label": "Anxious"
     },
     {
-      "id": "ci_agile",
+      "id": "s2-84",
+      "wordId": "ci_agile",
       "label": "Agile"
     },
     {
-      "id": "ci_dogmatic",
+      "id": "s2-85",
+      "wordId": "ci_dogmatic",
       "label": "Dogmatic"
     },
     {
-      "id": "ci_perfectionist",
+      "id": "s2-86",
+      "wordId": "ci_perfectionist",
       "label": "Perfectionist"
     },
     {
-      "id": "ci_courageous",
+      "id": "s2-87",
+      "wordId": "ci_courageous",
       "label": "Courageous"
     },
     {
-      "id": "ci_expressive",
+      "id": "s2-88",
+      "wordId": "ci_expressive",
       "label": "Expressive"
     },
     {
-      "id": "ci_unhurried",
+      "id": "s2-89",
+      "wordId": "ci_unhurried",
       "label": "Unhurried"
     },
     {
-      "id": "ci_organized",
+      "id": "s2-90",
+      "wordId": "ci_organized",
       "label": "Organized"
     },
     {
-      "id": "ci_easily_excited",
+      "id": "s2-91",
+      "wordId": "ci_easily_excited",
       "label": "Easily Excited"
     },
     {
-      "id": "ci_creative",
+      "id": "s2-92",
+      "wordId": "ci_creative",
       "label": "Creative"
     },
     {
-      "id": "ci_relentless",
+      "id": "s2-93",
+      "wordId": "ci_relentless",
       "label": "Relentless"
     },
     {
-      "id": "ci_talkative",
+      "id": "s2-94",
+      "wordId": "ci_talkative",
       "label": "Talkative"
     },
     {
-      "id": "ci_even_tempered",
+      "id": "s2-95",
+      "wordId": "ci_even_tempered",
       "label": "Even Tempered"
     },
     {
-      "id": "ci_stringent",
+      "id": "s2-96",
+      "wordId": "ci_stringent",
       "label": "Stringent"
     },
     {
-      "id": "ci_fearful",
+      "id": "s2-97",
+      "wordId": "ci_fearful",
       "label": "Fearful"
     },
     {
-      "id": "ci_acute",
+      "id": "s2-98",
+      "wordId": "ci_acute",
       "label": "Acute"
     },
     {
-      "id": "ci_self_assured",
+      "id": "s2-99",
+      "wordId": "ci_self_assured",
       "label": "Self-assured"
     },
     {
-      "id": "ci_good_mixer",
+      "id": "s2-100",
+      "wordId": "ci_good_mixer",
       "label": "Good Mixer"
     },
     {
-      "id": "ci_relaxed",
+      "id": "s2-101",
+      "wordId": "ci_relaxed",
       "label": "Relaxed"
     },
     {
-      "id": "ci_flawless",
+      "id": "s2-102",
+      "wordId": "ci_flawless",
       "label": "Flawless"
     },
     {
-      "id": "ci_immature",
+      "id": "s2-103",
+      "wordId": "ci_immature",
       "label": "Immature"
     },
     {
-      "id": "ci_farsighted",
+      "id": "s2-104",
+      "wordId": "ci_farsighted",
       "label": "Farsighted"
     },
     {
-      "id": "ci_persistent",
+      "id": "s2-105",
+      "wordId": "ci_persistent",
       "label": "Persistent"
     },
     {
-      "id": "ci_outgoing",
+      "id": "s2-106",
+      "wordId": "ci_outgoing",
       "label": "Outgoing"
     },
     {
-      "id": "ci_modest",
+      "id": "s2-107",
+      "wordId": "ci_modest",
       "label": "Modest"
     },
     {
-      "id": "ci_respectful",
+      "id": "s2-108",
+      "wordId": "ci_respectful",
       "label": "Respectful"
     },
     {
-      "id": "ci_reluctant",
+      "id": "s2-109",
+      "wordId": "ci_reluctant",
       "label": "Reluctant"
     },
     {
-      "id": "ci_perceptive",
+      "id": "s2-110",
+      "wordId": "ci_perceptive",
       "label": "Perceptive"
     },
     {
-      "id": "ci_pessimistic",
+      "id": "s2-111",
+      "wordId": "ci_pessimistic",
       "label": "Pessimistic"
     },
     {
-      "id": "ci_playful",
+      "id": "s2-112",
+      "wordId": "ci_playful",
       "label": "Playful"
     },
     {
-      "id": "ci_patient",
+      "id": "s2-113",
+      "wordId": "ci_patient",
       "label": "Patient"
     },
     {
-      "id": "ci_vigilant",
+      "id": "s2-114",
+      "wordId": "ci_vigilant",
       "label": "Vigilant"
     },
     {
-      "id": "ci_suggestible",
+      "id": "s2-115",
+      "wordId": "ci_suggestible",
       "label": "Suggestible"
     },
     {
-      "id": "ci_deductive",
+      "id": "s2-116",
+      "wordId": "ci_deductive",
       "label": "Deductive"
     },
     {
-      "id": "ci_influential",
+      "id": "s2-117",
+      "wordId": "ci_influential",
       "label": "Influential"
     },
     {
-      "id": "ci_spontaneous",
+      "id": "s2-118",
+      "wordId": "ci_spontaneous",
       "label": "Spontaneous"
     },
     {
-      "id": "ci_consistent",
+      "id": "s2-119",
+      "wordId": "ci_consistent",
       "label": "Consistent"
     },
     {
-      "id": "ci_watchful",
+      "id": "s2-120",
+      "wordId": "ci_watchful",
       "label": "Watchful"
     },
     {
-      "id": "ci_confused",
+      "id": "s2-121",
+      "wordId": "ci_confused",
       "label": "Confused"
     },
     {
-      "id": "ci_insightful",
+      "id": "s2-122",
+      "wordId": "ci_insightful",
       "label": "Insightful"
     },
     {
-      "id": "ci_purposeful",
+      "id": "s2-123",
+      "wordId": "ci_purposeful",
       "label": "Purposeful"
     },
     {
-      "id": "ci_rigorous",
+      "id": "s2-124",
+      "wordId": "ci_rigorous",
       "label": "Rigorous"
     },
     {
-      "id": "ci_placid",
+      "id": "s2-125",
+      "wordId": "ci_placid",
       "label": "Placid"
     },
     {
-      "id": "ci_thorough",
+      "id": "s2-126",
+      "wordId": "ci_thorough",
       "label": "Thorough"
     },
     {
-      "id": "ci_frail",
+      "id": "s2-127",
+      "wordId": "ci_frail",
       "label": "Frail"
     },
     {
-      "id": "ci_inventive",
+      "id": "s2-128",
+      "wordId": "ci_inventive",
       "label": "Inventive"
     },
     {
-      "id": "ci_historical",
+      "id": "s2-129",
+      "wordId": "ci_historical",
       "label": "Historical"
     },
     {
-      "id": "ci_prudent",
+      "id": "s2-130",
+      "wordId": "ci_prudent",
       "label": "Prudent"
     },
     {
-      "id": "ci_strong_willed",
+      "id": "s2-131",
+      "wordId": "ci_strong_willed",
       "label": "Strong Willed"
     },
     {
-      "id": "ci_likable",
+      "id": "s2-132",
+      "wordId": "ci_likable",
       "label": "Likable"
     },
     {
-      "id": "ci_status_conscious",
+      "id": "s2-133",
+      "wordId": "ci_status_conscious",
       "label": "Status-conscious"
     },
     {
-      "id": "ci_structured",
+      "id": "s2-134",
+      "wordId": "ci_structured",
       "label": "Structured"
     },
     {
-      "id": "ci_sentimental",
+      "id": "s2-135",
+      "wordId": "ci_sentimental",
       "label": "Sentimental"
     },
     {
-      "id": "ci_savvy",
+      "id": "s2-136",
+      "wordId": "ci_savvy",
       "label": "Savvy"
     },
     {
-      "id": "ci_unwavering",
+      "id": "s2-137",
+      "wordId": "ci_unwavering",
       "label": "Unwavering"
     },
     {
-      "id": "ci_polished",
+      "id": "s2-138",
+      "wordId": "ci_polished",
       "label": "Polished"
     },
     {
-      "id": "ci_unruffled",
+      "id": "s2-139",
+      "wordId": "ci_unruffled",
       "label": "Unruffled"
     },
     {
-      "id": "ci_finite",
+      "id": "s2-140",
+      "wordId": "ci_finite",
       "label": "Finite"
     },
     {
-      "id": "ci_perplexed",
+      "id": "s2-141",
+      "wordId": "ci_perplexed",
       "label": "Perplexed"
     },
     {
-      "id": "ci_keen",
+      "id": "s2-142",
+      "wordId": "ci_keen",
       "label": "Keen"
     },
     {
-      "id": "ci_demanding",
+      "id": "s2-143",
+      "wordId": "ci_demanding",
       "label": "Demanding"
     },
     {
-      "id": "ci_easy_going",
+      "id": "s2-144",
+      "wordId": "ci_easy_going",
       "label": "Easy Going"
     },
     {
-      "id": "ci_strict",
+      "id": "s2-145",
+      "wordId": "ci_strict",
       "label": "Strict"
     },
     {
-      "id": "ci_self_centered",
+      "id": "s2-146",
+      "wordId": "ci_self_centered",
       "label": "Self-centered"
     },
     {
-      "id": "ci_venturesome",
+      "id": "s2-147",
+      "wordId": "ci_venturesome",
       "label": "Venturesome"
     },
     {
-      "id": "ci_entertaining",
+      "id": "s2-148",
+      "wordId": "ci_entertaining",
       "label": "Entertaining"
     },
     {
-      "id": "ci_determined",
+      "id": "s2-149",
+      "wordId": "ci_determined",
       "label": "Determined"
     },
     {
-      "id": "ci_cautious",
+      "id": "s2-150",
+      "wordId": "ci_cautious",
       "label": "Cautious"
     },
     {
-      "id": "ci_fragile",
+      "id": "s2-151",
+      "wordId": "ci_fragile",
       "label": "Fragile"
     },
     {
-      "id": "ci_predictable",
+      "id": "s2-152",
+      "wordId": "ci_predictable",
       "label": "Predictable"
     },
     {
-      "id": "ci_indulgent",
+      "id": "s2-153",
+      "wordId": "ci_indulgent",
       "label": "Indulgent"
     },
     {
-      "id": "ci_nervous",
+      "id": "s2-154",
+      "wordId": "ci_nervous",
       "label": "Nervous"
     },
     {
-      "id": "ci_conservative",
+      "id": "s2-155",
+      "wordId": "ci_conservative",
       "label": "Conservative"
     },
     {
-      "id": "ci_easily_distracted",
+      "id": "s2-156",
+      "wordId": "ci_easily_distracted",
       "label": "Easily distracted"
     },
     {
-      "id": "ci_self_reliant",
+      "id": "s2-157",
+      "wordId": "ci_self_reliant",
       "label": "Self-reliant"
     },
     {
-      "id": "ci_life_of_the_party",
+      "id": "s2-158",
+      "wordId": "ci_life_of_the_party",
       "label": "Life of the Party"
     },
     {
-      "id": "ci_single_minded",
+      "id": "s2-159",
+      "wordId": "ci_single_minded",
       "label": "Single-minded"
     },
     {
-      "id": "ci_conforming",
+      "id": "s2-160",
+      "wordId": "ci_conforming",
       "label": "Conforming"
     },
     {
-      "id": "ci_pedantic",
+      "id": "s2-161",
+      "wordId": "ci_pedantic",
       "label": "Pedantic"
     },
     {
-      "id": "ci_appealing",
+      "id": "s2-162",
+      "wordId": "ci_appealing",
       "label": "Appealing"
     },
     {
-      "id": "ci_approachable",
+      "id": "s2-163",
+      "wordId": "ci_approachable",
       "label": "Approachable"
     },
     {
-      "id": "ci_orderly",
+      "id": "s2-164",
+      "wordId": "ci_orderly",
       "label": "Orderly"
     },
     {
-      "id": "ci_chatty",
+      "id": "s2-165",
+      "wordId": "ci_chatty",
       "label": "Chatty"
     },
     {
-      "id": "ci_fluent",
+      "id": "s2-166",
+      "wordId": "ci_fluent",
       "label": "Fluent"
     },
     {
-      "id": "ci_diligent",
+      "id": "s2-167",
+      "wordId": "ci_diligent",
       "label": "Diligent"
     },
     {
-      "id": "ci_particular",
+      "id": "s2-168",
+      "wordId": "ci_particular",
       "label": "Particular"
     },
     {
-      "id": "ci_meticulous",
+      "id": "s2-169",
+      "wordId": "ci_meticulous",
       "label": "Meticulous"
     },
     {
-      "id": "ci_disciplined",
+      "id": "s2-170",
+      "wordId": "ci_disciplined",
       "label": "Disciplined"
     },
     {
-      "id": "ci_thrifty",
+      "id": "s2-171",
+      "wordId": "ci_thrifty",
       "label": "Thrifty"
     },
     {
-      "id": "ci_old_fashioned",
+      "id": "s2-172",
+      "wordId": "ci_old_fashioned",
       "label": "Old Fashioned"
     },
     {
-      "id": "ci_crisp",
+      "id": "s2-173",
+      "wordId": "ci_crisp",
       "label": "Crisp"
     }
   ],

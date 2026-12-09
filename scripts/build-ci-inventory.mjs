@@ -183,19 +183,27 @@ for (const label of [...new Set([...s1Order, ...s2Order].map((l) => norm(l)))]) 
 const section1 = s1Order.map((label, i) => {
   const n = norm(label);
   const base = words.get(n);
-  return { ...base, section: 1, sort: i };
+  return {
+    id: `s1-${i}`,
+    wordId: base.id,
+    label: base.label,
+  };
 });
 const section2 = s2Order.map((label, i) => {
   const n = norm(label);
   const base = words.get(n);
-  return { ...base, section: 2, sort: i };
+  return {
+    id: `s2-${i}`,
+    wordId: base.id,
+    label: base.label,
+  };
 });
 
 const out = {
-  version: 1,
+  version: 2,
   wordCount: words.size,
-  section1Layout: section1.map(({ id, label }) => ({ id, label })),
-  section2Layout: section2.map(({ id, label }) => ({ id, label })),
+  section1Layout: section1,
+  section2Layout: section2,
   words: [...words.values()],
 };
 

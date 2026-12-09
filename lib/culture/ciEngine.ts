@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "fs";
 import path from "path";
-import { getCiWordById } from "./ciInventory";
+import { getCiWordForSelection } from "./ciInventory";
 import type { IdealProfile, TraitAxis, TraitScores } from "./types";
 import { TRAIT_AXES } from "./types";
 
@@ -107,7 +107,7 @@ export function scoreCiSection(
   const raw = { A: 0, B: 0, C: 0, D: 0, L: 0, I: 0 } as Record<TraitAxis, number>;
 
   for (const id of wordIds) {
-    const w = getCiWordById(id);
+    const w = getCiWordForSelection(id);
     if (!w?.scale) continue;
     raw[w.scale] += 1;
   }

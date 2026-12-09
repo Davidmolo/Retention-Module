@@ -384,8 +384,36 @@ function WordSurveyBody(props: {
   } = props;
 
   const [starting, setStarting] = useState(false);
+  const [introError, setIntroError] = useState("");
+
+  function validateIntro(): boolean {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    if (!firstName.trim()) {
+      setIntroError("First name is required.");
+      return false;
+    }
+    if (!lastName.trim()) {
+      setIntroError("Last name is required.");
+      return false;
+    }
+    if (!emailOk) {
+      setIntroError("A valid email is required.");
+      return false;
+    }
+    if (!birthMonth) {
+      setIntroError("Birth month is required.");
+      return false;
+    }
+    if (!birthDay) {
+      setIntroError("Birth day is required.");
+      return false;
+    }
+    setIntroError("");
+    return true;
+  }
 
   async function handleStart() {
+    if (!validateIntro()) return;
     setStarting(true);
     try {
       await onStart();
@@ -406,25 +434,43 @@ function WordSurveyBody(props: {
       </p>
       {step === "intro" && (
         <div className="mt-6 space-y-3">
-          <input
-            className={cultureFieldClass}
-            placeholder="First name"
-            value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
-          />
-          <input
-            className={cultureFieldClass}
-            placeholder="Last name"
-            value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
-          />
-          <input
-            className={cultureFieldClass}
-            placeholder="Email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+          <label className="block text-sm">
+            <span className="text-xs font-medium text-muted-foreground">
+              First name <span className="text-destructive">*</span>
+            </span>
+            <input
+              className={clsx(cultureFieldClass, "mt-1")}
+              required
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-xs font-medium text-muted-foreground">
+              Last name <span className="text-destructive">*</span>
+            </span>
+            <input
+              className={clsx(cultureFieldClass, "mt-1")}
+              required
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm">
+            <span className="text-xs font-medium text-muted-foreground">
+              Email <span className="text-destructive">*</span>
+            </span>
+            <input
+              className={clsx(cultureFieldClass, "mt-1")}
+              required
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
           <input
             className={cultureFieldClass}
             placeholder="Phone"
@@ -435,7 +481,9 @@ function WordSurveyBody(props: {
           />
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">
-              <span className="text-xs font-medium text-muted-foreground">Birth month</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Birth month <span className="text-destructive">*</span>
+              </span>
               <select
                 className={clsx(cultureFieldClass, "mt-1")}
                 value={birthMonth}
@@ -450,7 +498,9 @@ function WordSurveyBody(props: {
               </select>
             </label>
             <label className="block text-sm">
-              <span className="text-xs font-medium text-muted-foreground">Birth day</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Birth day <span className="text-destructive">*</span>
+              </span>
               <select
                 className={clsx(cultureFieldClass, "mt-1")}
                 value={birthDay}
@@ -507,15 +557,21 @@ function WordSurveyBody(props: {
               ) : null}
             </label>
           )}
-          <Button
-            type="button"
-            size="lg"
-            className="mt-2 w-full sm:w-auto"
-            disabled={starting}
-            onClick={() => void handleStart()}
-          >
-            {starting ? "Starting…" : "Continue"}
-          </Button>
+          {introError ? (
+            <p className="text-sm text-destructive" role="alert">
+              {introError}
+            </p>
+          ) : null}
+          <div className="flex justify-end pt-1">
+            <Button
+              type="button"
+              size="lg"
+              disabled={starting}
+              onClick={() => void handleStart()}
+            >
+              {starting ? "Starting…" : "Continue"}
+            </Button>
+          </div>
         </div>
       )}
       {step === "words1" && (
@@ -556,7 +612,7 @@ function WordSurveyBody(props: {
 
 function wordBtnClass(on: boolean) {
   return clsx(
-    "rounded border px-1.5 py-1 text-left text-[10px] leading-tight transition sm:text-[11px]",
+    "w-full break-words rounded border px-1.5 py-1.5 text-left text-[11px] leading-snug transition",
     on
       ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
       : "border-border bg-background hover:border-[var(--xxii-blue)]/40",
@@ -589,21 +645,26 @@ function WordSection({
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
       {layout === "ci-columns" ? (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-9">
-          {(words as Word[][]).map((col, ci) => (
-            <div key={ci} className="flex flex-col gap-1">
-              {col.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  onClick={() => onToggle(w.id)}
-                  className={wordBtnClass(selectedSet.has(w.id))}
-                >
-                  {w.label}
-                </button>
-              ))}
-            </div>
-          ))}
+        <div className="mt-4 -mx-1 overflow-x-auto pb-2">
+          <div className="flex min-w-max gap-2 px-1">
+            {(words as Word[][]).map((col, ci) => (
+              <div
+                key={ci}
+                className="flex w-[5.85rem] shrink-0 flex-col gap-1 sm:w-[6.35rem]"
+              >
+                {col.map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => onToggle(w.id)}
+                    className={wordBtnClass(selectedSet.has(w.id))}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -619,9 +680,11 @@ function WordSection({
           ))}
         </div>
       )}
-      <Button type="button" size="lg" className="mt-8 w-full sm:w-auto" onClick={onNext}>
-        {nextLabel}
-      </Button>
+      <div className="mt-8 flex justify-end">
+        <Button type="button" size="lg" onClick={onNext}>
+          {nextLabel}
+        </Button>
+      </div>
     </div>
   );
 }
