@@ -6,9 +6,10 @@ import type { InvitationCategory } from "@/lib/culture/types";
 import { Button } from "@/components/ui/button";
 import { cultureApi, cultureUpload } from "@/lib/culture/client";
 import { cultureFieldClass, CultureCard } from "./ui";
+import { CultureSurveyConsent } from "./CultureSurveyConsent";
 
 type Word = { id: string; label: string };
-type Step = "intro" | "words1" | "words2" | "done";
+type Step = "intro" | "consent" | "words1" | "words2" | "done";
 
 type WordCtx = {
   wordLayout?: "ci-columns";
@@ -386,6 +387,7 @@ function WordSurveyBody(props: {
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [introError, setIntroError] = useState("");
+  const [consentError, setConsentError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
   function validateIntro(): boolean {
@@ -414,11 +416,19 @@ function WordSurveyBody(props: {
     return true;
   }
 
-  async function handleStart() {
+  function goToConsent() {
     if (!validateIntro()) return;
+    setConsentError("");
+    setStep("consent");
+  }
+
+  async function handleStart() {
+    setConsentError("");
     setStarting(true);
     try {
       await onStart();
+    } catch (e) {
+      setConsentError(e instanceof Error ? e.message : "Could not start survey. Try again.");
     } finally {
       setStarting(false);
     }
@@ -437,12 +447,14 @@ function WordSurveyBody(props: {
   }
 
   const wordStep = step === "words1" || step === "words2";
+  const wideCard = wordStep || step === "consent";
 
   return (
     <CultureCard
       className={clsx(
         "w-full p-6 sm:p-8",
-        wordStep ? "overflow-visible" : "mx-auto max-w-lg",
+        wideCard ? "overflow-visible" : "mx-auto max-w-lg",
+        step === "consent" && "mx-auto max-w-2xl",
       )}
     >
       {header}
@@ -584,16 +596,24 @@ function WordSurveyBody(props: {
             </p>
           ) : null}
           <div className="flex justify-end pt-1">
-            <Button
-              type="button"
-              size="lg"
-              disabled={starting}
-              onClick={() => void handleStart()}
-            >
-              {starting ? "Starting…" : "Continue"}
+            <Button type="button" size="lg" onClick={goToConsent}>
+              Continue
             </Button>
           </div>
         </div>
+      )}
+      {step === "consent" && (
+        <>
+          {consentError ? (
+            <p className="mt-4 text-sm text-destructive" role="alert">
+              {consentError}
+            </p>
+          ) : null}
+          <CultureSurveyConsent
+            busy={starting}
+            onNext={() => void handleStart()}
+          />
+        </>
       )}
       {step === "words1" && (
         <WordSection

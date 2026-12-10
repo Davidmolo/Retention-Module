@@ -61,6 +61,41 @@ export const text = {
       'These rows sync from your Culture Index Users export. To grant XXII Admin access, use Settings → permissions (culture-survey module).',
     emptyPortalUsers:
       'No portal users yet. Run Culture Index export import (pnpm culture:import).',
+    publicSurveyConsent: {
+      title: 'Culture Index Survey',
+      intro:
+        'We are asking you to complete the Culture Index(TM) Survey so we can see how it may apply to your work related needs as well as our company requirements. It also assists us in better employee management and development.',
+      bulletLead: 'First and foremost, please be informed that Culture Index is:',
+      bullets: [
+        'A survey, not a test. There is no passing or failing.',
+        'There is no such thing as a perfect result.',
+        'We only measure work related behaviors.',
+        'We do not measure intelligence.',
+        'We do not measure a person\'s learning curve.',
+        'We cannot determine race, gender or religion.',
+        'We cannot determine your age.',
+        'We cannot determine your ambition.',
+        'We do not measure anything abnormal or clinical.',
+      ],
+      timing:
+        'Take your time, read the instructions and complete the survey by yourself. It is important to complete the survey, once you have begun. The average person requires 8-10 minutes. If you can not set aside at least that much time right now, then please close the screen and re-use the link to complete the survey when you have more time. We thank you in advance for your cooperation.',
+      consentBefore: 'I have read and consent to the Terms and Conditions.',
+      termsLink: 'Terms & Conditions',
+      termsTitle: 'TERMS & CONDITIONS',
+      termsParagraphs: [
+        'As a condition of your participation with the Culture Index Program and any of its products and services, you acknowledge and agree to be subject to the following Terms and Conditions.',
+        'You are of legal adult age in your country of residence.',
+        'You consent to Culture Index, LLC sharing your data with the employer to whom you may be applying, who are active users and clients of the Culture Index Program and Culture Index LLC.',
+        'You consent to Culture Index, LLC using your data, stripped of any personal identifying information, as necessary to validate or improve their software.',
+        'You acknowledge that the direct contact for the controller of your information at this time is Culture Index LLC and may be reached via support@cultureindex.com with concerns and requests in reference to personal data provided including your right to request access, rectification or erasure of personal data, restriction of processing as well as your right to withdraw consent to personal data at any time.',
+        'You acknowledge that reasonable identification methods and evidence may be required to ensure the identity of the individual submitting requests for access, rectification or erasure of personal data, restriction of processing as well as withdrawal of consent.',
+        'You acknowledge that based on your country of residence you have a right to lodge a complaint with a supervisory authority.',
+        'You acknowledge that employers may utilize the Culture Index Program as part of their hiring and talent evaluation processes. Decisions regarding candidacy and use of CI data are made solely by the employer, not by Culture Index.',
+      ],
+      termsClose: 'Close',
+      nextPage: 'Next Page',
+      nextBusy: 'Starting…',
+    },
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:
