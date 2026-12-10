@@ -467,13 +467,17 @@ function WordSurveyBody(props: {
       )}
     >
       {header}
-      <h1 className="text-lg font-semibold tracking-tight text-foreground">
-        Culture survey
-      </h1>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {subtitle ??
-          "Select words that describe you. There are no right or wrong answers."}
-      </p>
+      {step !== "consent" ? (
+        <>
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            Culture survey
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {subtitle ??
+              "Select words that describe you. There are no right or wrong answers."}
+          </p>
+        </>
+      ) : null}
       {step === "intro" && (
         <div className="mt-6 space-y-3">
           <label className="block text-sm">
