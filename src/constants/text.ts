@@ -96,6 +96,19 @@ export const text = {
       nextPage: 'Next Page',
       nextBusy: 'Starting…',
     },
+    publicSurveyResult: {
+      thankYou: 'Thank you for completing the survey.',
+      profileLead: 'Your trait profile',
+      jobPatternLead: 'Job behavior pattern:',
+      traitsChartTitle: 'Traits',
+      jobChartTitle: 'Job behaviors',
+      traitsEu: (n: number) => `Traits energy (EU): ${n}`,
+      jobEu: (n: number) => `Job behaviors EU: ${n}`,
+      closeHint:
+        'You may close this window. Your employer can view the full report in XXII Admin.',
+    },
+    publicSurveyWordHint:
+      'Some words appear more than once in the grid; check each box that applies to you.',
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:
