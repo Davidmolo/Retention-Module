@@ -18,6 +18,8 @@ type PublicSurveyResult = {
   jobPatternLabel?: string | null;
   traitScores: TraitScores;
   jobScores: TraitScores;
+  traitArrow?: number | null;
+  jobArrow?: number | null;
 };
 
 type WordCtx = {
@@ -665,6 +667,8 @@ function WordSurveyBody(props: {
           jobPatternLabel={surveyResult.jobPatternLabel}
           traitScores={surveyResult.traitScores}
           jobScores={surveyResult.jobScores}
+          traitArrow={surveyResult.traitArrow}
+          jobArrow={surveyResult.jobArrow}
         />
       ) : null}
     </CultureCard>

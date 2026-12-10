@@ -1,5 +1,6 @@
 import { buildSurveyPdf } from "./surveyPdf";
 import { getPosition, getSurvey } from "./store";
+import { metaForSession } from "./surveyReportMeta";
 
 export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
   const session = await getSurvey(id);
@@ -18,12 +19,17 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
   return buildSurveyPdf({
     name,
     email: session.email,
+    phone: session.phone,
+    jobTitle: session.jobTitle,
+    completedAt: session.completedAt,
     patternLabel: session.patternLabel,
     jobPatternLabel: session.jobPatternLabel,
     traitScores: session.traitScores,
     jobScores: session.jobScores,
     traitArrow: session.traitArrow,
     jobArrow: session.jobArrow,
+    hasResume: session.hasResume,
+    meta: metaForSession(session),
     matches,
   });
 }

@@ -145,6 +145,11 @@ export type CultureSurveySession = {
   documentsReceived: boolean;
   assignedToCi: string | null;
   hasResume: boolean;
+  companyName?: string;
+  surveyType?: "General" | "Applicant";
+  administeredBy?: string | null;
+  locationLabel?: string;
+  referrer?: string;
 };
 
 export type CultureInvitationDetail = CultureInvitationRow & {

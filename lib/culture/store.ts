@@ -38,6 +38,7 @@ import {
   cultureGeneralSurveyUrl,
   cultureInviteSurveyUrl,
 } from "./publicLinks";
+import { loadSurveyReportMeta } from "./surveyReportMeta";
 
 function slugify(title: string): string {
   return title
@@ -745,8 +746,13 @@ async function completeSession(
   return {
     patternKey: scored.patternKey,
     patternLabel: scored.patternLabel,
+    jobPatternKey: scored.jobPatternKey ?? null,
+    jobPatternLabel: scored.jobPatternLabel ?? null,
     traitScores: scored.traitScores,
     jobScores: scored.jobScores,
+    traitArrow: scored.traitArrow ?? null,
+    jobArrow: scored.jobArrow ?? null,
+    avoidant: scored.avoidant,
     matches,
   };
 }
@@ -921,7 +927,15 @@ export async function getSurvey(id: string): Promise<CultureSurveySession | null
   const traitScores = normalizeTraitScores(parseJson(row.trait_scores_json, null));
   const jobScores = normalizeTraitScores(parseJson(row.job_scores_json, null));
   const linked = await linkedPositionsForSession(row, traitScores, jobScores);
-  return mapSession(row, linked);
+  const meta = await loadSurveyReportMeta(pool, row);
+  return {
+    ...mapSession(row, linked),
+    companyName: meta.companyName,
+    surveyType: meta.surveyType,
+    administeredBy: meta.administeredBy,
+    locationLabel: meta.locationLabel,
+    referrer: meta.referrer,
+  };
 }
 
 async function applicantCountsForPositions(

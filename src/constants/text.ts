@@ -94,14 +94,36 @@ export const text = {
       nextPage: 'Next Page',
       nextBusy: 'Starting…',
     },
+    surveyReport: {
+      reportTitle: 'XXII culture survey report',
+      reportContents:
+        'This report includes: (1) Introduction, (2) Traits summary with scores, (3) Job behavior summary with scores.',
+      introParagraphs: [
+        'The “Survey traits” chart summarizes seven work-related characteristics—who you are when you are not adapting to a specific job. These behaviors are relatively stable and inform how you decide, communicate, pace work, and use detail.',
+        'The “Job behaviors” chart summarizes how you perceive you need to behave to meet the demands of your current role. Comparing traits and job behaviors can highlight adaptation, stress, or morale themes for discussion with your manager.',
+        'This is a survey, not a test. There is no pass or fail. Results support hiring and development conversations; interpret them with a trained reviewer inside your organization.',
+      ],
+      traitsSummaryTitle: 'Traits summary',
+      traitsSummaryLead: (
+        pattern: string,
+        scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number },
+        arrow: number | null | undefined,
+      ) =>
+        `Trait pattern: ${pattern}. Survey dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy (words selected): ${scores.EU}.${arrow != null ? ` Average of A–D (arrow): ${Number(arrow).toFixed(1)}.` : ''}`,
+      jobSummaryTitle: 'Job behavior summary',
+      jobSummaryLead: (pattern: string, scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number }) =>
+        `Job behavior pattern: ${pattern}. Job dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy (words selected): ${scores.EU}.`,
+      scoreTableTitle: 'Trait scale scores (0–10):',
+      footer: 'For internal hiring and development use only. Not a clinical assessment.',
+    },
     publicSurveyResult: {
       thankYou: 'Thank you for completing the survey.',
       profileLead: 'Your trait profile',
       jobPatternLead: 'Job behavior pattern:',
-      traitsChartTitle: 'Traits',
+      traitsChartTitle: 'Survey traits',
       jobChartTitle: 'Job behaviors',
-      traitsEu: (n: number) => `Traits energy (EU): ${n}`,
-      jobEu: (n: number) => `Job behaviors EU: ${n}`,
+      traitsEu: (n: number) => `EU = ${n}`,
+      jobEu: (n: number) => `EU = ${n}`,
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
     },

@@ -1,0 +1,99 @@
+import type { Pool } from "mysql2/promise";
+import type { RowDataPacket } from "mysql2";
+import type { CultureSurveySession } from "./types";
+
+export type SurveyReportMeta = {
+  companyName: string;
+  surveyType: "General" | "Applicant";
+  administeredBy: string | null;
+  locationLabel: string;
+  referrer: string;
+  surveyDisplayId: string;
+};
+
+export function surveyDisplayId(session: {
+  id: string;
+  externalId: string | null;
+}): string {
+  return session.externalId?.trim() || session.id;
+}
+
+export function surveyTypeFromSession(
+  positionIds: string[],
+  category?: string | null,
+): "General" | "Applicant" {
+  if (category === "applicant") return "Applicant";
+  if (category === "general") return "General";
+  return positionIds.length > 0 ? "Applicant" : "General";
+}
+
+export async function loadSurveyReportMeta(
+  pool: Pool,
+  row: {
+    id: string;
+    external_id?: string | null;
+    company_id: string;
+    invitation_id: string | null;
+    position_ids_json: unknown;
+  },
+): Promise<SurveyReportMeta> {
+  const positionIds = (() => {
+    try {
+      const p = row.position_ids_json;
+      return Array.isArray(p) ? (p as string[]) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  const [companies] = await pool.query<RowDataPacket[]>(
+    `SELECT name FROM culture_companies WHERE id = ? LIMIT 1`,
+    [row.company_id],
+  );
+  const companyName = String(companies[0]?.name ?? "XXII Century, Inc.");
+
+  let category: string | null = null;
+  let administeredBy: string | null = null;
+
+  if (row.invitation_id) {
+    const [invRows] = await pool.query<RowDataPacket[]>(
+      `SELECT category, created_by_user_id FROM culture_invitations WHERE id = ? LIMIT 1`,
+      [row.invitation_id],
+    );
+    const inv = invRows[0];
+    if (inv) {
+      category = inv.category ? String(inv.category) : null;
+      const uid = inv.created_by_user_id;
+      if (uid != null) {
+        const [users] = await pool.query<RowDataPacket[]>(
+          `SELECT username FROM users WHERE id = ? LIMIT 1`,
+          [uid],
+        );
+        administeredBy = users[0]?.username ? String(users[0].username) : null;
+      }
+    }
+  }
+
+  return {
+    companyName,
+    surveyType: surveyTypeFromSession(positionIds, category),
+    administeredBy,
+    locationLabel: "Not provided",
+    referrer: "Not provided",
+    surveyDisplayId: surveyDisplayId({
+      id: row.id,
+      externalId: row.external_id ?? null,
+    }),
+  };
+}
+
+export function metaForSession(session: CultureSurveySession): SurveyReportMeta {
+  return {
+    companyName: session.companyName ?? "XXII Century, Inc.",
+    surveyType: session.surveyType ?? surveyTypeFromSession(session.positionIds),
+    administeredBy: session.administeredBy ?? null,
+    locationLabel: session.locationLabel ?? "Not provided",
+    referrer: session.referrer ?? "Not provided",
+    surveyDisplayId: surveyDisplayId(session),
+  };
+}

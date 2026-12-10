@@ -7,6 +7,7 @@ import { formatBirthLabel } from "@/lib/culture/intake";
 import type { CultureSurveySession } from "@/lib/culture/types";
 import { text } from "@/src/constants/text";
 import { CultureDetailGrid, CultureDetailRow } from "./CultureDetailRows";
+import { CultureSurveyReportSummary } from "./CultureSurveyReportSummary";
 import { IdealTraitSparkline, TraitChart } from "./TraitChart";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -70,11 +71,13 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
         </div>
       </CultureCard>
 
+      <CultureSurveyReportSummary survey={survey} />
+
       <div className="grid gap-4 lg:grid-cols-2">
         {survey.traitScores ? (
           <TraitChart
             scores={survey.traitScores}
-            title="Survey trait"
+            title="Survey traits"
             arrow={survey.traitArrow}
           />
         ) : (
