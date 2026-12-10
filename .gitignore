@@ -29,6 +29,10 @@ yarn-error.log*
 # culture survey résumé uploads (local)
 /data/culture/resumes
 
+# CI parity gold cases (PII); templates in repo are ok
+/data/culture/calibration/*.json
+!/data/culture/calibration/example.*.template.json
+
 # files downloaded from the SFTP server
 /data/sftp-incoming
 

@@ -19,6 +19,6 @@ Internal planning vs Culture Index reconstruction notes. **Not** a legal “CI e
 - Bit-identical scores vs live CI (proprietary item key and dot lookup).
 - CI narrative paragraphs (copyright); XXII uses short original copy.
 
-## After launch (optional)
+## Scoring parity (David sign-off)
 
-30–60 voluntary pairs: tick screenshots + official CI PDF → tighten calibration.
+See **[scoring-calibration-plan.md](./scoring-calibration-plan.md)** — gold fixtures + `pnpm culture:parity-score`. Not done until acceptance metrics there are met.

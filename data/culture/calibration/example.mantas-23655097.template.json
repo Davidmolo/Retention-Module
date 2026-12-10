@@ -1,0 +1,15 @@
+{
+  "id": "ci-23655097",
+  "source": "culture_index_pdf",
+  "note": "Fill section slot IDs from XXII network tab / manual log. Fill expected from CI PDF chart values.",
+  "section1SlotIds": [],
+  "section2SlotIds": [],
+  "expected": {
+    "traitPattern": "Scholar",
+    "jobPattern": "Scholar",
+    "traitEu": 11,
+    "jobEu": 14,
+    "traitDots": { "A": 0, "B": 0, "C": 0, "D": 0, "L": 0, "I": 0 },
+    "jobDots": { "A": 0, "B": 0, "C": 0, "D": 0, "L": 0, "I": 0 }
+  }
+}
