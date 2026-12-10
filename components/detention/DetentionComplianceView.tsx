@@ -22,6 +22,7 @@ import type {
   DetentionComplianceGroup,
   DetentionComplianceWeek,
 } from "@/lib/detention/types";
+import { downloadDispatcherComplianceCsv } from "@/lib/detention/exportCompliance";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 
 
@@ -254,15 +255,27 @@ type StatusFilter = "all" | "ok" | "missed" | "pending" | "no_follow_up" | "n/a"
 
 
 
+function rangeFromQuery(filterQuery: string): { from: string; to: string } {
+  const sp = new URLSearchParams(filterQuery);
+  return {
+    from: sp.get("emailFrom") || "",
+    to: sp.get("emailTo") || "",
+  };
+}
+
 export function DetentionComplianceView({
   part = "ar",
   trajectoryOnly = false,
   filterQuery = "",
+  exportFrom: exportFromProp,
+  exportTo: exportToProp,
 }: {
   part?: "dispatcher" | "ar";
   trajectoryOnly?: boolean;
   /** When set (Summary page), compliance + trajectory respect the same filters. */
   filterQuery?: string;
+  exportFrom?: string;
+  exportTo?: string;
 }) {
   const [groups, setGroups] = useState<DetentionComplianceGroup[]>([]);
   const [weeks, setWeeks] = useState<DetentionComplianceWeek[]>([]);
@@ -275,6 +288,19 @@ export function DetentionComplianceView({
   const [month, setMonth] = useState("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
+  const initialRange = rangeFromQuery(filterQuery);
+  const [exportFrom, setExportFrom] = useState(
+    exportFromProp || initialRange.from
+  );
+  const [exportTo, setExportTo] = useState(exportToProp || initialRange.to);
+
+  useEffect(() => {
+    const next = rangeFromQuery(filterQuery);
+    if (exportFromProp) setExportFrom(exportFromProp);
+    else if (next.from) setExportFrom(next.from);
+    if (exportToProp) setExportTo(exportToProp);
+    else if (next.to) setExportTo(next.to);
+  }, [filterQuery, exportFromProp, exportToProp]);
 
 
 
@@ -408,19 +434,51 @@ export function DetentionComplianceView({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {part === "dispatcher"
-              ? "Pick a dispatcher on the left — full detention details stay on the right. Denied claims are not real detentions, so they are left out of these totals."
+              ? "Pick a dispatcher on the left. Hand-added detentions are not scored as answered or unanswered. Paid without a logged reply counts as not answered for fines."
               : "AR has 48 hours to reply after the dispatcher or Art replies."}
           </p>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {part === "dispatcher" ? (
-            <button
-              type="button"
-              onClick={() => exportUnanswered(groups)}
-              className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Export unanswered
-            </button>
+            <>
+              <label className="flex items-center gap-1 text-xs text-slate-600">
+                From
+                <input
+                  type="date"
+                  value={exportFrom}
+                  onChange={(e) => setExportFrom(e.target.value)}
+                  className="rounded border border-border px-2 py-1 text-xs"
+                />
+              </label>
+              <label className="flex items-center gap-1 text-xs text-slate-600">
+                To
+                <input
+                  type="date"
+                  value={exportTo}
+                  onChange={(e) => setExportTo(e.target.value)}
+                  className="rounded border border-border px-2 py-1 text-xs"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadDispatcherComplianceCsv(groups, {
+                    from: exportFrom || undefined,
+                    to: exportTo || undefined,
+                  })
+                }
+                className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Export compliance report
+              </button>
+              <button
+                type="button"
+                onClick={() => exportUnanswered(groups)}
+                className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Export unanswered
+              </button>
+            </>
           ) : null}
           {part === "ar" ? (
             <Link

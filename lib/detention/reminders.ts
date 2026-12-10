@@ -4,8 +4,9 @@
  * - Each dispatcher: only their loads from the target day. Art is not copied.
  * - Mantas: daily rollup of every dispatcher’s compliance. Art is not on it.
  * - David: one summary each Wednesday for the Monday–Sunday week that just ended.
- * - Accounting, David, and Art: Wednesday weekly compliance fines (same minimal
- *   HTML). David also gets the fuller weekly summary above.
+ * - David and Art: Wednesday weekly compliance fines (optional accounting copy;
+ *   leadership send is not blocked when accounting is turned off). David also
+ *   gets the fuller weekly summary above.
  * - Art: one Monday report with dispatcher follow-ups, accounting, accounts
  *   receivable, the week summary, and customers by detention billed.
  * - Accounts Receivable: daily T-2 compliance. Art is not copied.
@@ -37,6 +38,17 @@ function parseEmails(raw: string): string[] {
     .split(/[,;\s]+/)
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.includes("@"));
+}
+
+/** Weekly fines to accounting; leadership send must not depend on this list. */
+function weeklyComplianceAccountingEmails(): string[] {
+  const key = "DETENTION_COMPLIANCE_WEEKLY_ACCOUNTING_TO";
+  if (process.env[key] !== undefined) {
+    const raw = process.env[key]?.trim() ?? "";
+    if (!raw || /^(-|off|none|false|0)$/i.test(raw)) return [];
+    return parseEmails(raw);
+  }
+  return parseEmails(env("ACCOUNTING_EMAIL", "accounting@goxxii.com"));
 }
 
 function artMailboxSet(): Set<string> {
@@ -1183,6 +1195,7 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT COALESCE(NULLIF(TRIM(customer), ''), 'Unknown') AS name,
             COUNT(*) AS cnt,
+            SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_cnt,
             SUM(COALESCE(detention_mins, 0)) AS mins,
             SUM(COALESCE(amount, 0)) AS billed,
             SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END) AS received
@@ -1197,6 +1210,7 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
     rows.map((r) => ({
       name: String(r.name || "Unknown"),
       detentions: Number(r.cnt || 0),
+      paidDetentions: Number(r.paid_cnt || 0),
       hours: Math.round((Number(r.mins || 0) / 60) * 10) / 10,
       billed: Math.round(Number(r.billed || 0) * 100) / 100,
       received: Math.round(Number(r.received || 0) * 100) / 100,
@@ -1443,15 +1457,17 @@ export async function runDispatcherComplianceWeekly(): Promise<{
     return { ok: true, skipped: true, emailed: 0 };
   }
 
-  const accounting = parseEmails(env("ACCOUNTING_EMAIL", "accounting@goxxii.com"));
+  const accounting = weeklyComplianceAccountingEmails();
   const leadership = parseEmails(
     env("DETENTION_COMPLIANCE_WEEKLY_TO", "david@goxxii.com,art@goxxii.com")
   );
-  if (!testOnly && !accounting.length) {
-    return { ok: false, skipped: false, emailed: 0, error: "No accounting recipient" };
-  }
-  if (!testOnly && !leadership.length) {
-    return { ok: false, skipped: false, emailed: 0, error: "No weekly compliance leadership recipient" };
+  if (!testOnly && !accounting.length && !leadership.length) {
+    return {
+      ok: false,
+      skipped: false,
+      emailed: 0,
+      error: "No weekly compliance recipients",
+    };
   }
   const groups = await getDetentionComplianceByDispatcher();
   const rows = groups

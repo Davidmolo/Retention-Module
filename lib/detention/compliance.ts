@@ -6,7 +6,8 @@
  * - ok: dispatcher or Art replied. A dispatcher reply is compliance even when
  *   nobody follows up again. Art’s reply also counts as answered.
  * - missed: no dispatcher or Art reply after 48h
- * - n/a: cannot evaluate (no dispatcher/Art mailbox to score)
+ * - n/a: cannot evaluate (hand-added / no email thread, etc.)
+ * - Paid without a logged dispatcher/Art reply still scores missed when scorable.
  *
  * Accounts Receivable (ar@):
  * - n/a: dispatcher and Art have not answered yet
@@ -113,9 +114,9 @@ export function resolveDispatcherCompliance(opts: {
   const replyMs = toMs(opts.repliedAt);
   const status = String(opts.status || "");
 
-  // No detention email, or the claim is already paid: nothing to fine.
+  // Hand-added / no email thread — not answered or unanswered.
   if (opts.hasDetentionEmail === false && !Number.isFinite(replyMs)) return "n/a";
-  if (status === "Paid") return Number.isFinite(replyMs) ? "ok" : "n/a";
+  if (status === "Paid" && Number.isFinite(replyMs)) return "ok";
 
   const open = !CLOSED.has(status);
 

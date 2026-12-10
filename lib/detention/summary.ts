@@ -12,6 +12,7 @@ import {
 } from "@/lib/detention/dispatcherNames";
 import { mergeCustomerBilled } from "@/lib/detention/customerBilled";
 import { openRoadLoadHref } from "@/lib/detention/parseOpenRoadEmail";
+import { appendEmailDayFilters } from "@/lib/detention/dateFilters";
 import { weekOf, weekRange } from "@/lib/week";
 import type {
   DetentionComplianceGroup,
@@ -37,6 +38,13 @@ export type DetentionSummaryFilters = {
   paid?: "all" | "paid" | "unpaid";
   /** YYYY-MM-DD — match email received date. */
   emailDate?: string;
+  /** YYYY-MM — calendar month of email/created date. */
+  emailMonth?: string;
+  /** YYYY — calendar year when month is not set. */
+  emailYear?: string;
+  /** Inclusive custom range (email/created date). */
+  emailFrom?: string;
+  emailTo?: string;
 };
 
 function money(n: unknown): number {
@@ -82,15 +90,7 @@ function buildSummaryWhere(opts: DetentionSummaryFilters = {}): {
   }
   if (opts.paid === "paid") conds.push("status = 'Paid'");
   if (opts.paid === "unpaid") conds.push("COALESCE(status, '') <> 'Paid'");
-  if (isYmd(opts.emailDate)) {
-    conds.push(`${EMAIL_DAY} = ?`);
-    params.push(opts.emailDate);
-  }
-  const days = Number(opts.days);
-  if (Number.isFinite(days) && days > 0) {
-    conds.push(`${EMAIL_DAY} >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`);
-    params.push(Math.floor(days));
-  }
+  appendEmailDayFilters(conds, params, opts, EMAIL_DAY);
 
   return { whereSql: conds.join(" AND "), params };
 }
@@ -131,6 +131,7 @@ export async function getDetentionWeeklySummary(
     `SELECT
        COALESCE(email_date, created_at) AS when_at,
        status,
+       source,
        COALESCE(amount, 0) AS amount,
        COALESCE(settled_amount, amount, 0) AS settled
      FROM detentions
@@ -149,6 +150,8 @@ export async function getDetentionWeeklySummary(
     collectedAmount: number;
     open: number;
     openAmount: number;
+    manual: number;
+    manualAmount: number;
   };
   const map = new Map<string, Acc>();
 
@@ -170,10 +173,16 @@ export async function getDetentionWeeklySummary(
         collectedAmount: 0,
         open: 0,
         openAmount: 0,
+        manual: 0,
+        manualAmount: 0,
       };
       map.set(key, acc);
     }
     const amt = money(r.amount);
+    if (String(r.source || "") === "manual") {
+      acc.manual += 1;
+      acc.manualAmount += amt;
+    }
     acc.submitted += 1;
     acc.submittedAmount += amt;
     const status = String(r.status || "");
@@ -213,6 +222,8 @@ export async function getDetentionWeeklySummary(
         collectedAmount: Math.round(a.collectedAmount * 100) / 100,
         open: a.open,
         openAmount: Math.round(a.openAmount * 100) / 100,
+        manual: a.manual,
+        manualAmount: Math.round(a.manualAmount * 100) / 100,
       };
     });
 }
@@ -233,7 +244,9 @@ export async function getDetentionMonthlySummary(
        SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_count,
        COALESCE(SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END), 0) AS collected_amount,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS open_count,
-       COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount
+       COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount,
+       SUM(CASE WHEN source = 'manual' THEN 1 ELSE 0 END) AS manual_count,
+       COALESCE(SUM(CASE WHEN source = 'manual' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount
      FROM detentions
      WHERE ${whereSql}
      GROUP BY DATE_FORMAT(${EMAIL_DAY}, '%Y-%m')
@@ -277,6 +290,8 @@ export async function getDetentionMonthlySummary(
       collectedAmount: money(r.collected_amount),
       open: Number(r.open_count || 0),
       openAmount: money(r.open_amount),
+      manual: Number(r.manual_count || 0),
+      manualAmount: money(r.manual_amount),
     };
   });
 }
@@ -296,7 +311,9 @@ export async function getDetentionDispatcherSummary(
        SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_count,
        COALESCE(SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END), 0) AS collected_amount,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS open_count,
-       COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount
+       COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount,
+       SUM(CASE WHEN source = 'manual' THEN 1 ELSE 0 END) AS manual_count,
+       COALESCE(SUM(CASE WHEN source = 'manual' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount
      FROM detentions
      WHERE ${whereSql}
      GROUP BY COALESCE(NULLIF(TRIM(dispatcher), ''), 'Unassigned')
@@ -327,6 +344,8 @@ export async function getDetentionDispatcherSummary(
         open: Number(r.open_count || 0),
         openAmount: money(r.open_amount),
         collectionRate: 0,
+        manual: Number(r.manual_count || 0),
+        manualAmount: money(r.manual_amount),
       });
     } else {
       prev.submitted += Number(r.submitted || 0);
@@ -337,6 +356,8 @@ export async function getDetentionDispatcherSummary(
       prev.collectedAmount += collectedAmount;
       prev.open += Number(r.open_count || 0);
       prev.openAmount += money(r.open_amount);
+      prev.manual += Number(r.manual_count || 0);
+      prev.manualAmount += money(r.manual_amount);
     }
   }
 
@@ -517,6 +538,7 @@ export async function getDetentionCustomersBilled(
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT COALESCE(NULLIF(TRIM(customer), ''), 'Unknown') AS name,
             COUNT(*) AS cnt,
+            SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_cnt,
             SUM(COALESCE(detention_mins, 0)) AS mins,
             SUM(COALESCE(amount, 0)) AS billed,
             SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END) AS received
@@ -531,6 +553,7 @@ export async function getDetentionCustomersBilled(
     rows.map((r) => ({
       name: String(r.name || "Unknown"),
       detentions: Number(r.cnt || 0),
+      paidDetentions: Number(r.paid_cnt || 0),
       hours: Math.round((Number(r.mins || 0) / 60) * 10) / 10,
       billed: Math.round(money(r.billed) * 100) / 100,
       received: Math.round(money(r.received) * 100) / 100,
@@ -693,6 +716,7 @@ export async function getDetentionComplianceByDispatcher(
       dispatcherEmail,
       dispatcherRepliedAt: repliedAt ? repliedAt.toISOString() : null,
       dispatcherCompliance: compliance,
+      source,
     };
     g.items.push(item);
     g.total += 1;

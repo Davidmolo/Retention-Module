@@ -46,6 +46,7 @@ function sameCustomer(a: string, b: string): boolean {
 type RawCustomer = {
   name: string;
   detentions: number;
+  paidDetentions: number;
   hours: number;
   billed: number;
   received: number;
@@ -70,6 +71,7 @@ export function mergeCustomerBilled(rows: RawCustomer[]): DetentionPartyRow[] {
       (a, b) => b.detentions - a.detentions || b.name.length - a.name.length
     )[0].name;
     const detentions = g.rows.reduce((n, r) => n + r.detentions, 0);
+    const paidDetentions = g.rows.reduce((n, r) => n + r.paidDetentions, 0);
     const hours = Math.round(g.rows.reduce((n, r) => n + r.hours, 0) * 10) / 10;
     const billed = Math.round(g.rows.reduce((n, r) => n + r.billed, 0) * 100) / 100;
     const received =
@@ -77,6 +79,7 @@ export function mergeCustomerBilled(rows: RawCustomer[]): DetentionPartyRow[] {
     return {
       name,
       detentions,
+      paidDetentions,
       hours,
       billed,
       received,

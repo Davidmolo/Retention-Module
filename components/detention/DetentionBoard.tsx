@@ -39,6 +39,13 @@ import {
   mapsRouteUrl,
   type BoardView,
 } from "@/components/detention/DetentionOpsViews";
+import {
+  appendDetentionEmailSearchParams,
+  detentionCalendarYearRange,
+  detentionFilterYears,
+  detentionRangeYear,
+  DETENTION_FILTER_MONTHS,
+} from "@/lib/detention/dateFilters";
 
 function money(n: number | null | undefined) {
   if (n == null || !Number.isFinite(n)) return "—";
@@ -179,6 +186,11 @@ export function DetentionBoard() {
   const [status, setStatus] = useState("all");
   const [dispatcher, setDispatcher] = useState("all");
   const [emailDate, setEmailDate] = useState("");
+  const [emailYear, setEmailYear] = useState("");
+  const [emailMonthPart, setEmailMonthPart] = useState("");
+  const [emailFrom, setEmailFrom] = useState("");
+  const [emailTo, setEmailTo] = useState("");
+  const [openRoadMismatch, setOpenRoadMismatch] = useState(false);
   const [sort, setSort] = useState<DetentionSort>("emailDateDesc");
   const [awaitingOnly, setAwaitingOnly] = useState(false);
   const [followUpOnly, setFollowUpOnly] = useState(false);
@@ -229,7 +241,14 @@ export function DetentionBoard() {
       const sp = new URLSearchParams();
       if (status !== "all") sp.set("status", status);
       if (dispatcher !== "all") sp.set("dispatcher", dispatcher);
-      if (emailDate) sp.set("emailDate", emailDate);
+      appendDetentionEmailSearchParams(sp, {
+        emailDate,
+        emailYear,
+        emailMonthPart,
+        emailFrom,
+        emailTo,
+      });
+      if (openRoadMismatch) sp.set("openRoadMismatch", "1");
       if (sort !== "default") sp.set("sort", sort);
       if (search.trim()) sp.set("search", search.trim());
       if (awaitingOnly) sp.set("awaitingUs", "1");
@@ -277,6 +296,11 @@ export function DetentionBoard() {
     status,
     dispatcher,
     emailDate,
+    emailYear,
+    emailMonthPart,
+    emailFrom,
+    emailTo,
+    openRoadMismatch,
     sort,
     search,
     awaitingOnly,
@@ -287,6 +311,16 @@ export function DetentionBoard() {
     view,
   ]);
 
+  const rangeYear = useMemo(
+    () => detentionRangeYear(emailFrom, emailTo),
+    [emailFrom, emailTo]
+  );
+
+  const clearMonthFilters = () => {
+    setEmailYear("");
+    setEmailMonthPart("");
+  };
+
   // Reset to page 1 when filters change (not when page itself changes)
   useEffect(() => {
     setPage(1);
@@ -294,6 +328,11 @@ export function DetentionBoard() {
     status,
     dispatcher,
     emailDate,
+    emailYear,
+    emailMonthPart,
+    emailFrom,
+    emailTo,
+    openRoadMismatch,
     sort,
     search,
     awaitingOnly,
@@ -537,6 +576,9 @@ export function DetentionBoard() {
                   value={emailDate}
                   onChange={(e) => {
                     setEmailDate(e.target.value);
+                    clearMonthFilters();
+                    setEmailFrom("");
+                    setEmailTo("");
                     if (e.target.value && sort === "default") {
                       setSort("emailDateDesc");
                     }
@@ -554,6 +596,99 @@ export function DetentionBoard() {
                   </button>
                 ) : null}
               </div>
+            </FilterControl>
+            <FilterControl label="Year">
+              <select
+                value={emailYear}
+                onChange={(e) => {
+                  setEmailYear(e.target.value);
+                  if (!e.target.value) setEmailMonthPart("");
+                  setEmailDate("");
+                  setEmailFrom("");
+                  setEmailTo("");
+                }}
+                className={filterControlClass}
+              >
+                <option value="">Any year</option>
+                {detentionFilterYears().map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </FilterControl>
+            <FilterControl label="Month">
+              <select
+                value={emailMonthPart}
+                disabled={!emailYear}
+                onChange={(e) => {
+                  setEmailMonthPart(e.target.value);
+                  setEmailDate("");
+                  setEmailFrom("");
+                  setEmailTo("");
+                }}
+                className={filterControlClass}
+              >
+                <option value="">
+                  {emailYear ? "Whole year" : "Pick year first"}
+                </option>
+                {DETENTION_FILTER_MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </FilterControl>
+            <FilterControl label="Range year">
+              <select
+                value={rangeYear}
+                onChange={(e) => {
+                  const y = e.target.value;
+                  if (!y) {
+                    setEmailFrom("");
+                    setEmailTo("");
+                    return;
+                  }
+                  const { from, to } = detentionCalendarYearRange(y);
+                  setEmailFrom(from);
+                  setEmailTo(to);
+                  setEmailDate("");
+                  clearMonthFilters();
+                }}
+                className={filterControlClass}
+                title="Set From/To to this calendar year"
+              >
+                <option value="">Custom range</option>
+                {detentionFilterYears().map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </FilterControl>
+            <FilterControl label="From">
+              <input
+                type="date"
+                value={emailFrom}
+                onChange={(e) => {
+                  setEmailFrom(e.target.value);
+                  setEmailDate("");
+                  clearMonthFilters();
+                }}
+                className={filterControlClass}
+              />
+            </FilterControl>
+            <FilterControl label="To">
+              <input
+                type="date"
+                value={emailTo}
+                onChange={(e) => {
+                  setEmailTo(e.target.value);
+                  setEmailDate("");
+                  clearMonthFilters();
+                }}
+                className={filterControlClass}
+              />
             </FilterControl>
             <FilterControl label="Sort">
               <select
@@ -580,6 +715,20 @@ export function DetentionBoard() {
                     }}
                   />
                   Needs reply
+                </label>
+                <label
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap"
+                  title="Paid amount in XXII vs OpenRoad detention on the same load"
+                >
+                  <input
+                    type="checkbox"
+                    checked={openRoadMismatch}
+                    onChange={(e) => {
+                      setOpenRoadMismatch(e.target.checked);
+                      setPage(1);
+                    }}
+                  />
+                  OR mismatch
                 </label>
                 <button
                   type="button"
@@ -772,6 +921,14 @@ export function DetentionBoard() {
                             <span className="inline-flex w-fit items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600 whitespace-nowrap">
                               <Clock size={10} />
                               {row.followUpDate}
+                            </span>
+                          ) : null}
+                          {row.openRoadPaidMatch === false ? (
+                            <span
+                              className="w-fit rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-800 whitespace-nowrap"
+                              title={`OpenRoad detention ${money(row.openRoadDetentionAmount)}`}
+                            >
+                              OR mismatch
                             </span>
                           ) : null}
                         </div>
@@ -1128,6 +1285,26 @@ function DetentionDetailDrawer({
                     className="w-full rounded-lg border border-border px-2 py-1.5 font-semibold"
                   />
                 </Field>
+                {d.status === "Paid" ? (
+                  <Field label="OpenRoad detention (same load)">
+                    <div className="text-sm tabular-nums">
+                      {money(d.openRoadDetentionAmount)}
+                      {d.openRoadPaidMatch === false ? (
+                        <span className="ml-2 text-xs font-semibold text-rose-700">
+                          Does not match XXII received
+                        </span>
+                      ) : d.openRoadPaidMatch === true ? (
+                        <span className="ml-2 text-xs font-semibold text-emerald-700">
+                          Matches XXII
+                        </span>
+                      ) : (
+                        <span className="ml-2 text-xs text-slate-500">
+                          No OpenRoad link
+                        </span>
+                      )}
+                    </div>
+                  </Field>
+                ) : null}
                 <Field label="Amount received (manual when Paid)">
                   <input
                     type="number"

@@ -15,9 +15,18 @@ export const dynamic = "force-dynamic";
 export function summaryFiltersInRequest(
   searchParams: URLSearchParams
 ): boolean {
-  return ["days", "status", "dispatcher", "customer", "paid", "emailDate"].some(
-    (key) => searchParams.has(key)
-  );
+  return [
+    "days",
+    "status",
+    "dispatcher",
+    "customer",
+    "paid",
+    "emailDate",
+    "emailMonth",
+    "emailYear",
+    "emailFrom",
+    "emailTo",
+  ].some((key) => searchParams.has(key));
 }
 
 export function parseFilters(searchParams: URLSearchParams): DetentionSummaryFilters {
@@ -33,7 +42,22 @@ export function parseFilters(searchParams: URLSearchParams): DetentionSummaryFil
   const paid =
     paidRaw === "paid" || paidRaw === "unpaid" ? paidRaw : undefined;
   const emailDate = searchParams.get("emailDate") || undefined;
-  return { days, status, dispatcher, customer, paid, emailDate };
+  const emailMonth = searchParams.get("emailMonth") || undefined;
+  const emailYear = searchParams.get("emailYear") || undefined;
+  const emailFrom = searchParams.get("emailFrom") || undefined;
+  const emailTo = searchParams.get("emailTo") || undefined;
+  return {
+    days,
+    status,
+    dispatcher,
+    customer,
+    paid,
+    emailDate,
+    emailMonth,
+    emailYear,
+    emailFrom,
+    emailTo,
+  };
 }
 
 export async function GET(request: Request) {

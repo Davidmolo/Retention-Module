@@ -31,6 +31,11 @@ export async function GET(request: Request) {
     const search = searchParams.get("search") || undefined;
     const dispatcher = searchParams.get("dispatcher") || undefined;
     const emailDate = searchParams.get("emailDate") || undefined;
+    const emailMonth = searchParams.get("emailMonth") || undefined;
+    const emailYear = searchParams.get("emailYear") || undefined;
+    const emailFrom = searchParams.get("emailFrom") || undefined;
+    const emailTo = searchParams.get("emailTo") || undefined;
+    const openRoadMismatch = searchParams.get("openRoadMismatch") === "1";
     const sort = parseSort(searchParams.get("sort"));
     const awaitingUs = searchParams.get("awaitingUs") === "1";
     const followUpDue = searchParams.get("followUpDue") === "1";
@@ -50,6 +55,11 @@ export async function GET(request: Request) {
         awaitingUs,
         followUpDue,
         emailDate,
+        emailMonth,
+        emailYear,
+        emailFrom,
+        emailTo,
+        openRoadMismatch,
         days,
         sort,
         page,

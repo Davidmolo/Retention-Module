@@ -81,6 +81,8 @@ export type Detention = {
   source: string;
   createdAt: string;
   updatedAt: string;
+  openRoadDetentionAmount?: number | null;
+  openRoadPaidMatch?: boolean | null;
 };
 
 export type DetentionPeriodSummary = {
@@ -102,6 +104,8 @@ export type DetentionPeriodSummary = {
   collectedAmount: number;
   open: number;
   openAmount: number;
+  manual: number;
+  manualAmount: number;
 };
 
 export type DetentionPeriodClaim = {
@@ -144,6 +148,8 @@ export type DetentionDispatcherSummary = {
   open: number;
   openAmount: number;
   collectionRate: number;
+  manual: number;
+  manualAmount: number;
 };
 
 export type DetentionComplianceItem = {
@@ -162,6 +168,7 @@ export type DetentionComplianceItem = {
   dispatcherEmail: string | null;
   dispatcherRepliedAt: string | null;
   dispatcherCompliance: DispatcherCompliance | string | null;
+  source?: string | null;
 };
 
 export type DetentionComplianceWeek = {
@@ -196,6 +203,10 @@ export type DetentionNote = {
 
 export type DetentionListItem = Detention & {
   noteCount: number;
+  /** OpenRoad load_financials.detention_sum for this load, when linked. */
+  openRoadDetentionAmount?: number | null;
+  /** Paid XXII amount vs OpenRoad detention on the same load. */
+  openRoadPaidMatch?: boolean | null;
 };
 
 export type DetentionKpis = {
@@ -251,7 +262,9 @@ export type DetentionMonthPoint = {
 
 export type DetentionPartyRow = {
   name: string;
+  /** Non-denied detention claims (approved volume). */
   detentions: number;
+  paidDetentions: number;
   hours: number;
   billed: number;
   received: number;

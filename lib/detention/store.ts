@@ -6,7 +6,13 @@ import {
   dispatcherMatchKeys,
   uniqueCanonicalDispatchers,
 } from "./dispatcherNames";
+import { appendEmailDayFilters } from "./dateFilters";
 import { assertPaidHasReceivedAmount } from "./amounts";
+import {
+  adminPaidAmount,
+  OPENROAD_DETENTION_SQL,
+  openRoadPaidMatch,
+} from "./openRoadPaid";
 import {
   resolveArCompliance,
   resolveDispatcherCompliance,
@@ -199,8 +205,14 @@ export type ListDetentionsOpts = {
   followUpDue?: boolean;
   /** YYYY-MM-DD — match email received date (falls back to created_at). */
   emailDate?: string;
+  emailMonth?: string;
+  emailYear?: string;
+  emailFrom?: string;
+  emailTo?: string;
   /** Only claims with email/created date within the last N days (0 = all). */
   days?: number;
+  /** Paid rows where XXII admin amount ≠ OpenRoad detention_sum. */
+  openRoadMismatch?: boolean;
   sort?: DetentionSort;
   /** 1-based page number */
   page?: number;
@@ -253,14 +265,13 @@ function buildDetentionListWhere(opts: ListDetentionsOpts): {
     conds.push("d.follow_up_date IS NOT NULL AND d.follow_up_date <= CURDATE()");
     conds.push("d.status NOT IN ('Paid','Denied')");
   }
-  if (isYmd(opts.emailDate)) {
-    conds.push(`${EMAIL_DAY_EXPR} = ?`);
-    params.push(opts.emailDate);
-  }
-  const days = Number(opts.days);
-  if (Number.isFinite(days) && days > 0) {
-    conds.push(`${EMAIL_DAY_EXPR} >= DATE_SUB(CURDATE(), INTERVAL ? DAY)`);
-    params.push(Math.floor(days));
+  appendEmailDayFilters(conds, params, opts, EMAIL_DAY_EXPR);
+  if (opts.openRoadMismatch) {
+    conds.push("d.status = 'Paid'");
+    conds.push(`ABS(
+      COALESCE(d.settled_amount, d.amount, 0) - COALESCE(${OPENROAD_DETENTION_SQL}, 0)
+    ) >= 0.02`);
+    conds.push(`${OPENROAD_DETENTION_SQL} IS NOT NULL`);
   }
   if (opts.search?.trim()) {
     const q = `%${opts.search.trim()}%`;
@@ -305,6 +316,7 @@ export async function listDetentions(
   const [rows] = await pool.query<DetentionRow[]>(
     `SELECT d.*,
             ${OPENROAD_LOAD_ID_SQL},
+            ${OPENROAD_DETENTION_SQL} AS openroad_detention_sum,
             (SELECT COUNT(*) FROM detention_notes n WHERE n.detention_id = d.id) AS note_count
        FROM detentions d
       WHERE ${whereSql}
@@ -314,10 +326,27 @@ export async function listDetentions(
   );
 
   return {
-    items: rows.map((r) => ({
-      ...mapDetention(r),
-      noteCount: Number(r.note_count || 0),
-    })),
+    items: rows.map((r) => {
+      const base = mapDetention(r);
+      const openRoadDetentionAmount = toNum(
+        (r as RowDataPacket).openroad_detention_sum
+      );
+      const adminPaid = adminPaidAmount({
+        status: base.status,
+        settledAmount: base.settledAmount,
+        amount: base.amount,
+      });
+      return {
+        ...base,
+        noteCount: Number(r.note_count || 0),
+        openRoadDetentionAmount,
+        openRoadPaidMatch: openRoadPaidMatch(
+          base.status,
+          adminPaid,
+          openRoadDetentionAmount
+        ),
+      };
+    }),
     total,
     page,
     pageSize,

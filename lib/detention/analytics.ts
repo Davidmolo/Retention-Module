@@ -325,6 +325,7 @@ export async function getDetentionAnalytics(
         map.set(key, {
           name,
           detentions: Number(r.cnt || 0),
+          paidDetentions: 0,
           hours: Math.round((Number(r.mins || 0) / 60) * 10) / 10,
           billed,
           received,
@@ -332,6 +333,7 @@ export async function getDetentionAnalytics(
         });
       } else {
         prev.detentions += Number(r.cnt || 0);
+        prev.paidDetentions += 0;
         prev.hours =
           Math.round((prev.hours + Number(r.mins || 0) / 60) * 10) / 10;
         prev.billed += billed;
