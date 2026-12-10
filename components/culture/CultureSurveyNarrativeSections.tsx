@@ -37,7 +37,7 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
           {job.map((p) => (
             <p key={p.slice(0, 40)}>{p}</p>
           ))}
-        </motion.div>
+        </div>
       </CultureSection>
     </>
   );
