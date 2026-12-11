@@ -117,13 +117,6 @@ export const text = {
       footer: 'For internal hiring and development use only. Not a clinical assessment.',
     },
     publicSurveyResult: {
-      thankYou: 'Thank you for completing the survey.',
-      profileLead: 'Your trait profile',
-      jobPatternLead: 'Job behavior pattern:',
-      traitsChartTitle: 'Survey traits',
-      jobChartTitle: 'Job behaviors',
-      traitsEu: (n: number) => `EU = ${n}`,
-      jobEu: (n: number) => `EU = ${n}`,
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
     },

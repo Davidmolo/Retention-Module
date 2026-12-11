@@ -2,24 +2,15 @@
 
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import type { InvitationCategory, TraitScores } from "@/lib/culture/types";
+import type { InvitationCategory } from "@/lib/culture/types";
 import { Button } from "@/components/ui/button";
 import { cultureApi, cultureUpload } from "@/lib/culture/client";
 import { cultureFieldClass, CultureCard } from "./ui";
 import { CultureSurveyConsent } from "./CultureSurveyConsent";
-import { CultureSurveyPublicResult } from "./CultureSurveyPublicResult";
+import { text } from "@/src/constants/text";
 
 type Word = { id: string; label: string };
 type Step = "intro" | "consent" | "words1" | "words2" | "done";
-
-type PublicSurveyResult = {
-  patternLabel: string;
-  jobPatternLabel?: string | null;
-  traitScores: TraitScores;
-  jobScores: TraitScores;
-  traitArrow?: number | null;
-  jobArrow?: number | null;
-};
 
 type WordCtx = {
   wordLayout?: "ci-columns";
@@ -66,7 +57,6 @@ export function InviteCultureSurvey({ token }: { token: string }) {
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [s1, setS1] = useState<string[]>([]);
   const [s2, setS2] = useState<string[]>([]);
-  const [surveyResult, setSurveyResult] = useState<PublicSurveyResult | null>(null);
 
   useEffect(() => {
     cultureApi<typeof ctx>(`/api/culture/hire/${token}`)
@@ -122,7 +112,6 @@ export function InviteCultureSurvey({ token }: { token: string }) {
       setS1={setS1}
       s2={s2}
       setS2={setS2}
-      surveyResult={surveyResult}
       subtitle={
         ctx.category === "general"
           ? "General culture survey — not tied to a specific job posting."
@@ -155,14 +144,13 @@ export function InviteCultureSurvey({ token }: { token: string }) {
         setStep("words1");
       }}
       onSubmit={async () => {
-        const res = await cultureApi<PublicSurveyResult>(
+        await cultureApi(
           `/api/culture/hire/${token}/sessions/${sessionId}/submit`,
           {
             method: "POST",
             body: JSON.stringify({ section1WordIds: s1, section2WordIds: s2 }),
           },
         );
-        setSurveyResult(res);
         setStep("done");
       }}
       toggle={toggle}
@@ -206,7 +194,6 @@ export function ApplyCultureSurvey({
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [s1, setS1] = useState<string[]>([]);
   const [s2, setS2] = useState<string[]>([]);
-  const [surveyResult, setSurveyResult] = useState<PublicSurveyResult | null>(null);
 
   useEffect(() => {
     cultureApi<typeof ctx>(base)
@@ -265,7 +252,6 @@ export function ApplyCultureSurvey({
       setS1={setS1}
       s2={s2}
       setS2={setS2}
-      surveyResult={surveyResult}
       header={
         <p className="mb-4 text-sm font-medium text-muted-foreground">{ctx.companyName}</p>
       }
@@ -298,14 +284,13 @@ export function ApplyCultureSurvey({
         setStep("words1");
       }}
       onSubmit={async () => {
-        const res = await cultureApi<PublicSurveyResult>(
+        await cultureApi(
           `/api/culture/apply/${companySlug}/sessions/${sessionId}/submit`,
           {
             method: "POST",
             body: JSON.stringify({ section1WordIds: s1, section2WordIds: s2 }),
           },
         );
-        setSurveyResult(res);
         setStep("done");
       }}
       toggle={toggle}
@@ -345,7 +330,6 @@ function WordSurveyBody(props: {
   setS1: (v: string[]) => void;
   s2: string[];
   setS2: (v: string[]) => void;
-  surveyResult: PublicSurveyResult | null;
   header?: React.ReactNode;
   subtitle?: string;
   onStart: () => Promise<void>;
@@ -385,7 +369,6 @@ function WordSurveyBody(props: {
     setS1,
     s2,
     setS2,
-    surveyResult,
     header,
     subtitle,
     onStart,
@@ -457,7 +440,7 @@ function WordSurveyBody(props: {
   }
 
   const wordStep = step === "words1" || step === "words2";
-  const wideCard = wordStep || step === "consent" || step === "done";
+  const wideCard = wordStep || step === "consent";
 
   return (
     <CultureCard
@@ -468,7 +451,7 @@ function WordSurveyBody(props: {
       )}
     >
       {header}
-      {step !== "consent" ? (
+      {step !== "consent" && step !== "done" ? (
         <>
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
             Culture survey
@@ -660,15 +643,10 @@ function WordSurveyBody(props: {
           }
         />
       )}
-      {step === "done" && surveyResult ? (
-        <CultureSurveyPublicResult
-          patternLabel={surveyResult.patternLabel}
-          jobPatternLabel={surveyResult.jobPatternLabel}
-          traitScores={surveyResult.traitScores}
-          jobScores={surveyResult.jobScores}
-          traitArrow={surveyResult.traitArrow}
-          jobArrow={surveyResult.jobArrow}
-        />
+      {step === "done" ? (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          {text.culture.publicSurveyResult.closeHint}
+        </p>
       ) : null}
     </CultureCard>
   );
