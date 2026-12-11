@@ -718,7 +718,7 @@ export function DetentionBoard() {
                 </label>
                 <label
                   className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap"
-                  title="Paid amount in XXII vs OpenRoad detention on the same load"
+                  title="Paid/Approved/Submitted amount in XXII vs OpenRoad detention on the same load (refreshes when OR load financials sync)"
                 >
                   <input
                     type="checkbox"

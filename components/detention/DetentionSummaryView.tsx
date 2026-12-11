@@ -1261,9 +1261,10 @@ function CustomersBilledTable({ rows }: { rows: DetentionPartyRow[] }) {
           </h2>
           <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
             Detentions = approved claims (non-denied) per customer. Paid shows how
-            many of those were paid. Names are merged when they only differ by
-            Inc, LLC, or Logistics. Needs attention marks the three largest gaps
-            between billed and received.
+            many of those were paid. Missing customer names are filled from
+            bill-to email when possible. Names are merged when they only differ
+            by Inc, LLC, or Logistics. Needs attention marks the three largest
+            gaps between billed and received.
           </p>
         </div>
         {rows.length ? (

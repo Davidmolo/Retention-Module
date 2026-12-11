@@ -52,6 +52,100 @@ type RawCustomer = {
   received: number;
 };
 
+export type DetentionCustomerClaimRow = {
+  customer: string | null;
+  customerEmail: string | null;
+  status: string;
+  detentionMins: number;
+  amount: number | null;
+  settledAmount: number | null;
+};
+
+function normCustomerEmail(value: string | null | undefined): string {
+  const s = String(value || "").trim().toLowerCase();
+  return s.includes("@") ? s : "";
+}
+
+function pickBetterName(a: string, b: string): string {
+  if (!a || a === "Unknown") return b;
+  if (!b || b === "Unknown") return a;
+  return b.length > a.length ? b : a;
+}
+
+/** Resolve customer label on each claim (board names + bill-to email). */
+function resolveCustomerNames(rows: DetentionCustomerClaimRow[]): string[] {
+  const emailBest = new Map<string, string>();
+  for (const r of rows) {
+    const email = normCustomerEmail(r.customerEmail);
+    const name = String(r.customer || "").trim();
+    if (!email || !name) continue;
+    emailBest.set(email, pickBetterName(emailBest.get(email) || "", name));
+  }
+
+  const names = rows.map((r) => {
+    let name = String(r.customer || "").trim();
+    const email = normCustomerEmail(r.customerEmail);
+    if (!name && email) name = emailBest.get(email) || "";
+    return name || "Unknown";
+  });
+
+  const emailResolved = new Map<string, string>();
+  rows.forEach((r, i) => {
+    const email = normCustomerEmail(r.customerEmail);
+    if (!email) return;
+    emailResolved.set(email, pickBetterName(emailResolved.get(email) || "", names[i]));
+  });
+
+  return rows.map((r, i) => {
+    const email = normCustomerEmail(r.customerEmail);
+    if (email && emailResolved.has(email)) return emailResolved.get(email)!;
+    return names[i];
+  });
+}
+
+function money(n: unknown): number {
+  const v = Number(n || 0);
+  return Number.isFinite(v) ? v : 0;
+}
+
+/** One row per approved (non-denied) claim, merged by customer name / email. */
+export function rollupDetentionsByCustomer(
+  rows: DetentionCustomerClaimRow[]
+): DetentionPartyRow[] {
+  const names = resolveCustomerNames(rows);
+  const byName = new Map<string, RawCustomer>();
+
+  rows.forEach((r, i) => {
+    const name = names[i];
+    const status = String(r.status || "");
+    const amt = money(r.amount);
+    const received =
+      status === "Paid" ? money(r.settledAmount ?? r.amount) : 0;
+    const prev = byName.get(name) || {
+      name,
+      detentions: 0,
+      paidDetentions: 0,
+      hours: 0,
+      billed: 0,
+      received: 0,
+    };
+    prev.detentions += 1;
+    if (status === "Paid") prev.paidDetentions += 1;
+    prev.hours += money(r.detentionMins) / 60;
+    prev.billed += amt;
+    prev.received += received;
+    byName.set(name, prev);
+  });
+
+  const raw = [...byName.values()].map((r) => ({
+    ...r,
+    hours: Math.round(r.hours * 10) / 10,
+    billed: Math.round(r.billed * 100) / 100,
+    received: Math.round(r.received * 100) / 100,
+  }));
+  return mergeCustomerBilled(raw);
+}
+
 /** Combine the same customer when the saved name only differs by Inc, LLC, or Logistics. */
 export function mergeCustomerBilled(rows: RawCustomer[]): DetentionPartyRow[] {
   const groups: { key: string; keys: string[]; rows: RawCustomer[] }[] = [];

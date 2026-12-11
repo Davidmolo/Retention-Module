@@ -9,7 +9,8 @@ import {
 import { appendEmailDayFilters } from "./dateFilters";
 import { assertPaidHasReceivedAmount } from "./amounts";
 import {
-  adminPaidAmount,
+  adminOpenRoadAmount,
+  OPENROAD_ADMIN_AMOUNT_SQL,
   OPENROAD_DETENTION_SQL,
   openRoadPaidMatch,
 } from "./openRoadPaid";
@@ -211,7 +212,7 @@ export type ListDetentionsOpts = {
   emailTo?: string;
   /** Only claims with email/created date within the last N days (0 = all). */
   days?: number;
-  /** Paid rows where XXII admin amount ≠ OpenRoad detention_sum. */
+  /** Paid/Approved/Submitted where admin amount ≠ OpenRoad detention_sum (incl. missing OR). */
   openRoadMismatch?: boolean;
   sort?: DetentionSort;
   /** 1-based page number */
@@ -267,11 +268,12 @@ function buildDetentionListWhere(opts: ListDetentionsOpts): {
   }
   appendEmailDayFilters(conds, params, opts, EMAIL_DAY_EXPR);
   if (opts.openRoadMismatch) {
-    conds.push("d.status = 'Paid'");
-    conds.push(`ABS(
-      COALESCE(d.settled_amount, d.amount, 0) - COALESCE(${OPENROAD_DETENTION_SQL}, 0)
-    ) >= 0.02`);
-    conds.push(`${OPENROAD_DETENTION_SQL} IS NOT NULL`);
+    conds.push("d.status IN ('Paid','Approved','Submitted')");
+    conds.push(`${OPENROAD_ADMIN_AMOUNT_SQL} >= 0.02`);
+    conds.push(`(
+      ${OPENROAD_DETENTION_SQL} IS NULL
+      OR ABS(${OPENROAD_ADMIN_AMOUNT_SQL} - COALESCE(${OPENROAD_DETENTION_SQL}, 0)) >= 0.02
+    )`);
   }
   if (opts.search?.trim()) {
     const q = `%${opts.search.trim()}%`;
@@ -331,7 +333,7 @@ export async function listDetentions(
       const openRoadDetentionAmount = toNum(
         (r as RowDataPacket).openroad_detention_sum
       );
-      const adminPaid = adminPaidAmount({
+      const adminAmount = adminOpenRoadAmount({
         status: base.status,
         settledAmount: base.settledAmount,
         amount: base.amount,
@@ -342,7 +344,7 @@ export async function listDetentions(
         openRoadDetentionAmount,
         openRoadPaidMatch: openRoadPaidMatch(
           base.status,
-          adminPaid,
+          adminAmount,
           openRoadDetentionAmount
         ),
       };

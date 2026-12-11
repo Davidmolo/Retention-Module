@@ -16,7 +16,7 @@ import type { RowDataPacket } from "mysql2";
 import { getPool } from "@/lib/db";
 import { sendAppEmail } from "@/lib/mail";
 import { isArMailbox, resolveArCompliance, DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
-import { mergeCustomerBilled } from "@/lib/detention/customerBilled";
+import { rollupDetentionsByCustomer } from "@/lib/detention/customerBilled";
 import { getDetentionComplianceByDispatcher } from "@/lib/detention/summary";
 import { canonicalDispatcherName } from "@/lib/detention/dispatcherNames";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
@@ -1193,27 +1193,27 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
 
   const pool = getPool();
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT COALESCE(NULLIF(TRIM(customer), ''), 'Unknown') AS name,
-            COUNT(*) AS cnt,
-            SUM(CASE WHEN status = 'Paid' THEN 1 ELSE 0 END) AS paid_cnt,
-            SUM(COALESCE(detention_mins, 0)) AS mins,
-            SUM(COALESCE(amount, 0)) AS billed,
-            SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END) AS received
+    `SELECT TRIM(customer) AS customer,
+            customer_email,
+            status,
+            COALESCE(detention_mins, 0) AS detention_mins,
+            amount,
+            settled_amount
        FROM detentions
       WHERE DATE(COALESCE(email_date, created_at)) BETWEEN ? AND ?
-        AND COALESCE(status, '') <> 'Denied'
-      GROUP BY COALESCE(NULLIF(TRIM(customer), ''), 'Unknown')
-      ORDER BY billed DESC`,
+        AND COALESCE(status, '') <> 'Denied'`,
     [weekStart, weekEnd]
   );
-  const customers: CustomerBilledRow[] = mergeCustomerBilled(
+  const customers: CustomerBilledRow[] = rollupDetentionsByCustomer(
     rows.map((r) => ({
-      name: String(r.name || "Unknown"),
-      detentions: Number(r.cnt || 0),
-      paidDetentions: Number(r.paid_cnt || 0),
-      hours: Math.round((Number(r.mins || 0) / 60) * 10) / 10,
-      billed: Math.round(Number(r.billed || 0) * 100) / 100,
-      received: Math.round(Number(r.received || 0) * 100) / 100,
+      customer: r.customer == null ? null : String(r.customer),
+      customerEmail:
+        r.customer_email == null ? null : String(r.customer_email),
+      status: String(r.status || ""),
+      detentionMins: Number(r.detention_mins || 0),
+      amount: r.amount == null ? null : Number(r.amount),
+      settledAmount:
+        r.settled_amount == null ? null : Number(r.settled_amount),
     }))
   );
 
