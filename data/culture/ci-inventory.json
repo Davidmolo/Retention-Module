@@ -609,13 +609,13 @@
     },
     {
       "id": "s1-121",
-      "wordId": "ci_likable",
-      "label": "Likable"
+      "wordId": "ci_aware",
+      "label": "Aware"
     },
     {
       "id": "s1-122",
-      "wordId": "ci_disciplined",
-      "label": "Disciplined"
+      "wordId": "ci_likable",
+      "label": "Likable"
     },
     {
       "id": "s1-123",
@@ -624,8 +624,8 @@
     },
     {
       "id": "s1-124",
-      "wordId": "ci_unwavering",
-      "label": "Unwavering"
+      "wordId": "ci_disciplined",
+      "label": "Disciplined"
     },
     {
       "id": "s1-125",
@@ -639,63 +639,63 @@
     },
     {
       "id": "s1-127",
+      "wordId": "ci_unwavering",
+      "label": "Unwavering"
+    },
+    {
+      "id": "s1-128",
+      "wordId": "ci_relaxed",
+      "label": "Relaxed"
+    },
+    {
+      "id": "s1-129",
       "wordId": "ci_pedantic",
       "label": "Pedantic"
     },
     {
-      "id": "s1-128",
-      "wordId": "ci_resolute",
-      "label": "Resolute"
-    },
-    {
-      "id": "s1-129",
+      "id": "s1-130",
       "wordId": "ci_chatty",
       "label": "Chatty"
     },
     {
-      "id": "s1-130",
+      "id": "s1-131",
+      "wordId": "ci_resolute",
+      "label": "Resolute"
+    },
+    {
+      "id": "s1-132",
       "wordId": "ci_approachable",
       "label": "Approachable"
     },
     {
-      "id": "s1-131",
+      "id": "s1-133",
       "wordId": "ci_orderly",
       "label": "Orderly"
     },
     {
-      "id": "s1-132",
+      "id": "s1-134",
       "wordId": "ci_efficient",
       "label": "Efficient"
     },
     {
-      "id": "s1-133",
+      "id": "s1-135",
       "wordId": "ci_perfectionist",
       "label": "Perfectionist"
     },
     {
-      "id": "s1-134",
+      "id": "s1-136",
       "wordId": "ci_forgetful",
       "label": "Forgetful"
     },
     {
-      "id": "s1-135",
-      "wordId": "ci_deductive",
-      "label": "Deductive"
-    },
-    {
-      "id": "s1-136",
+      "id": "s1-137",
       "wordId": "ci_single_minded",
       "label": "Single-minded"
     },
     {
-      "id": "s1-137",
-      "wordId": "ci_facilitating",
-      "label": "Facilitating"
-    },
-    {
       "id": "s1-138",
-      "wordId": "ci_purposeful",
-      "label": "Purposeful"
+      "wordId": "ci_deductive",
+      "label": "Deductive"
     },
     {
       "id": "s1-139",
@@ -719,8 +719,8 @@
     },
     {
       "id": "s1-143",
-      "wordId": "ci_dynamic",
-      "label": "Dynamic"
+      "wordId": "ci_precise",
+      "label": "Precise"
     },
     {
       "id": "s1-144",
@@ -739,8 +739,8 @@
     },
     {
       "id": "s1-147",
-      "wordId": "ci_relaxed",
-      "label": "Relaxed"
+      "wordId": "ci_dynamic",
+      "label": "Dynamic"
     },
     {
       "id": "s1-148",
@@ -794,8 +794,8 @@
     },
     {
       "id": "s1-158",
-      "wordId": "ci_particular",
-      "label": "Particular"
+      "wordId": "ci_facilitating",
+      "label": "Facilitating"
     },
     {
       "id": "s1-159",
@@ -839,8 +839,8 @@
     },
     {
       "id": "s1-167",
-      "wordId": "ci_strict",
-      "label": "Strict"
+      "wordId": "ci_supportive",
+      "label": "Supportive"
     },
     {
       "id": "s1-168",
@@ -1657,7 +1657,7 @@
     {
       "id": "s2-156",
       "wordId": "ci_easily_distracted",
-      "label": "Easily distracted"
+      "label": "Easily Distracted"
     },
     {
       "id": "s2-157",
@@ -2352,14 +2352,14 @@
       "scale": "A"
     },
     {
+      "id": "ci_aware",
+      "label": "Aware",
+      "scale": "D"
+    },
+    {
       "id": "ci_likable",
       "label": "Likable",
       "scale": "B"
-    },
-    {
-      "id": "ci_disciplined",
-      "label": "Disciplined",
-      "scale": "D"
     },
     {
       "id": "ci_restful",
@@ -2367,9 +2367,9 @@
       "scale": "C"
     },
     {
-      "id": "ci_unwavering",
-      "label": "Unwavering",
-      "scale": "A"
+      "id": "ci_disciplined",
+      "label": "Disciplined",
+      "scale": "D"
     },
     {
       "id": "ci_rattled",
@@ -2382,19 +2382,29 @@
       "scale": "I"
     },
     {
+      "id": "ci_unwavering",
+      "label": "Unwavering",
+      "scale": "A"
+    },
+    {
+      "id": "ci_relaxed",
+      "label": "Relaxed",
+      "scale": "C"
+    },
+    {
       "id": "ci_pedantic",
       "label": "Pedantic",
       "scale": "D"
     },
     {
-      "id": "ci_resolute",
-      "label": "Resolute",
-      "scale": "A"
-    },
-    {
       "id": "ci_chatty",
       "label": "Chatty",
       "scale": "B"
+    },
+    {
+      "id": "ci_resolute",
+      "label": "Resolute",
+      "scale": "A"
     },
     {
       "id": "ci_approachable",
@@ -2422,19 +2432,14 @@
       "scale": null
     },
     {
-      "id": "ci_deductive",
-      "label": "Deductive",
-      "scale": "L"
-    },
-    {
       "id": "ci_single_minded",
       "label": "Single-minded",
       "scale": "A"
     },
     {
-      "id": "ci_facilitating",
-      "label": "Facilitating",
-      "scale": null
+      "id": "ci_deductive",
+      "label": "Deductive",
+      "scale": "L"
     },
     {
       "id": "ci_purposeful",
@@ -2457,9 +2462,9 @@
       "scale": "D"
     },
     {
-      "id": "ci_dynamic",
-      "label": "Dynamic",
-      "scale": "C"
+      "id": "ci_precise",
+      "label": "Precise",
+      "scale": "D"
     },
     {
       "id": "ci_status_conscious",
@@ -2477,8 +2482,8 @@
       "scale": "B"
     },
     {
-      "id": "ci_relaxed",
-      "label": "Relaxed",
+      "id": "ci_dynamic",
+      "label": "Dynamic",
       "scale": "C"
     },
     {
@@ -2532,6 +2537,11 @@
       "scale": "D"
     },
     {
+      "id": "ci_facilitating",
+      "label": "Facilitating",
+      "scale": null
+    },
+    {
       "id": "ci_particular",
       "label": "Particular",
       "scale": "D"
@@ -2572,6 +2582,11 @@
       "scale": "B"
     },
     {
+      "id": "ci_supportive",
+      "label": "Supportive",
+      "scale": null
+    },
+    {
       "id": "ci_strict",
       "label": "Strict",
       "scale": "D"
@@ -2599,21 +2614,6 @@
     {
       "id": "ci_painstaking",
       "label": "Painstaking",
-      "scale": "D"
-    },
-    {
-      "id": "ci_supportive",
-      "label": "Supportive",
-      "scale": null
-    },
-    {
-      "id": "ci_aware",
-      "label": "Aware",
-      "scale": "D"
-    },
-    {
-      "id": "ci_precise",
-      "label": "Precise",
       "scale": "D"
     }
   ]

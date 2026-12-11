@@ -98,24 +98,24 @@ for (const w of [
 
 const SECTION1_ROWS = [
   ["Self-confident", "Anxious", "Decisive", "Life of the Party", "Crisp", "Nit Picky", "Savvy", "Endearing", "Compliant"],
-  ["Fashionable", "Analytical", "Formal", "Systematic", "Sentimental", "Impulsive", "Likable", "Steady", "Conservative"],
-  ["Comfortable", "Demanding", "Rigorous", "Exacting", "Shrewd", "Astute", "Disciplined", "Flawless", "Loquacious"],
-  ["Traditional", "Playful", "Self-assured", "Easily Excited", "Persistent", "Daring", "Restful", "Dynamic", "Moody"],
-  ["Dogmatic", "Peaceful", "Attractive", "Inquisitive", "Consistent", "Communicative", "Unwavering", "Status-conscious", "Spatial"],
+  ["Fashionable", "Analytical", "Formal", "Systematic", "Sentimental", "Impulsive", "Aware", "Steady", "Conservative"],
+  ["Comfortable", "Demanding", "Rigorous", "Exacting", "Shrewd", "Astute", "Likable", "Flawless", "Loquacious"],
+  ["Traditional", "Playful", "Self-assured", "Easily Excited", "Persistent", "Daring", "Restful", "Precise", "Moody"],
+  ["Dogmatic", "Peaceful", "Attractive", "Inquisitive", "Consistent", "Communicative", "Disciplined", "Status-conscious", "Spatial"],
   ["Sensitive", "Frugal", "Patient", "Determined", "Respectful", "Placid", "Rattled", "Frail", "Sensing"],
   ["Pessimistic", "Restless", "Cautious", "Entertaining", "Perplexed", "Finite", "Intelligent", "Influential", "Polished"],
-  ["Inventive", "Clever", "Historical", "Predictable", "Self-reliant", "Emotional", "Pedantic", "Relaxed", "Strict"],
-  ["Strong Willed", "Fearless", "Dispirited", "Watchful", "Spontaneous", "Agile", "Resolute", "Stringent", "Strict"],
-  ["Sociable", "Expressive", "Reluctant", "Fragile", "Easy Going", "Individualistic", "Chatty", "Lingering", "Easily distracted"],
-  ["Modest", "Nonchalant", "Perceptive", "Keen", "Conventional", "Conversational", "Approachable", "Prudent", "Farsighted"],
-  ["Thrifty", "Thorough", "Bold", "Venturesome", "Fastidious", "Laid Back", "Orderly", "Self-centered", "Acute"],
-  ["Observant", "Immature", "Outgoing", "Cheerful", "Temperamental", "Vigilant", "Efficient", "Fluent", "Pondering"],
-  ["Cynical", "Creative", "Unhurried", "Unruffled", "Ashamed", "Nervous", "Perfectionist", "Idealistic", "Painstaking"],
-  ["Suggestible", "Relentless", "Controlled", "Conforming", "Innovative", "Incisive", "Forgetful", "Jovial", ""],
-  ["Insightful", "Talkative", "Risk-averse", "Gullible", "Resourceful", "Courageous", "Deductive", "Unconcerned", ""],
-  ["Ambitious", "Even Tempered", "Indulgent", "Knowledgeable", "Appealing", "Interactive", "Single-minded", "Careful", ""],
-  ["Popular", "Meticulous", "Confused", "Commanding", "Tranquil", "Calm", "Facilitating", "Diligent", ""],
-  ["At Ease", "Fearful", "Original", "Good Mixer", "Accurate", "Old Fashioned", "Purposeful", "Particular", ""],
+  ["Inventive", "Clever", "Historical", "Predictable", "Self-reliant", "Emotional", "Unwavering", "Dynamic", "Supportive"],
+  ["Strong Willed", "Fearless", "Dispirited", "Watchful", "Spontaneous", "Agile", "Relaxed", "Stringent", "Strict"],
+  ["Sociable", "Expressive", "Reluctant", "Fragile", "Easy Going", "Individualistic", "Pedantic", "Lingering", "Easily distracted"],
+  ["Modest", "Nonchalant", "Perceptive", "Keen", "Conventional", "Conversational", "Chatty", "Prudent", "Farsighted"],
+  ["Thrifty", "Thorough", "Bold", "Venturesome", "Fastidious", "Laid Back", "Resolute", "Self-centered", "Acute"],
+  ["Observant", "Immature", "Outgoing", "Cheerful", "Temperamental", "Vigilant", "Approachable", "Fluent", "Pondering"],
+  ["Cynical", "Creative", "Unhurried", "Unruffled", "Ashamed", "Nervous", "Orderly", "Idealistic", "Painstaking"],
+  ["Suggestible", "Relentless", "Controlled", "Conforming", "Innovative", "Incisive", "Efficient", "Jovial", ""],
+  ["Insightful", "Talkative", "Risk-averse", "Gullible", "Resourceful", "Courageous", "Perfectionist", "Unconcerned", ""],
+  ["Ambitious", "Even Tempered", "Indulgent", "Knowledgeable", "Appealing", "Interactive", "Forgetful", "Careful", ""],
+  ["Popular", "Meticulous", "Confused", "Commanding", "Tranquil", "Calm", "Single-minded", "Diligent", ""],
+  ["At Ease", "Fearful", "Original", "Good Mixer", "Accurate", "Old Fashioned", "Deductive", "Facilitating", ""],
   ["Structured", "Experimental", "Opportunistic", "Accepting", "Organized", "Preoccupied", "Purposeful", "Particular", ""],
 ];
 
@@ -186,7 +186,7 @@ const section1 = s1Order.map((label, i) => {
   return {
     id: `s1-${i}`,
     wordId: base.id,
-    label: base.label,
+    label,
   };
 });
 const section2 = s2Order.map((label, i) => {
@@ -195,7 +195,7 @@ const section2 = s2Order.map((label, i) => {
   return {
     id: `s2-${i}`,
     wordId: base.id,
-    label: base.label,
+    label,
   };
 });
 

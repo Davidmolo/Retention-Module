@@ -127,8 +127,6 @@ export const text = {
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
     },
-    publicSurveyWordHint:
-      'Some words appear more than once in the grid; check each box that applies to you.',
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:

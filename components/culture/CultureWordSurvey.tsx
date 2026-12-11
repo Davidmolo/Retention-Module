@@ -8,7 +8,6 @@ import { cultureApi, cultureUpload } from "@/lib/culture/client";
 import { cultureFieldClass, CultureCard } from "./ui";
 import { CultureSurveyConsent } from "./CultureSurveyConsent";
 import { CultureSurveyPublicResult } from "./CultureSurveyPublicResult";
-import { text } from "@/src/constants/text";
 
 type Word = { id: string; label: string };
 type Step = "intro" | "consent" | "words1" | "words2" | "done";
@@ -723,11 +722,6 @@ function WordSection({
     <div className="mt-6">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
-      {layout === "ci-columns" ? (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          {text.culture.publicSurveyWordHint}
-        </p>
-      ) : null}
       {layout === "ci-columns" && ciCols ? (
         <div className="mt-2 grid w-full grid-cols-9 gap-x-0.5 gap-y-1 sm:gap-x-1">
           {ciCols.map((col, ci) => (
