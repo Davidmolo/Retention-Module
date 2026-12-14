@@ -238,7 +238,17 @@ export function CultureOverviewPanel() {
           </div>
           <div className="space-y-5 border-t border-border pt-6">
             <PublicLinkCopy label="Applicant apply URL" url={data.publicLinks.applicantApply} />
-            <PublicLinkCopy label="General culture survey URL" url={data.publicLinks.generalSurvey} />
+            {data.generalSurveyLinks?.length > 1 ? (
+              data.generalSurveyLinks.map((link) => (
+                <PublicLinkCopy
+                  key={link.slug}
+                  label={`General survey — ${link.name}`}
+                  url={link.url}
+                />
+              ))
+            ) : (
+              <PublicLinkCopy label="General culture survey URL" url={data.publicLinks.generalSurvey} />
+            )}
           </div>
         </div>
       </CultureSection>

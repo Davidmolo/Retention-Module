@@ -62,6 +62,8 @@ export type CultureInvitation = {
 
 export type CultureInvitationRow = CultureInvitation & {
   positionTitle: string | null;
+  companyId?: string;
+  companyName?: string;
 };
 
 export type SessionMatch = { positionId: string; matchPercent: number };
@@ -77,6 +79,7 @@ export type CultureOverview = {
   patternDistribution: { label: string; count: number }[];
   applicantsByPosition: { title: string; applicants: number }[];
   publicLinks: { applicantApply: string; generalSurvey: string };
+  generalSurveyLinks: { slug: string; name: string; url: string }[];
   openPositions: {
     id: string;
     title: string;
@@ -108,9 +111,27 @@ export type CultureSurveyLinkedPosition = {
   idealProfile: IdealProfile;
 };
 
+export type CultureBrandPublic = {
+  slug: string;
+  name: string;
+  legalName: string;
+  logoPath: string;
+  logoOnDark: boolean;
+};
+
+export type CultureCompanyOption = {
+  id: string;
+  slug: string;
+  name: string;
+  legalName: string;
+  logoPath: string;
+  generalSurveyUrl: string;
+};
+
 export type CultureSurveySession = {
   id: string;
   companyId: string;
+  companySlug?: string;
   invitationId: string | null;
   status: string;
   firstName: string | null;

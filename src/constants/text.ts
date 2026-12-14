@@ -116,10 +116,14 @@ export const text = {
       scoreTableTitle: 'Trait scale scores (0–10):',
       footer: 'For internal hiring and development use only. Not a clinical assessment.',
     },
+    hireSurveySubtitle: 'Culture survey',
     publicSurveyResult: {
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
     },
+    surveysCompanyFilterAll: 'All companies',
+    surveysCompanyLabel: 'Company',
+    invitationsCompanyLabel: 'Company for this survey',
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:

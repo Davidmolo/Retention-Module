@@ -4,16 +4,20 @@ import { useEffect, useId, useState } from "react";
 import clsx from "clsx";
 import { Button } from "@/components/ui/button";
 import { text } from "@/src/constants/text";
+import { publicConsentCopy } from "@/lib/culture/brand";
 
-const copy = text.culture.publicSurveyConsent;
+type ConsentCopy = ReturnType<typeof publicConsentCopy>;
 
 export function CultureSurveyConsent({
   onNext,
   busy,
+  copy,
 }: {
   onNext: () => void;
   busy?: boolean;
+  copy?: ConsentCopy;
 }) {
+  const resolved = copy ?? text.culture.publicSurveyConsent;
   const [agreed, setAgreed] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const termsTitleId = useId();
@@ -29,17 +33,17 @@ export function CultureSurveyConsent({
 
   return (
     <div className="mt-6 space-y-4 text-sm leading-relaxed text-foreground">
-      <h2 className="text-base font-semibold">{copy.title}</h2>
-      <p>{copy.intro}</p>
+      <h2 className="text-base font-semibold">{resolved.title}</h2>
+      <p>{resolved.intro}</p>
       <div>
-        <p className="font-medium">{copy.bulletLead}</p>
+        <p className="font-medium">{resolved.bulletLead}</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          {copy.bullets.map((line) => (
+          {resolved.bullets.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </div>
-      <p>{copy.timing}</p>
+      <p>{resolved.timing}</p>
       <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-muted/15 p-3">
         <input
           type="checkbox"
@@ -48,7 +52,7 @@ export function CultureSurveyConsent({
           onChange={(e) => setAgreed(e.target.checked)}
         />
         <span>
-          {copy.consentBefore}{" "}
+          {resolved.consentBefore}{" "}
           <button
             type="button"
             className="font-medium text-[var(--xxii-blue)] underline underline-offset-2"
@@ -57,7 +61,7 @@ export function CultureSurveyConsent({
               setTermsOpen(true);
             }}
           >
-            {copy.termsLink}
+            {resolved.termsLink}
           </button>
         </span>
       </label>
@@ -68,7 +72,7 @@ export function CultureSurveyConsent({
           disabled={!agreed || busy}
           onClick={onNext}
         >
-          {busy ? copy.nextBusy : copy.nextPage}
+          {busy ? resolved.nextBusy : resolved.nextPage}
         </Button>
       </div>
 
@@ -89,16 +93,16 @@ export function CultureSurveyConsent({
             onClick={(e) => e.stopPropagation()}
           >
             <h3 id={termsTitleId} className="text-base font-semibold">
-              {copy.termsTitle}
+              {resolved.termsTitle}
             </h3>
             <div className="mt-4 space-y-3">
-              {copy.termsParagraphs.map((p) => (
+              {resolved.termsParagraphs.map((p) => (
                 <p key={p.slice(0, 48)}>{p}</p>
               ))}
             </div>
             <div className="mt-6 flex justify-end">
               <Button type="button" variant="outline" onClick={() => setTermsOpen(false)}>
-                {copy.termsClose}
+                {resolved.termsClose}
               </Button>
             </div>
           </div>

@@ -39,6 +39,8 @@ import {
   cultureInviteSurveyUrl,
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
+import { mapCultureBrand, publicConsentCopy } from "./brand";
+import type { CultureBrandPublic, CultureCompanyOption } from "./types";
 
 function slugify(title: string): string {
   return title
@@ -72,6 +74,12 @@ interface CompanyRow extends RowDataPacket {
   id: string;
   slug: string;
   name: string;
+  legal_name?: string | null;
+  logo_path?: string | null;
+}
+
+function brandFromCompany(row: CompanyRow): CultureBrandPublic {
+  return mapCultureBrand(row);
 }
 
 interface PositionRow extends RowDataPacket {
@@ -107,7 +115,7 @@ function mapPosition(row: PositionRow): CulturePosition {
 export async function getCompanyBySlug(slug: string) {
   const pool = getPool();
   const [rows] = await pool.query<CompanyRow[]>(
-    `SELECT id, slug, name FROM culture_companies WHERE slug = ? LIMIT 1`,
+    `SELECT id, slug, name, legal_name, logo_path FROM culture_companies WHERE slug = ? LIMIT 1`,
     [slug],
   );
   const row = rows[0];
@@ -115,9 +123,36 @@ export async function getCompanyBySlug(slug: string) {
   return row;
 }
 
+async function getCompanyById(id: string) {
+  const pool = getPool();
+  const [rows] = await pool.query<CompanyRow[]>(
+    `SELECT id, slug, name, legal_name, logo_path FROM culture_companies WHERE id = ? LIMIT 1`,
+    [id],
+  );
+  return rows[0] ?? null;
+}
+
+export async function listCultureCompanies(): Promise<CultureCompanyOption[]> {
+  const pool = getPool();
+  const [rows] = await pool.query<CompanyRow[]>(
+    `SELECT id, slug, name, legal_name, logo_path FROM culture_companies ORDER BY name`,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    legalName: row.legal_name?.trim() || row.name,
+    logoPath: row.logo_path?.trim() || "/logo.png",
+    generalSurveyUrl: cultureGeneralSurveyUrl(row.slug),
+  }));
+}
+
 async function defaultCompany(): Promise<CompanyRow> {
-  const slug = process.env.CULTURE_COMPANY_SLUG?.trim() || "xxii-century";
-  const company = await getCompanyBySlug(slug);
+  const slug = process.env.CULTURE_COMPANY_SLUG?.trim() || "xxii";
+  let company = await getCompanyBySlug(slug);
+  if (!company && slug === "xxii") {
+    company = await getCompanyBySlug("xxii-century");
+  }
   if (!company) {
     throw new Error(
       `Culture company not found (slug ${slug}). Run db:migrate.`,
@@ -142,6 +177,16 @@ export async function getPosition(id: string): Promise<CulturePosition | null> {
   const [rows] = await pool.query<PositionRow[]>(
     `SELECT * FROM culture_positions WHERE id = ? AND company_id = ? LIMIT 1`,
     [id, company.id],
+  );
+  const row = rows[0];
+  return row ? mapPosition(row) : null;
+}
+
+async function getPositionById(id: string): Promise<CulturePosition | null> {
+  const pool = getPool();
+  const [rows] = await pool.query<PositionRow[]>(
+    `SELECT * FROM culture_positions WHERE id = ? LIMIT 1`,
+    [id],
   );
   const row = rows[0];
   return row ? mapPosition(row) : null;
@@ -306,13 +351,12 @@ export async function listPositionApplicants(positionId: string) {
 export async function getSurveyResumeKey(
   surveyId: string,
 ): Promise<{ resumeFileKey: string } | null> {
-  const company = await defaultCompany();
   const pool = getPool();
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT resume_file_key FROM culture_survey_sessions
-     WHERE id = ? AND company_id = ? AND resume_file_key IS NOT NULL
+     WHERE id = ? AND resume_file_key IS NOT NULL
      LIMIT 1`,
-    [surveyId, company.id],
+    [surveyId],
   );
   const key = rows[0]?.resume_file_key;
   if (!key || typeof key !== "string") return null;
@@ -321,6 +365,7 @@ export async function getSurveyResumeKey(
 
 interface InvitationRow extends RowDataPacket {
   id: string;
+  company_id: string;
   token: string;
   category: string;
   language: string;
@@ -353,47 +398,50 @@ function mapInvitation(row: InvitationRow): CultureInvitation {
 }
 
 export async function listInvitations(): Promise<CultureInvitationRow[]> {
-  const company = await defaultCompany();
   const pool = getPool();
   const [rows] = await pool.query<
-    (InvitationRow & { position_title: string | null })[]
+    (InvitationRow & {
+      position_title: string | null;
+      company_name: string;
+    })[]
   >(
-    `SELECT i.id, i.token, i.category, i.language, i.email, i.position_id, i.status,
-            i.message, i.expires_at, i.created_at, i.external_id, p.title AS position_title
+    `SELECT i.id, i.company_id, i.token, i.category, i.language, i.email, i.position_id, i.status,
+            i.message, i.expires_at, i.created_at, i.external_id, p.title AS position_title,
+            c.name AS company_name
      FROM culture_invitations i
+     INNER JOIN culture_companies c ON c.id = i.company_id
      LEFT JOIN culture_positions p ON p.id = i.position_id
-     WHERE i.company_id = ?
      ORDER BY i.created_at DESC LIMIT 100`,
-    [company.id],
   );
   return rows.map((row) => ({
     ...mapInvitation(row),
     positionTitle: row.position_title ?? null,
+    companyId: row.company_id,
+    companyName: row.company_name,
   }));
 }
 
 export async function getInvitation(id: string): Promise<CultureInvitationDetail | null> {
-  const company = await defaultCompany();
   const pool = getPool();
   const [rows] = await pool.query<
     (InvitationRow & { position_title: string | null })[]
   >(
-    `SELECT i.id, i.token, i.category, i.language, i.email, i.position_id, i.status,
+    `SELECT i.id, i.company_id, i.token, i.category, i.language, i.email, i.position_id, i.status,
             i.message, i.expires_at, i.created_at, i.external_id, p.title AS position_title
      FROM culture_invitations i
      LEFT JOIN culture_positions p ON p.id = i.position_id
-     WHERE i.id = ? AND i.company_id = ?
+     WHERE i.id = ?
      LIMIT 1`,
-    [id, company.id],
+    [id],
   );
   const row = rows[0];
   if (!row) return null;
   const base = mapInvitation(row);
   const [sessionRows] = await pool.query<RowDataPacket[]>(
     `SELECT id, status FROM culture_survey_sessions
-     WHERE invitation_id = ? AND company_id = ?
+     WHERE invitation_id = ?
      ORDER BY updated_at DESC LIMIT 1`,
-    [id, company.id],
+    [id],
   );
   const session = sessionRows[0];
   return {
@@ -412,14 +460,26 @@ export async function createInvitation(input: {
   positionId?: string;
   message?: string;
   createdByUserId?: number;
+  companySlug?: string;
 }) {
-  const company = await defaultCompany();
+  const company = input.companySlug?.trim()
+    ? await getCompanyBySlug(input.companySlug.trim())
+    : await defaultCompany();
+  if (!company) {
+    throw Object.assign(new Error("Company not found"), { status: 404 });
+  }
   const category = normalizeCategory(input.category ?? "applicant");
   const positionId =
     category === "applicant" ? input.positionId?.trim() || null : null;
   if (category === "applicant" && positionId) {
-    const pos = await getPosition(positionId);
-    if (!pos) throw Object.assign(new Error("Position not found"), { status: 404 });
+    const pool = getPool();
+    const [posRows] = await pool.query<RowDataPacket[]>(
+      `SELECT id FROM culture_positions WHERE id = ? AND company_id = ? LIMIT 1`,
+      [positionId, company.id],
+    );
+    if (!posRows[0]) {
+      throw Object.assign(new Error("Position not found"), { status: 404 });
+    }
   }
 
   const id = nanoid();
@@ -486,13 +546,24 @@ export async function getInvitationByToken(token: string) {
 export async function getInviteSurveyContext(token: string) {
   const inv = await getInvitationByToken(token);
   if (!inv) throw Object.assign(new Error("Invitation not found"), { status: 404 });
-  const company = await defaultCompany();
+  const pool = getPool();
+  const [invMeta] = await pool.query<RowDataPacket[]>(
+    `SELECT company_id FROM culture_invitations WHERE token = ? LIMIT 1`,
+    [token],
+  );
+  const companyId = String(invMeta[0]?.company_id ?? "");
+  const company = companyId ? await getCompanyById(companyId) : await defaultCompany();
+  if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
   const positions = await listOpenPositions(company.id);
+  const brand = brandFromCompany(company);
   return {
     category: inv.category,
     language: inv.language,
     email: inv.email,
     positionId: inv.positionId,
+    companyName: company.name,
+    brand,
+    consentCopy: publicConsentCopy(brandFromCompany(company).legalName),
     positions: positions.map((p) => ({
       id: p.id,
       title: p.title,
@@ -530,7 +601,6 @@ export async function startInviteSession(
   assertRequiredIntake(intake);
   const inv = await getInvitationByToken(token);
   if (!inv) throw Object.assign(new Error("Invitation not found"), { status: 404 });
-  const company = await defaultCompany();
   const ids = new Set<string>(intake.positionIds ?? []);
   if (inv.positionId) ids.add(inv.positionId);
 
@@ -541,6 +611,10 @@ export async function startInviteSession(
     [token],
   );
   const invId = invRows[0]?.id as string;
+  const companyId = String(invRows[0]?.company_id ?? "");
+  if (!companyId) {
+    throw Object.assign(new Error("Invitation not found"), { status: 404 });
+  }
 
   await pool.query(
     `INSERT INTO culture_survey_sessions
@@ -549,7 +623,7 @@ export async function startInviteSession(
      VALUES (?, ?, ?, 'started', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       sessionId,
-      company.id,
+      companyId,
       invId,
       inv.language,
       intake.firstName,
@@ -601,9 +675,12 @@ export async function getApplyContext(companySlug: string, positionSlug?: string
     if (!rows[0]) throw Object.assign(new Error("Position not found"), { status: 404 });
     selected = mapPosition(rows[0]);
   }
+  const brand = brandFromCompany(company);
   return {
     companyName: company.name,
     companySlug: company.slug,
+    brand,
+    consentCopy: publicConsentCopy(brand.legalName),
     positions: positions.map((p) => ({ id: p.id, title: p.title, slug: p.slug })),
     selectedPosition: selected
       ? { id: selected.id, title: selected.title, slug: selected.slug }
@@ -697,7 +774,7 @@ async function completeSession(
 
   const matches: SessionMatch[] = [];
   for (const pid of positionIds) {
-    const pos = await getPosition(pid);
+    const pos = await getPositionById(pid);
     if (!pos) continue;
     matches.push({
       positionId: pid,
@@ -793,10 +870,20 @@ interface SessionRow extends RowDataPacket {
   updated_at: Date | string;
 }
 
-function mapSession(row: SessionRow, linkedPositions: CultureSurveySession["linkedPositions"] = []): CultureSurveySession {
+type SessionListRow = SessionRow & {
+  company_slug?: string | null;
+  company_name?: string | null;
+};
+
+function mapSession(
+  row: SessionListRow,
+  linkedPositions: CultureSurveySession["linkedPositions"] = [],
+): CultureSurveySession {
   return {
     id: row.id,
     companyId: row.company_id,
+    companySlug: row.company_slug ?? undefined,
+    companyName: row.company_name ?? undefined,
     invitationId: row.invitation_id,
     status: row.status,
     firstName: row.first_name,
@@ -851,7 +938,7 @@ async function linkedPositionsForSession(
   ];
   const linked: CultureSurveySession["linkedPositions"] = [];
   for (const pid of posIds) {
-    const pos = await getPosition(pid);
+    const pos = await getPositionById(pid);
     if (!pos) continue;
     const pct =
       matchMap.get(pid) ??
@@ -903,24 +990,31 @@ export async function saveSessionResume(
   return { resumeFileKey: fileKey };
 }
 
-export async function listSurveys(): Promise<CultureSurveySession[]> {
-  const company = await defaultCompany();
+export async function listSurveys(input?: {
+  companyId?: string | null;
+}): Promise<CultureSurveySession[]> {
   const pool = getPool();
-  const [rows] = await pool.query<SessionRow[]>(
-    `SELECT * FROM culture_survey_sessions
-     WHERE company_id = ? AND status = 'complete'
-     ORDER BY updated_at DESC LIMIT 200`,
-    [company.id],
+  const companyId = input?.companyId?.trim() || null;
+  const [rows] = await pool.query<SessionListRow[]>(
+    `SELECT s.*, c.slug AS company_slug, c.name AS company_name
+     FROM culture_survey_sessions s
+     INNER JOIN culture_companies c ON c.id = s.company_id
+     WHERE s.status = 'complete'
+       AND (? IS NULL OR s.company_id = ?)
+     ORDER BY s.updated_at DESC LIMIT 200`,
+    [companyId, companyId],
   );
   return rows.map((row) => mapSession(row));
 }
 
 export async function getSurvey(id: string): Promise<CultureSurveySession | null> {
-  const company = await defaultCompany();
   const pool = getPool();
-  const [rows] = await pool.query<SessionRow[]>(
-    `SELECT * FROM culture_survey_sessions WHERE id = ? AND company_id = ? LIMIT 1`,
-    [id, company.id],
+  const [rows] = await pool.query<SessionListRow[]>(
+    `SELECT s.*, c.slug AS company_slug, c.name AS company_name
+     FROM culture_survey_sessions s
+     INNER JOIN culture_companies c ON c.id = s.company_id
+     WHERE s.id = ? LIMIT 1`,
+    [id],
   );
   const row = rows[0];
   if (!row) return null;
@@ -930,7 +1024,7 @@ export async function getSurvey(id: string): Promise<CultureSurveySession | null
   const meta = await loadSurveyReportMeta(pool, row);
   return {
     ...mapSession(row, linked),
-    companyName: meta.companyName,
+    companyName: meta.companyName ?? row.company_name ?? undefined,
     surveyType: meta.surveyType,
     administeredBy: meta.administeredBy,
     locationLabel: meta.locationLabel,
@@ -1056,6 +1150,11 @@ export async function getCultureOverview(): Promise<CultureOverview> {
       applicantApply: cultureApplicantApplyUrl(company.slug),
       generalSurvey: cultureGeneralSurveyUrl(company.slug),
     },
+    generalSurveyLinks: (await listCultureCompanies()).map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      url: c.generalSurveyUrl,
+    })),
     openPositions: openWithCounts,
     recentSurveys: surveys,
     orgCharts: await Promise.all(

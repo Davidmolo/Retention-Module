@@ -6,6 +6,7 @@ import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cultureApi } from "@/lib/culture/client";
 import type {
+  CultureCompanyOption,
   CultureInvitationRow,
   CulturePosition,
   InvitationCategory,
@@ -34,6 +35,8 @@ function CategoryBadge({ category }: { category: InvitationCategory }) {
 
 export function CultureInvitationsPanel() {
   const [items, setItems] = useState<CultureInvitationRow[]>([]);
+  const [companies, setCompanies] = useState<CultureCompanyOption[]>([]);
+  const [companySlug, setCompanySlug] = useState("");
   const [positions, setPositions] = useState<CulturePosition[]>([]);
   const [category, setCategory] = useState<InvitationCategory>("applicant");
   const [email, setEmail] = useState("");
@@ -53,6 +56,12 @@ export function CultureInvitationsPanel() {
     refresh();
     cultureApi<{ items: CulturePosition[] }>("/api/culture/positions")
       .then((d) => setPositions(d.items))
+      .catch(console.error);
+    cultureApi<{ items: CultureCompanyOption[] }>("/api/culture/companies")
+      .then((d) => {
+        setCompanies(d.items);
+        setCompanySlug((prev) => prev || d.items[0]?.slug || "");
+      })
       .catch(console.error);
   }, []);
 
@@ -80,6 +89,7 @@ export function CultureInvitationsPanel() {
           email: email || undefined,
           positionId: category === "applicant" ? positionId || undefined : undefined,
           message: message || undefined,
+          companySlug: companySlug || undefined,
         }),
       });
       setLastUrl(res.surveyUrl);
@@ -116,6 +126,25 @@ export function CultureInvitationsPanel() {
           </Button>
         </div>
         <form id="culture-invite-form" onSubmit={send} className="space-y-4 border-t border-border pt-6">
+          {companies.length > 1 ? (
+            <label className="block text-sm">
+              <span className="text-xs font-medium text-muted-foreground">
+                {text.culture.invitationsCompanyLabel}
+              </span>
+              <select
+                className={cultureFieldClass + " mt-1"}
+                value={companySlug}
+                onChange={(e) => setCompanySlug(e.target.value)}
+                required
+              >
+                {companies.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <input
             className={cultureFieldClass}
             placeholder="Email (optional — link works without it)"
@@ -188,6 +217,11 @@ export function CultureInvitationsPanel() {
                       {r.email ?? "No email"}
                     </Link>
                     <CategoryBadge category={r.category} />
+                    {r.companyName && companies.length > 1 ? (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        {r.companyName}
+                      </span>
+                    ) : null}
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {r.positionTitle ? `Position: ${r.positionTitle} · ` : ""}

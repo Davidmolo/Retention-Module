@@ -4,10 +4,12 @@ import { listSurveys } from "@/lib/culture/store";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireCultureUser();
-    const items = await listSurveys();
+    const companyId =
+      new URL(request.url).searchParams.get("companyId")?.trim() || null;
+    const items = await listSurveys({ companyId });
     return ok({ items });
   } catch (error) {
     return fail(error);

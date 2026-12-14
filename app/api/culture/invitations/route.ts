@@ -22,12 +22,14 @@ export async function POST(request: Request) {
       email?: string;
       positionId?: string;
       message?: string;
+      companySlug?: string;
     };
     const result = await createInvitation({
       category: body.category ?? "applicant",
       email: body.email,
       positionId: body.positionId,
       message: body.message,
+      companySlug: body.companySlug,
       createdByUserId: user.id,
     });
     return ok(result);

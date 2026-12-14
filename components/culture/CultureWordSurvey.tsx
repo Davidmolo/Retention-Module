@@ -2,12 +2,16 @@
 
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import type { InvitationCategory } from "@/lib/culture/types";
+import type { CultureBrandPublic, InvitationCategory } from "@/lib/culture/types";
+import type { publicConsentCopy } from "@/lib/culture/brand";
 import { Button } from "@/components/ui/button";
 import { cultureApi, cultureUpload } from "@/lib/culture/client";
 import { cultureFieldClass, CultureCard } from "./ui";
 import { CultureSurveyConsent } from "./CultureSurveyConsent";
+import { HireSurveyHeader } from "./HireSurveyHeader";
 import { text } from "@/src/constants/text";
+
+type ConsentCopy = ReturnType<typeof publicConsentCopy>;
 
 type Word = { id: string; label: string };
 type Step = "intro" | "consent" | "words1" | "words2" | "done";
@@ -42,6 +46,8 @@ export function InviteCultureSurvey({ token }: { token: string }) {
       positions: { id: string; title: string }[];
       email: string | null;
       positionId: string | null;
+      brand: CultureBrandPublic;
+      consentCopy: ConsentCopy;
     }
   | null>(null);
   const [step, setStep] = useState<Step>("intro");
@@ -86,6 +92,8 @@ export function InviteCultureSurvey({ token }: { token: string }) {
       step={step}
       setStep={setStep}
       wordUi={wordUi}
+      brand={ctx.brand}
+      consentCopy={ctx.consentCopy}
       positions={ctx.positions}
       showResume={showResume}
       pickPositions={pickPositions}
@@ -177,6 +185,8 @@ export function ApplyCultureSurvey({
   const [ctx, setCtx] = useState<
     WordCtx & {
       companyName: string;
+      brand: CultureBrandPublic;
+      consentCopy: ConsentCopy;
       positions: { id: string; title: string }[];
       selectedPosition: { id: string } | null;
     }
@@ -226,6 +236,8 @@ export function ApplyCultureSurvey({
       step={step}
       setStep={setStep}
       wordUi={wordUi}
+      brand={ctx.brand}
+      consentCopy={ctx.consentCopy}
       positions={ctx.positions}
       showResume={showResume}
       pickPositions={pickPositions}
@@ -252,9 +264,6 @@ export function ApplyCultureSurvey({
       setS1={setS1}
       s2={s2}
       setS2={setS2}
-      header={
-        <p className="mb-4 text-sm font-medium text-muted-foreground">{ctx.companyName}</p>
-      }
       subtitle={
         mode === "general"
           ? "Share your work style — positions are optional."
@@ -330,7 +339,8 @@ function WordSurveyBody(props: {
   setS1: (v: string[]) => void;
   s2: string[];
   setS2: (v: string[]) => void;
-  header?: React.ReactNode;
+  brand?: CultureBrandPublic;
+  consentCopy?: ConsentCopy;
   subtitle?: string;
   onStart: () => Promise<void>;
   onSubmit: () => Promise<void>;
@@ -369,7 +379,8 @@ function WordSurveyBody(props: {
     setS1,
     s2,
     setS2,
-    header,
+    brand,
+    consentCopy,
     subtitle,
     onStart,
     onSubmit,
@@ -443,14 +454,15 @@ function WordSurveyBody(props: {
   const wideCard = wordStep || step === "consent";
 
   return (
-    <CultureCard
-      className={clsx(
-        "w-full p-6 sm:p-8",
-        wideCard ? "overflow-visible" : "mx-auto max-w-lg",
-        step === "consent" && "mx-auto max-w-2xl",
-      )}
-    >
-      {header}
+    <>
+      {brand ? <HireSurveyHeader brand={brand} /> : null}
+      <CultureCard
+        className={clsx(
+          "w-full p-6 sm:p-8",
+          wideCard ? "overflow-visible" : "mx-auto max-w-lg",
+          step === "consent" && "mx-auto max-w-2xl",
+        )}
+      >
       {step !== "consent" && step !== "done" ? (
         <>
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
@@ -608,6 +620,7 @@ function WordSurveyBody(props: {
           ) : null}
           <CultureSurveyConsent
             busy={starting}
+            copy={consentCopy}
             onNext={() => void handleStart()}
           />
         </>
@@ -648,7 +661,8 @@ function WordSurveyBody(props: {
           {text.culture.publicSurveyResult.closeHint}
         </p>
       ) : null}
-    </CultureCard>
+      </CultureCard>
+    </>
   );
 }
 

@@ -21,6 +21,15 @@ const nextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  async redirects() {
+    return [
+      {
+        source: '/hire/survey/xxii-century',
+        destination: '/hire/survey/xxii',
+        permanent: true,
+      },
+    ]
+  },
   webpack: (config, { dev }) => {
     config.context = projectRoot
     config.resolve = config.resolve || {}

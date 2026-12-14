@@ -136,6 +136,9 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
       <CultureSection title="Survey information">
         <CultureDetailGrid>
           <CultureDetailRow label="Survey date" value={formatCultureDate(survey.completedAt)} />
+          {survey.companyName ? (
+            <CultureDetailRow label={text.culture.surveysCompanyLabel} value={survey.companyName} />
+          ) : null}
           <CultureDetailRow label="Name" value={name || "—"} />
           <CultureDetailRow label="Email" value={survey.email} />
           <CultureDetailRow label="Phone" value={survey.phone} />
