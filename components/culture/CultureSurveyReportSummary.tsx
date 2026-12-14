@@ -2,7 +2,9 @@
 
 import type { CultureSurveySession } from "@/lib/culture/types";
 import { formatCultureDate } from "@/lib/culture/formatDate";
+import { cultureEnergyUtilization } from "@/lib/culture/energyUtilization";
 import { surveyDisplayId } from "@/lib/culture/surveyReportMeta";
+import { text } from "@/src/constants/text";
 import { CultureDetailGrid, CultureDetailRow } from "./CultureDetailRows";
 import { CultureSection } from "./ui";
 
@@ -15,6 +17,13 @@ export function CultureSurveyReportSummary({ survey }: { survey: CultureSurveySe
   const name = [survey.firstName, survey.lastName].filter(Boolean).join(" ");
   const surveyId = surveyDisplayId(survey);
   const pattern = survey.patternLabel ?? "—";
+  const energy = cultureEnergyUtilization(
+    survey.traitScores?.EU,
+    survey.jobScores?.EU,
+  );
+  const energyLabel = energy
+    ? text.culture.energyUtilizationStatus[energy.status]
+    : null;
 
   return (
     <CultureSection title="Report header">
@@ -62,6 +71,13 @@ export function CultureSurveyReportSummary({ survey }: { survey: CultureSurveySe
         {survey.jobPatternLabel && survey.jobPatternLabel !== survey.patternLabel
           ? ` · Job pattern: ${survey.jobPatternLabel}`
           : ""}
+        {energy ? (
+          <>
+            {" · "}
+            {text.culture.energyUtilizationLabel}: {energy.percent}%
+            {energyLabel ? ` (${energyLabel})` : ""}
+          </>
+        ) : null}
       </div>
     </CultureSection>
   );

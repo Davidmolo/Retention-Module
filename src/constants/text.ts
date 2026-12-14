@@ -124,6 +124,12 @@ export const text = {
     surveysCompanyFilterAll: 'All companies',
     surveysCompanyLabel: 'Company',
     invitationsCompanyLabel: 'Company for this survey',
+    energyUtilizationLabel: 'Energy utilization',
+    energyUtilizationStatus: {
+      healthy: 'healthy range',
+      stress: 'elevated strain',
+      frustration: 'underused',
+    } as const,
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:
