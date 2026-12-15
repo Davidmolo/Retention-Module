@@ -1,5 +1,11 @@
 import type { RowDataPacket } from "mysql2";
-import { brandLogoApiPath } from "./brandLogoStorage";
+
+export const SURVEY_LOGO_CACHE_VERSION = "4";
+
+export function surveyLogoSrc(logoPath: string): string {
+  if (logoPath.includes("?")) return logoPath;
+  return `${logoPath}?v=${SURVEY_LOGO_CACHE_VERSION}`;
+}
 
 export type CultureBrand = {
   slug: string;
@@ -25,11 +31,11 @@ export function cultureLogoPath(
   const s = slug?.trim();
   const path = raw?.trim();
   if (path?.startsWith("/hire/logos/")) return path;
-  if (path?.startsWith("/api/culture/brand-logo/") && s) {
-    return brandLogoApiPath(s);
-  }
   if (s && BUNDLED_LOGO_SLUGS.has(s)) return `/hire/logos/${s}.png`;
   if (s === "xxii") return "/logo.png";
+  if (path?.startsWith("/api/culture/brand-logo/") && s && BUNDLED_LOGO_SLUGS.has(s)) {
+    return `/hire/logos/${s}.png`;
+  }
   if (path) return path.replace(/^\/culture\/logos\//, "/hire/logos/");
   return "/logo.png";
 }

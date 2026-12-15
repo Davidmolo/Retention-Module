@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cultureApi, cultureUpload } from "@/lib/culture/client";
 import type { CultureCompanyOption } from "@/lib/culture/types";
 import { text } from "@/src/constants/text";
+import { CultureBrandLogo } from "@/components/culture/CultureBrandLogo";
 
 export function CultureSurveyBrandingPanel() {
   const [companies, setCompanies] = useState<CultureCompanyOption[]>([]);
@@ -15,6 +16,7 @@ export function CultureSurveyBrandingPanel() {
   const [err, setErr] = useState("");
   const [savingSlug, setSavingSlug] = useState("");
   const [logoSlug, setLogoSlug] = useState("");
+  const [logoRev, setLogoRev] = useState(0);
 
   function load() {
     cultureApi<{ items: CultureCompanyOption[] }>("/api/culture/companies")
@@ -67,6 +69,7 @@ export function CultureSurveyBrandingPanel() {
     try {
       await cultureUpload(`/api/culture/companies/${slug}/logo`, file);
       setMsg(text.culture.settingsBrandingLogoSaved);
+      setLogoRev((n) => n + 1);
       load();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed");
@@ -101,12 +104,12 @@ export function CultureSurveyBrandingPanel() {
                 {c.slug}
               </p>
               <div className="flex flex-wrap items-start gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  key={c.logoPath}
-                  src={c.logoPath}
-                  alt={c.name}
-                  className="h-14 w-auto max-w-[12rem] object-contain"
+                <CultureBrandLogo
+                  key={`${c.slug}-${logoRev}`}
+                  slug={c.slug}
+                  logoPath={c.logoPath}
+                  name={c.name}
+                  bust={logoRev || undefined}
                 />
                 <label className="block text-sm">
                   <span className="text-xs font-medium text-muted-foreground">
