@@ -79,6 +79,12 @@ export type CultureOverview = {
   patternDistribution: { label: string; count: number }[];
   applicantsByPosition: { title: string; applicants: number }[];
   publicLinks: { applicantApply: string; generalSurvey: string };
+  companySurveyLinks: {
+    slug: string;
+    name: string;
+    generalSurveyUrl: string;
+    applicantApplyUrl: string;
+  }[];
   generalSurveyLinks: { slug: string; name: string; url: string }[];
   openPositions: {
     id: string;

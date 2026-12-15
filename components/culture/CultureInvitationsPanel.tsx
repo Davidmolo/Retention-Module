@@ -54,9 +54,6 @@ export function CultureInvitationsPanel() {
 
   useEffect(() => {
     refresh();
-    cultureApi<{ items: CulturePosition[] }>("/api/culture/positions")
-      .then((d) => setPositions(d.items))
-      .catch(console.error);
     cultureApi<{ items: CultureCompanyOption[] }>("/api/culture/companies")
       .then((d) => {
         setCompanies(d.items);
@@ -64,6 +61,18 @@ export function CultureInvitationsPanel() {
       })
       .catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!companySlug) {
+      setPositions([]);
+      return;
+    }
+    const q = `?companySlug=${encodeURIComponent(companySlug)}`;
+    cultureApi<{ items: CulturePosition[] }>(`/api/culture/positions${q}`)
+      .then((d) => setPositions(d.items))
+      .catch(console.error);
+    setPositionId("");
+  }, [companySlug]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -126,7 +135,7 @@ export function CultureInvitationsPanel() {
           </Button>
         </div>
         <form id="culture-invite-form" onSubmit={send} className="space-y-4 border-t border-border pt-6">
-          {companies.length > 1 ? (
+          {companies.length > 0 ? (
             <label className="block text-sm">
               <span className="text-xs font-medium text-muted-foreground">
                 {text.culture.invitationsCompanyLabel}
@@ -217,7 +226,7 @@ export function CultureInvitationsPanel() {
                       {r.email ?? "No email"}
                     </Link>
                     <CategoryBadge category={r.category} />
-                    {r.companyName && companies.length > 1 ? (
+                    {r.companyName ? (
                       <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                         {r.companyName}
                       </span>

@@ -1,4 +1,3 @@
-import { text } from "@/src/constants/text";
 import type { CultureBrand } from "@/lib/culture/brand";
 
 export function HireSurveyHeader({ brand }: { brand: CultureBrand }) {
@@ -7,14 +6,16 @@ export function HireSurveyHeader({ brand }: { brand: CultureBrand }) {
       <div className="mx-auto inline-flex max-w-full items-center justify-center px-2 py-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          key={brand.slug}
           src={brand.logoPath}
           alt={brand.name}
-          className="h-12 w-auto max-w-[min(100%,20rem)] object-contain opacity-95 sm:h-14 md:h-16"
+          className="h-12 w-auto max-w-[min(100%,20rem)] object-contain sm:h-16 md:h-20"
         />
       </div>
-      <p className="mt-3 text-sm font-medium tracking-wide text-muted-foreground sm:text-base">
-        {text.culture.hireSurveySubtitle}
+      <p className="mt-3 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+        {brand.name}
       </p>
+      <p className="mt-1 text-sm text-muted-foreground">Culture survey</p>
     </div>
   );
 }

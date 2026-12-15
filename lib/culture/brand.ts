@@ -1,4 +1,5 @@
 import type { RowDataPacket } from "mysql2";
+import { brandLogoApiPath } from "./brandLogoStorage";
 
 export type CultureBrand = {
   slug: string;
@@ -15,13 +16,17 @@ export type CultureCompanyRow = RowDataPacket & {
   logo_path: string | null;
 };
 
-export function cultureLogoPath(raw: string | null | undefined): string {
-  const path = raw?.trim() || "/logo.png";
+export function cultureLogoPath(
+  _raw: string | null | undefined,
+  slug?: string,
+): string {
+  if (slug?.trim()) return brandLogoApiPath(slug.trim());
+  const path = _raw?.trim() || "/logo.png";
   return path.replace(/^\/culture\/logos\//, "/hire/logos/");
 }
 
 export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {
-  const logoPath = cultureLogoPath(row.logo_path);
+  const logoPath = cultureLogoPath(row.logo_path, row.slug);
   return {
     slug: row.slug,
     name: row.name,

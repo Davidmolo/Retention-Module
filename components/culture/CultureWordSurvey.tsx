@@ -466,7 +466,7 @@ function WordSurveyBody(props: {
       {step !== "consent" && step !== "done" ? (
         <>
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            Culture survey
+            {brand?.name ? `${brand.name} culture survey` : "Culture survey"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {subtitle ??

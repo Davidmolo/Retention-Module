@@ -37,7 +37,11 @@ export async function cultureApi<T>(
 export async function cultureUpload<T>(path: string, file: File): Promise<T> {
   const form = new FormData();
   form.set("file", file);
-  const res = await fetch(path, { method: "POST", body: form });
+  const res = await fetch(path, {
+    method: "POST",
+    body: form,
+    credentials: "same-origin",
+  });
   const json = (await res.json()) as {
     ok: boolean;
     data?: T;
