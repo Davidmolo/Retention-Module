@@ -18,6 +18,7 @@ export async function proxy(request: NextRequest) {
     path.startsWith('/hire') ||
     path.startsWith('/api/culture/hire') ||
     path.startsWith('/api/culture/apply') ||
+    path.startsWith('/api/culture/brand-logo') ||
     path.startsWith('/c/') ||
     path.startsWith('/api/survey') ||
     path.startsWith('/api/retention/sms/') ||

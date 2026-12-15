@@ -1,5 +1,12 @@
 import type { RowDataPacket } from "mysql2";
 
+export const SURVEY_LOGO_CACHE_VERSION = "5";
+
+export function surveyLogoSrc(logoPath: string): string {
+  if (logoPath.includes("?")) return logoPath;
+  return `${logoPath}?v=${SURVEY_LOGO_CACHE_VERSION}`;
+}
+
 export type CultureBrand = {
   slug: string;
   name: string;
@@ -15,13 +22,26 @@ export type CultureCompanyRow = RowDataPacket & {
   logo_path: string | null;
 };
 
-export function cultureLogoPath(raw: string | null | undefined): string {
-  const path = raw?.trim() || "/logo.png";
-  return path.replace(/^\/culture\/logos\//, "/hire/logos/");
+const BUNDLED_LOGO_SLUGS = new Set(["azfs", "ct-shop"]);
+
+export function cultureLogoPath(
+  raw: string | null | undefined,
+  slug?: string,
+): string {
+  const s = slug?.trim();
+  const path = raw?.trim();
+  if (path?.startsWith("/hire/logos/")) return path;
+  if (s && BUNDLED_LOGO_SLUGS.has(s)) return `/hire/logos/${s}.png`;
+  if (s === "xxii") return "/logo.png";
+  if (path?.startsWith("/api/culture/brand-logo/") && s && BUNDLED_LOGO_SLUGS.has(s)) {
+    return `/hire/logos/${s}.png`;
+  }
+  if (path) return path.replace(/^\/culture\/logos\//, "/hire/logos/");
+  return "/logo.png";
 }
 
 export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {
-  const logoPath = cultureLogoPath(row.logo_path);
+  const logoPath = cultureLogoPath(row.logo_path, row.slug);
   return {
     slug: row.slug,
     name: row.name,

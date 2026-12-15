@@ -130,6 +130,18 @@ export const text = {
       stress: 'elevated strain',
       frustration: 'underused',
     } as const,
+    settingsBrandingTitle: 'Culture survey branding',
+    settingsBrandingSubtitle:
+      'Names and logos for public hire surveys (AZFS, CT Shop, XXII). Upload a clear PNG or JPG logo with transparent or white background.',
+    settingsBrandingDisplayName: 'Survey display name',
+    settingsBrandingLegalName: 'Legal name (consent & terms)',
+    settingsBrandingLegalHint:
+      'Used in consent copy, e.g. “AZFS LLC culture survey”.',
+    settingsBrandingLogoLabel: 'Logo image',
+    settingsBrandingSave: 'Save names',
+    settingsBrandingSaving: 'Saving…',
+    settingsBrandingSaved: 'Branding names saved.',
+    settingsBrandingLogoSaved: 'Logo uploaded.',
     loading: 'Loading…',
     errorConnectionTitle: 'Database connection dropped',
     errorConnectionDetail:

@@ -8,11 +8,13 @@ import { ManagePermissionsPanel } from '@/components/ManagePermissionsPanel';
 import { CompanyUpdatesAdminPanel } from '@/components/CompanyUpdatesAdminPanel';
 import {
   ALL_MODULES,
+  canAccessModule,
   isAdminRole,
   isSuperAdminRole,
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
+import { CultureSurveyBrandingPanel } from '@/components/settings/CultureSurveyBrandingPanel';
 
 type MeUser = {
   id: number;
@@ -82,6 +84,9 @@ export default function SettingsPage() {
 
   const canManageUsers = user ? isAdminRole(user.role) : false;
   const isSuper = user ? isSuperAdminRole(user.role) : false;
+  const canCultureBranding =
+    user != null &&
+    (isAdminRole(user.role) || canAccessModule(user.modules, 'culture-survey'));
   const invitePicksModules =
     inviteRole !== 'admin' && inviteRole !== 'super_admin';
 
@@ -359,6 +364,8 @@ export default function SettingsPage() {
             </section>
 
             {canManageUsers ? <CompanyUpdatesAdminPanel /> : null}
+
+            {canCultureBranding ? <CultureSurveyBrandingPanel /> : null}
 
             {canManageUsers ? (
               <section className="rounded-lg border border-border bg-card p-6 space-y-5">

@@ -40,6 +40,9 @@ import {
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
 import { cultureLogoPath, mapCultureBrand, publicConsentCopy } from "./brand";
+import { writeBrandLogoFile } from "./brandLogoStorage";
+import { mkdir, writeFile } from "fs/promises";
+import { dirname, join } from "path";
 import type { CultureBrandPublic, CultureCompanyOption } from "./types";
 
 function slugify(title: string): string {
@@ -142,9 +145,46 @@ export async function listCultureCompanies(): Promise<CultureCompanyOption[]> {
     slug: row.slug,
     name: row.name,
     legalName: row.legal_name?.trim() || row.name,
-    logoPath: cultureLogoPath(row.logo_path),
+    logoPath: cultureLogoPath(row.logo_path, row.slug),
     generalSurveyUrl: cultureGeneralSurveyUrl(row.slug),
   }));
+}
+
+export async function updateCultureCompanyBranding(
+  slug: string,
+  input: { name: string; legalName: string },
+) {
+  const name = input.name.trim();
+  const legalName = input.legalName.trim();
+  if (!name) throw Object.assign(new Error("Display name is required."), { status: 400 });
+  if (!legalName) {
+    throw Object.assign(new Error("Legal name is required."), { status: 400 });
+  }
+  const pool = getPool();
+  const [result] = await pool.query(
+    `UPDATE culture_companies SET name = ?, legal_name = ? WHERE slug = ? LIMIT 1`,
+    [name, legalName, slug],
+  );
+  const affected = (result as { affectedRows?: number }).affectedRows ?? 0;
+  if (!affected) throw Object.assign(new Error("Company not found"), { status: 404 });
+  return getCompanyBySlug(slug);
+}
+
+export async function saveCultureCompanyLogo(slug: string, file: File) {
+  const company = await getCompanyBySlug(slug);
+  if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
+  await writeBrandLogoFile(slug, file);
+  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+  const buf = Buffer.from(await file.arrayBuffer());
+  const publicRel = `/hire/logos/${slug}.${ext}`;
+  const publicAbs = join(process.cwd(), "public", "hire", "logos", `${slug}.${ext}`);
+  await mkdir(dirname(publicAbs), { recursive: true });
+  await writeFile(publicAbs, buf);
+  await getPool().query(
+    `UPDATE culture_companies SET logo_path = ? WHERE id = ? LIMIT 1`,
+    [publicRel, company.id],
+  );
+  return publicRel;
 }
 
 async function defaultCompany(): Promise<CompanyRow> {
@@ -163,10 +203,20 @@ async function defaultCompany(): Promise<CompanyRow> {
 
 export async function listPositions(): Promise<CulturePosition[]> {
   const company = await defaultCompany();
+  return listPositionsForCompanyId(company.id);
+}
+
+export async function listPositionsForCompanySlug(slug: string): Promise<CulturePosition[]> {
+  const company = await getCompanyBySlug(slug);
+  if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
+  return listPositionsForCompanyId(company.id);
+}
+
+async function listPositionsForCompanyId(companyId: string): Promise<CulturePosition[]> {
   const pool = getPool();
   const [rows] = await pool.query<PositionRow[]>(
     `SELECT * FROM culture_positions WHERE company_id = ? ORDER BY updated_at DESC`,
-    [company.id],
+    [companyId],
   );
   return rows.map(mapPosition);
 }
@@ -1150,6 +1200,12 @@ export async function getCultureOverview(): Promise<CultureOverview> {
       applicantApply: cultureApplicantApplyUrl(company.slug),
       generalSurvey: cultureGeneralSurveyUrl(company.slug),
     },
+    companySurveyLinks: (await listCultureCompanies()).map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      generalSurveyUrl: c.generalSurveyUrl,
+      applicantApplyUrl: cultureApplicantApplyUrl(c.slug),
+    })),
     generalSurveyLinks: (await listCultureCompanies()).map((c) => ({
       slug: c.slug,
       name: c.name,

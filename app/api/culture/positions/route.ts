@@ -1,13 +1,20 @@
 import { fail, ok } from "@/lib/http";
 import { requireCultureUser } from "@/lib/culture/access";
-import { createPosition, listPositions } from "@/lib/culture/store";
+import {
+  createPosition,
+  listPositions,
+  listPositionsForCompanySlug,
+} from "@/lib/culture/store";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     await requireCultureUser();
-    const items = await listPositions();
+    const companySlug = new URL(request.url).searchParams.get("companySlug")?.trim();
+    const items = companySlug
+      ? await listPositionsForCompanySlug(companySlug)
+      : await listPositions();
     return ok({ items });
   } catch (error) {
     return fail(error);

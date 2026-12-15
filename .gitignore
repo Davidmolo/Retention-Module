@@ -28,6 +28,7 @@ yarn-error.log*
 
 # culture survey résumé uploads (local)
 /data/culture/resumes
+/data/culture/brand-logos
 
 # CI parity gold cases (PII); templates in repo are ok
 /data/culture/calibration/*.json
