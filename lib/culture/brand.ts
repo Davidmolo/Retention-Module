@@ -1,6 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 
-export const SURVEY_LOGO_CACHE_VERSION = "4";
+export const SURVEY_LOGO_CACHE_VERSION = "5";
 
 export function surveyLogoSrc(logoPath: string): string {
   if (logoPath.includes("?")) return logoPath;
@@ -38,10 +38,6 @@ export function cultureLogoPath(
   }
   if (path) return path.replace(/^\/culture\/logos\//, "/hire/logos/");
   return "/logo.png";
-}
-
-export function surveyLogoUsesDarkBackdrop(slug: string): boolean {
-  return BUNDLED_LOGO_SLUGS.has(slug.trim());
 }
 
 export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {
