@@ -40,7 +40,9 @@ import {
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
 import { cultureLogoPath, mapCultureBrand, publicConsentCopy } from "./brand";
-import { brandLogoApiPath, writeBrandLogoFile } from "./brandLogoStorage";
+import { writeBrandLogoFile } from "./brandLogoStorage";
+import { mkdir, writeFile } from "fs/promises";
+import { dirname, join } from "path";
 import type { CultureBrandPublic, CultureCompanyOption } from "./types";
 
 function slugify(title: string): string {
@@ -172,12 +174,17 @@ export async function saveCultureCompanyLogo(slug: string, file: File) {
   const company = await getCompanyBySlug(slug);
   if (!company) throw Object.assign(new Error("Company not found"), { status: 404 });
   await writeBrandLogoFile(slug, file);
-  const logoPath = brandLogoApiPath(slug);
+  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+  const buf = Buffer.from(await file.arrayBuffer());
+  const publicRel = `/hire/logos/${slug}.${ext}`;
+  const publicAbs = join(process.cwd(), "public", "hire", "logos", `${slug}.${ext}`);
+  await mkdir(dirname(publicAbs), { recursive: true });
+  await writeFile(publicAbs, buf);
   await getPool().query(
     `UPDATE culture_companies SET logo_path = ? WHERE id = ? LIMIT 1`,
-    [logoPath, company.id],
+    [publicRel, company.id],
   );
-  return logoPath;
+  return publicRel;
 }
 
 async function defaultCompany(): Promise<CompanyRow> {

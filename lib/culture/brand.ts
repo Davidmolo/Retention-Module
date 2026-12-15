@@ -16,13 +16,26 @@ export type CultureCompanyRow = RowDataPacket & {
   logo_path: string | null;
 };
 
+const BUNDLED_LOGO_SLUGS = new Set(["azfs", "ct-shop"]);
+
 export function cultureLogoPath(
-  _raw: string | null | undefined,
+  raw: string | null | undefined,
   slug?: string,
 ): string {
-  if (slug?.trim()) return brandLogoApiPath(slug.trim());
-  const path = _raw?.trim() || "/logo.png";
-  return path.replace(/^\/culture\/logos\//, "/hire/logos/");
+  const s = slug?.trim();
+  const path = raw?.trim();
+  if (path?.startsWith("/hire/logos/")) return path;
+  if (path?.startsWith("/api/culture/brand-logo/") && s) {
+    return brandLogoApiPath(s);
+  }
+  if (s && BUNDLED_LOGO_SLUGS.has(s)) return `/hire/logos/${s}.png`;
+  if (s === "xxii") return "/logo.png";
+  if (path) return path.replace(/^\/culture\/logos\//, "/hire/logos/");
+  return "/logo.png";
+}
+
+export function surveyLogoUsesDarkBackdrop(slug: string): boolean {
+  return BUNDLED_LOGO_SLUGS.has(slug.trim());
 }
 
 export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {

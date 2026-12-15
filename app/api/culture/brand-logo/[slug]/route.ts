@@ -14,7 +14,8 @@ export async function GET(
   return new Response(row.buf, {
     headers: {
       "Content-Type": row.contentType,
-      "Cache-Control": "public, max-age=3600",
+      "Content-Length": String(row.buf.length),
+      "Cache-Control": "public, max-age=86400",
     },
   });
 }
