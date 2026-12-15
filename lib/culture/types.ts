@@ -116,7 +116,6 @@ export type CultureBrandPublic = {
   name: string;
   legalName: string;
   logoPath: string;
-  logoOnDark: boolean;
 };
 
 export type CultureCompanyOption = {
