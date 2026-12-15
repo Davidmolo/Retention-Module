@@ -39,7 +39,7 @@ import {
   cultureInviteSurveyUrl,
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
-import { mapCultureBrand, publicConsentCopy } from "./brand";
+import { cultureLogoPath, mapCultureBrand, publicConsentCopy } from "./brand";
 import type { CultureBrandPublic, CultureCompanyOption } from "./types";
 
 function slugify(title: string): string {
@@ -142,7 +142,7 @@ export async function listCultureCompanies(): Promise<CultureCompanyOption[]> {
     slug: row.slug,
     name: row.name,
     legalName: row.legal_name?.trim() || row.name,
-    logoPath: row.logo_path?.trim() || "/logo.png",
+    logoPath: cultureLogoPath(row.logo_path),
     generalSurveyUrl: cultureGeneralSurveyUrl(row.slug),
   }));
 }

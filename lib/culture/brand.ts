@@ -5,7 +5,6 @@ export type CultureBrand = {
   name: string;
   legalName: string;
   logoPath: string;
-  logoOnDark: boolean;
 };
 
 export type CultureCompanyRow = RowDataPacket & {
@@ -16,16 +15,18 @@ export type CultureCompanyRow = RowDataPacket & {
   logo_path: string | null;
 };
 
-const DARK_LOGO_PREFIX = "/culture/logos/";
+export function cultureLogoPath(raw: string | null | undefined): string {
+  const path = raw?.trim() || "/logo.png";
+  return path.replace(/^\/culture\/logos\//, "/hire/logos/");
+}
 
 export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {
-  const logoPath = row.logo_path?.trim() || "/logo.png";
+  const logoPath = cultureLogoPath(row.logo_path);
   return {
     slug: row.slug,
     name: row.name,
     legalName: row.legal_name?.trim() || row.name,
     logoPath,
-    logoOnDark: logoPath.startsWith(DARK_LOGO_PREFIX),
   };
 }
 
