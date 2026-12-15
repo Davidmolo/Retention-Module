@@ -521,7 +521,6 @@ function SummaryTable({
                     <th className="px-3 py-3 font-medium">Not answered</th>
                     <th className="px-3 py-3 font-medium">Compliance %</th>
                     <th className="px-3 py-3 font-medium">Total fines</th>
-                    <th className="px-3 py-3 font-medium">Manual</th>
                     <th className="px-3 py-3 font-medium">N/A</th>
                   </>
                 ) : null}
@@ -585,7 +584,6 @@ function SummaryTable({
                         <td className="px-3 py-3 tabular-nums text-rose-700">{scored.notAnswered}</td>
                         <td className="px-3 py-3 tabular-nums">{scored.rate}%</td>
                         <td className="px-3 py-3 tabular-nums text-rose-700">{money(scored.fine)}</td>
-                        <td className="px-3 py-3 tabular-nums">{scored.manual}</td>
                         <td className="px-3 py-3 tabular-nums">{scored.na}</td>
                       </>
                     );
@@ -593,7 +591,7 @@ function SummaryTable({
                 </tr>
                 {open ? (
                   <tr className="bg-slate-50/80">
-                    <td colSpan={compliance?.length ? 16 : 10} className="px-4 py-3">
+                    <td colSpan={compliance?.length ? 15 : 10} className="px-4 py-3">
                       {claimError ? (
                         <p className="text-sm text-rose-600">{claimError}</p>
                       ) : !claims ? (
@@ -837,6 +835,69 @@ function DispatcherEmails({
   );
 }
 
+const DISPATCHER_COLLECTION_TREND = {
+  title: "Collection rate by month & week",
+  help:
+    "Shows paid ÷ approved by fleet week. Only months/weeks that still had at least one approved detention not yet paid are listed. This is not the same as the Paid / $ column above (that column is actual dollars collected).",
+  empty:
+    "No unpaid approved detentions in this filter — every approved claim is already paid, so there is no rate chart to show. See the Paid column above for how much was collected.",
+} as const;
+
+function DispatcherCollectionTrend({
+  trend,
+  trendError,
+  openMonth,
+  setOpenMonth,
+}: {
+  trend: DetentionDispatcherTrend | undefined;
+  trendError: string | null;
+  openMonth: string | null;
+  setOpenMonth: (value: string | null | ((current: string | null) => string | null)) => void;
+}) {
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <p className="text-xs font-semibold text-slate-700">
+        {DISPATCHER_COLLECTION_TREND.title}
+      </p>
+      <p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
+        {DISPATCHER_COLLECTION_TREND.help}
+      </p>
+      <div className="mt-2">
+        {trendError ? (
+          <p className="text-sm text-rose-600">{trendError}</p>
+        ) : !trend ? (
+          <p className="text-sm text-slate-500">Loading…</p>
+        ) : trend.months.length === 0 ? (
+          <p className="text-sm text-slate-500">{DISPATCHER_COLLECTION_TREND.empty}</p>
+        ) : (
+          <div className="space-y-2">
+            {trend.months.map((month) => (
+              <div key={month.key} className="space-y-2">
+                <RateBar
+                  bar={month}
+                  open={openMonth === month.key}
+                  onClick={() =>
+                    setOpenMonth((current) =>
+                      current === month.key ? null : month.key
+                    )
+                  }
+                />
+                {openMonth === month.key ? (
+                  <div className="space-y-1.5 pl-6">
+                    {month.weeks.map((week) => (
+                      <RateBar key={week.key} bar={week} />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DispatcherTable({
   rows,
   filterQuery,
@@ -923,7 +984,9 @@ function DispatcherTable({
           <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
             Submitted, answered, and not answered all use this filter window.
             Approved leaves out Denied. Total fines is $25 for each unanswered
-            email in that window. Click a name to see those emails.
+            email in that window. Click a name for detention emails and the
+            collection-rate chart (weeks with unpaid approved only; Paid column
+            is dollars collected).
           </p>
         </div>
         {rows.length ? (
@@ -974,7 +1037,6 @@ function DispatcherTable({
                   <div><dt className="text-slate-500">Not answered</dt><dd>{complianceFor(compliance, r.dispatcher).notAnswered}</dd></div>
                   <div><dt className="text-slate-500">Compliance</dt><dd>{complianceFor(compliance, r.dispatcher).rate}%</dd></div>
                   <div><dt className="text-slate-500">Total fines</dt><dd className="font-semibold text-rose-700">{money(unansweredFine(r.dispatcher))}</dd></div>
-                  <div><dt className="text-slate-500">Manual</dt><dd>{complianceFor(compliance, r.dispatcher).manual}</dd></div>
                   <div><dt className="text-slate-500">N/A</dt><dd>{complianceFor(compliance, r.dispatcher).na}</dd></div>
                 </dl>
                 {open ? (
@@ -988,13 +1050,12 @@ function DispatcherTable({
                         )?.items || []
                       }
                     />
-                    <p className="text-xs font-semibold text-slate-500">Collected</p>
-                    {trendError ? <p className="text-sm text-rose-600">{trendError}</p> : !trend ? <p className="text-sm text-slate-500">Loading…</p> : trend.months.length === 0 ? <p className="text-sm text-slate-500">No approved detentions in this range.</p> : trend.months.map((month) => (
-                      <div key={month.key}>
-                        <RateBar bar={month} open={openMonth === month.key} onClick={() => setOpenMonth((current) => current === month.key ? null : month.key)} />
-                        {openMonth === month.key ? <div className="mt-1 space-y-1 pl-2">{month.weeks.map((week) => <RateBar key={week.key} bar={week} />)}</div> : null}
-                      </div>
-                    ))}
+                    <DispatcherCollectionTrend
+                      trend={trend}
+                      trendError={trendError}
+                      openMonth={openMonth}
+                      setOpenMonth={setOpenMonth}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -1084,7 +1145,6 @@ function DispatcherTable({
                 <th className="px-3 py-3 font-bold" title="$25 for each unanswered email">
                   Total fines
                 </th>
-                <th className="px-3 py-3 font-bold">Manual</th>
                 <th className="px-3 py-3 font-bold">N/A</th>
               </tr>
             </thead>
@@ -1149,15 +1209,12 @@ function DispatcherTable({
                     {money(unansweredFine(r.dispatcher))}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
-                    {scored.manual}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
                     {scored.na}
                   </td>
                 </tr>
                 {open ? (
                   <tr className="bg-slate-50/80">
-                    <td colSpan={14} className="px-4 py-3">
+                    <td colSpan={13} className="px-4 py-3">
                       <DispatcherEmails
                         items={
                           compliance.find(
@@ -1167,41 +1224,12 @@ function DispatcherTable({
                           )?.items || []
                         }
                       />
-                      <p className="mb-2 mt-4 text-xs font-semibold text-slate-500">
-                        Collected
-                      </p>
-                      {trendError ? (
-                        <p className="text-sm text-rose-600">{trendError}</p>
-                      ) : !trend ? (
-                        <p className="text-sm text-slate-500">Loading…</p>
-                      ) : trend.months.length === 0 ? (
-                        <p className="text-sm text-slate-500">
-                          No approved detentions in this range.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {trend.months.map((month) => (
-                            <div key={month.key} className="space-y-2">
-                              <RateBar
-                                bar={month}
-                                open={openMonth === month.key}
-                                onClick={() =>
-                                  setOpenMonth((current) =>
-                                    current === month.key ? null : month.key
-                                  )
-                                }
-                              />
-                              {openMonth === month.key ? (
-                                <div className="space-y-1.5 pl-6">
-                                  {month.weeks.map((week) => (
-                                    <RateBar key={week.key} bar={week} />
-                                  ))}
-                                </div>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <DispatcherCollectionTrend
+                        trend={trend}
+                        trendError={trendError}
+                        openMonth={openMonth}
+                        setOpenMonth={setOpenMonth}
+                      />
                     </td>
                   </tr>
                 ) : null}
@@ -1407,7 +1435,6 @@ function MonthWeekBoard({
                   <th className="px-3 py-3 font-medium">Not answered</th>
                   <th className="px-3 py-3 font-medium">Compliance %</th>
                   <th className="px-3 py-3 font-medium">Total fines</th>
-                  <th className="px-3 py-3 font-medium">Manual</th>
                   <th className="px-3 py-3 font-medium">N/A</th>
                 </tr>
               </thead>
@@ -1452,12 +1479,11 @@ function MonthWeekBoard({
                         <td className="px-3 py-3 tabular-nums text-rose-700">{scored.notAnswered}</td>
                         <td className="px-3 py-3 tabular-nums">{scored.rate}%</td>
                         <td className="px-3 py-3 tabular-nums text-rose-700">{money(scored.fine)}</td>
-                        <td className="px-3 py-3 tabular-nums">{scored.manual}</td>
                         <td className="px-3 py-3 tabular-nums">{scored.na}</td>
                       </tr>
                       {open ? (
                         <tr className="bg-slate-50/80">
-                          <td colSpan={14} className="px-4 py-3">
+                          <td colSpan={13} className="px-4 py-3">
                             <SummaryTable
                               title="By week"
                               rows={monthWeeks}
