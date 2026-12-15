@@ -504,9 +504,9 @@ export function DetentionComplianceView({
               counted as not answered.
             </p>
           </div>
-          <div className="max-h-[40dvh] overflow-auto">
-            <table className="w-full table-fixed text-left text-xs sm:text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+          <div className="max-h-[40dvh] min-w-0 overflow-auto overscroll-x-contain">
+            <table className="w-full min-w-[36rem] text-left text-xs sm:text-sm">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-2 font-medium">Week</th>
                   <th className="px-4 py-2 font-medium">Received</th>

@@ -78,6 +78,13 @@ function FilterControl({
 const filterControlClass =
   "h-9 w-full rounded-lg border border-border bg-background px-2.5 text-sm outline-none focus:ring-2 focus:ring-[var(--xxii-brand,#1e4d9c)]";
 
+const tableScrollY =
+  "min-w-0 max-h-[min(50dvh,36rem)] overflow-auto overscroll-x-contain";
+const summaryTable =
+  "w-full min-w-[64rem] text-left text-xs sm:min-w-[72rem]";
+const dispatcherSummaryTable =
+  "w-full min-w-[82rem] text-left text-xs sm:min-w-[88rem]";
+
 type SortDir = "asc" | "desc";
 
 function SortTh<K extends string>({
@@ -107,11 +114,11 @@ function SortTh<K extends string>({
         type="button"
         onClick={() => onSort(col)}
         className={clsx(
-          "inline-flex max-w-full items-center gap-1 whitespace-normal text-left uppercase leading-tight tracking-wide transition-colors hover:text-slate-800",
+          "inline-flex max-w-full items-center gap-1 whitespace-nowrap text-left uppercase tracking-wide transition-colors hover:text-slate-800",
           active ? "text-slate-800" : "text-slate-500"
         )}
       >
-        <span className="truncate">{label}</span>
+        <span>{label}</span>
         {active ? (
           sortDir === "asc" ? (
             <ArrowUp size={12} className="shrink-0" />
@@ -336,7 +343,7 @@ function SummaryTable({
   };
 
   return (
-    <div className="xxii-card overflow-hidden">
+    <div className="xxii-card min-w-0 overflow-hidden">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-base font-semibold text-foreground">{title}</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -429,20 +436,14 @@ function SummaryTable({
             );
           })}
         </div>
-        <div className="hidden max-h-[min(50dvh,36rem)] overflow-auto xl:block">
-          <table className="w-full table-fixed text-left text-xs">
-            <colgroup>
-              <col className="w-[16%]" />
-              <col className="w-[10%]" />
-              <col className="w-[10%]" />
-              <col className="w-[12%]" />
-              <col className="w-[8%]" />
-              <col className="w-[12%]" />
-              <col className="w-[10%]" />
-              <col className="w-[11%]" />
-              <col className="w-[11%]" />
-            </colgroup>
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        <div className={clsx("hidden min-w-0 xl:block", tableScrollY)}>
+          <table
+            className={clsx(
+              summaryTable,
+              compliance?.length && "sm:min-w-[96rem]"
+            )}
+          >
+            <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <SortTh
                   label="Period"
@@ -747,8 +748,8 @@ function DispatcherEmails({
       {!shown.length ? (
         <p className="text-sm text-slate-500">No detention emails for this filter.</p>
       ) : (
-        <div className="max-h-80 overflow-auto rounded-lg border border-border bg-white">
-          <table className="w-full text-left text-xs">
+        <div className="max-h-80 min-w-0 overflow-auto rounded-lg border border-border bg-white">
+          <table className="w-full min-w-[52rem] text-left text-xs">
             <thead className="sticky top-0 bg-slate-50 text-slate-500">
               <tr>
                 <th className="px-3 py-2 font-medium">Email date</th>
@@ -975,7 +976,7 @@ function DispatcherTable({
   }, [rows, q, sortKey, sortDir, compliance]);
 
   return (
-    <div className="xxii-card overflow-hidden">
+    <div className="xxii-card min-w-0 overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-foreground">
@@ -1012,7 +1013,7 @@ function DispatcherTable({
         </div>
       ) : (
         <>
-        <div className="max-h-[55dvh] space-y-2 overflow-y-auto p-3 xl:hidden">
+        <div className="max-h-[55dvh] min-w-0 space-y-2 overflow-y-auto p-3 2xl:hidden">
           {filtered.map((r) => {
             const open = openName === r.dispatcher;
             const trend = trends[r.dispatcher];
@@ -1062,21 +1063,8 @@ function DispatcherTable({
             );
           })}
         </div>
-        <div className="hidden max-h-[min(50dvh,36rem)] overflow-auto xl:block">
-          <table className="w-full table-fixed text-left text-xs">
-            <colgroup>
-              <col className="w-[14%]" />
-              <col className="w-[8%]" />
-              <col className="w-[14%]" />
-              <col className="w-[14%]" />
-              <col className="w-[7%]" />
-              <col className="w-[8%]" />
-              <col className="w-[8%]" />
-              <col className="w-[7%]" />
-              <col className="w-[8%]" />
-              <col className="w-[8%]" />
-              <col className="w-[8%]" />
-            </colgroup>
+        <div className={clsx("hidden min-w-0 2xl:block", tableScrollY)}>
+          <table className={dispatcherSummaryTable}>
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <SortTh
@@ -1281,7 +1269,7 @@ function CustomersBilledTable({ rows }: { rows: DetentionPartyRow[] }) {
   }, [rows, q, sortKey, sortDir]);
 
   return (
-    <div className="xxii-card overflow-hidden">
+    <div className="xxii-card min-w-0 overflow-hidden">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground">
@@ -1334,8 +1322,8 @@ function CustomersBilledTable({ rows }: { rows: DetentionPartyRow[] }) {
             </div>
           ))}
         </div>
-        <div className="hidden max-h-[min(50dvh,36rem)] overflow-auto xl:block">
-          <table className="w-full table-fixed text-left text-xs">
+        <div className={clsx("hidden min-w-0 xl:block", tableScrollY)}>
+          <table className="w-full min-w-[44rem] text-left text-xs">
             <thead className="sticky top-0 z-10 bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
                 <SortTh label="Name" col="name" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
@@ -1408,7 +1396,7 @@ function MonthWeekBoard({
 
   return (
     <div className="space-y-3">
-      <div className="xxii-card overflow-hidden">
+      <div className="xxii-card min-w-0 overflow-hidden">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-base font-semibold text-foreground">By month</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -1419,9 +1407,9 @@ function MonthWeekBoard({
         {!months.length ? (
           <div className="p-6 text-sm text-muted-foreground">No data yet.</div>
         ) : (
-          <div className="overflow-auto">
-            <table className="w-full min-w-[980px] text-left text-xs">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+          <div className={tableScrollY}>
+            <table className="w-full min-w-[72rem] text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-3 font-medium">Month</th>
                   <th className="px-3 py-3 font-medium">Submitted</th>
@@ -1685,7 +1673,7 @@ export function DetentionSummaryView() {
         </Link>
       </div>
 
-      <div className="xxii-card overflow-hidden">
+      <div className="xxii-card min-w-0 overflow-hidden">
         <div className="space-y-3 border-b border-border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
