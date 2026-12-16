@@ -399,7 +399,7 @@ export function DetentionBoard() {
   );
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 max-w-full space-y-6 overflow-x-hidden">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
@@ -522,7 +522,7 @@ export function DetentionBoard() {
               className="h-10 w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-[var(--xxii-brand,#1e4d9c)]"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             <FilterControl label="Window">
               <select
                 value={days}
@@ -702,48 +702,53 @@ export function DetentionBoard() {
                 <option value="default">Open first, then newest</option>
               </select>
             </FilterControl>
-            <FilterControl label="Actions">
-              <div className="flex h-9 items-center gap-2">
-                <label className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap">
-                  <input
-                    type="checkbox"
-                    checked={awaitingOnly}
-                    onChange={(e) => {
-                      setAwaitingOnly(e.target.checked);
-                      if (e.target.checked) setFollowUpOnly(false);
-                      setPage(1);
-                    }}
-                  />
-                  Needs reply
-                </label>
-                <label
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap"
-                  title="Paid/Approved/Submitted amount in XXII vs OpenRoad detention on the same load (refreshes when OR load financials sync)"
-                >
-                  <input
-                    type="checkbox"
-                    checked={openRoadMismatch}
-                    onChange={(e) => {
-                      setOpenRoadMismatch(e.target.checked);
-                      setPage(1);
-                    }}
-                  />
-                  OR mismatch
-                </label>
-                <button
-                  type="button"
-                  disabled={syncing}
-                  onClick={() => void syncInbox()}
-                  className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-slate-700 whitespace-nowrap hover:bg-slate-50 disabled:opacity-50"
-                >
-                  <RefreshCw
-                    size={14}
-                    className={syncing ? "animate-spin" : ""}
-                  />
-                  Sync
-                </button>
-              </div>
-            </FilterControl>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:gap-3">
+            <span className="shrink-0 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+              Actions
+            </span>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <label className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  className="shrink-0"
+                  checked={awaitingOnly}
+                  onChange={(e) => {
+                    setAwaitingOnly(e.target.checked);
+                    if (e.target.checked) setFollowUpOnly(false);
+                    setPage(1);
+                  }}
+                />
+                Needs reply
+              </label>
+              <label
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap"
+                title="Paid/Approved/Submitted amount in XXII vs OpenRoad detention on the same load (refreshes when OR load financials sync)"
+              >
+                <input
+                  type="checkbox"
+                  className="shrink-0"
+                  checked={openRoadMismatch}
+                  onChange={(e) => {
+                    setOpenRoadMismatch(e.target.checked);
+                    setPage(1);
+                  }}
+                />
+                OR mismatch
+              </label>
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={() => void syncInbox()}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-slate-700 whitespace-nowrap hover:bg-slate-50 disabled:opacity-50"
+              >
+                <RefreshCw
+                  size={14}
+                  className={syncing ? "animate-spin" : ""}
+                />
+                Sync inbox
+              </button>
+            </div>
           </div>
         </div>
         {syncMsg ? (
@@ -798,8 +803,8 @@ export function DetentionBoard() {
 
         {items.length ? (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] table-fixed text-left text-sm">
+            <div className="max-w-full overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[72rem] table-fixed text-left text-sm">
                 <colgroup>
                   <col className="w-[14%]" />
                   <col className="w-[10%]" />
