@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { X } from "lucide-react";
-import { isCenturyGpLoadNumber } from "@/lib/detention/gpLoad";
+import { isCenturyGpLoadNumber } from "@/lib/detention/gpLoadFormat";
 
 function todayYmd(): string {
   const now = new Date();
