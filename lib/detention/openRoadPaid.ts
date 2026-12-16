@@ -1,3 +1,7 @@
+/** Numeric id after `/loads/` — SUBSTRING_INDEX works on MySQL 5.7 / MariaDB (no REGEXP_SUBSTR capture args). */
+const loadIdFromLinkSql = (detentionAlias: string) =>
+  `CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(${detentionAlias}.load_link, '/loads/', -1), '/', 1) AS UNSIGNED)`;
+
 /** Match gp_load on detention row, or OpenRoad load id from manual load_link. */
 export const OPENROAD_LOAD_MATCH_SQL = `(
   l.gp_load IS NOT NULL
@@ -6,9 +10,7 @@ export const OPENROAD_LOAD_MATCH_SQL = `(
 ) OR (
   d.load_link IS NOT NULL
   AND d.load_link LIKE '%/loads/%'
-  AND l.id = CAST(
-    REGEXP_SUBSTR(d.load_link, '/loads/([0-9]+)', 1, 1, 'c', 1) AS UNSIGNED
-  )
+  AND l.id = ${loadIdFromLinkSql("d")}
 )`;
 
 const OPENROAD_DETENTION_SQL = `
