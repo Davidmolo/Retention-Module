@@ -1,14 +1,30 @@
+/** Match gp_load on detention row, or OpenRoad load id from manual load_link. */
+export const OPENROAD_LOAD_MATCH_SQL = `(
+  l.gp_load IS NOT NULL
+  AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
+      REPLACE(REPLACE(TRIM(d.load_number), '#', ''), ' ', '')
+) OR (
+  d.load_link IS NOT NULL
+  AND d.load_link LIKE '%/loads/%'
+  AND l.id = CAST(
+    REGEXP_SUBSTR(d.load_link, '/loads/([0-9]+)', 1, 1, 'c', 1) AS UNSIGNED
+  )
+)`;
+
 const OPENROAD_DETENTION_SQL = `
   (SELECT lf.detention_sum
      FROM loads l
      INNER JOIN load_financials lf ON lf.load_id = l.id
-    WHERE l.gp_load IS NOT NULL
-      AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
-          REPLACE(REPLACE(TRIM(d.load_number), '#', ''), ' ', '')
+    WHERE ${OPENROAD_LOAD_MATCH_SQL}
     ORDER BY l.id DESC
     LIMIT 1)`;
 
 export { OPENROAD_DETENTION_SQL };
+
+export function openRoadLoadMatchSql(detentionAlias = "d"): string {
+  if (detentionAlias === "d") return OPENROAD_LOAD_MATCH_SQL;
+  return OPENROAD_LOAD_MATCH_SQL.replaceAll("d.", `${detentionAlias}.`);
+}
 
 const OPEN_ROAD_COMPARE_STATUSES = new Set(["Paid", "Approved", "Submitted"]);
 

@@ -11,6 +11,7 @@ import {
   uniqueCanonicalDispatchers,
 } from "@/lib/detention/dispatcherNames";
 import { rollupDetentionsByCustomer } from "@/lib/detention/customerBilled";
+import { openRoadLoadMatchSql } from "@/lib/detention/openRoadPaid";
 import { openRoadLoadHref } from "@/lib/detention/parseOpenRoadEmail";
 import { appendEmailDayFilters } from "@/lib/detention/dateFilters";
 import { weekOf, weekRange } from "@/lib/week";
@@ -400,9 +401,7 @@ export async function listDetentionPeriodClaims(
     `SELECT id, load_number, customer, dispatcher, driver_name, amount, status, load_link,
             COALESCE(email_date, created_at) AS when_at,
             (SELECT l.id FROM loads l
-              WHERE l.gp_load IS NOT NULL
-                AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
-                    REPLACE(REPLACE(TRIM(detentions.load_number), '#', ''), ' ', '')
+              WHERE ${openRoadLoadMatchSql("detentions")}
               ORDER BY l.id DESC
               LIMIT 1) AS openroad_load_id
        FROM detentions
@@ -580,9 +579,7 @@ export async function getDetentionComplianceByDispatcher(
        dispatcher, dispatcher_email,
        dispatcher_replied_at, dispatcher_compliance,
        (SELECT l.id FROM loads l
-          WHERE l.gp_load IS NOT NULL
-            AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
-                REPLACE(REPLACE(TRIM(detentions.load_number), '#', ''), ' ', '')
+          WHERE ${openRoadLoadMatchSql("detentions")}
           ORDER BY l.id DESC
           LIMIT 1) AS openroad_load_id
      FROM detentions
@@ -876,9 +873,7 @@ export async function getArComplianceGroup(): Promise<DetentionComplianceGroup> 
        dispatcher_replied_at, last_reply_from, last_reply_at,
        ar_replied_at, ar_compliance,
        (SELECT l.id FROM loads l
-          WHERE l.gp_load IS NOT NULL
-            AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
-                REPLACE(REPLACE(TRIM(detentions.load_number), '#', ''), ' ', '')
+          WHERE ${openRoadLoadMatchSql("detentions")}
           ORDER BY l.id DESC
           LIMIT 1) AS openroad_load_id
      FROM detentions

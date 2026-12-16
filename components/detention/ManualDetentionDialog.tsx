@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import clsx from "clsx";
 import { X } from "lucide-react";
+import { isCenturyGpLoadNumber } from "@/lib/detention/gpLoad";
 
 function todayYmd(): string {
   const now = new Date();
@@ -55,12 +57,45 @@ export function ManualDetentionDialog({
   const [amount, setAmount] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadHint, setLoadHint] = useState<string | null>(null);
+  const [loadFromTms, setLoadFromTms] = useState(false);
+
+  const resolveLoadFromLink = useCallback(async (link: string) => {
+    const trimmed = link.trim();
+    if (!trimmed.includes("openroad")) return null;
+    try {
+      const res = await fetch(
+        `/api/detention/gp-load?link=${encodeURIComponent(trimmed)}`,
+        { credentials: "include" }
+      );
+      const json = await res.json();
+      if (res.ok && json.ok && json.data.gpLoad) {
+        setLoadNumber(String(json.data.gpLoad));
+        setLoadFromTms(true);
+        setLoadHint(
+          `Century load ${json.data.gpLoad} from this OpenRoad link (used for OR mismatch).`
+        );
+        return String(json.data.gpLoad);
+      }
+      if (res.ok && json.ok && !json.data.gpLoad) {
+        setLoadFromTms(false);
+        setLoadHint(
+          "Load not in TMS yet — run Sync TMS loads, or type Century load # (2612-xxxxx) from OpenRoad."
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
+      const resolved = await resolveLoadFromLink(loadLink);
+      const loadNumberToSave = resolved || loadNumber.trim();
       const res = await fetch("/api/detention", {
         method: "POST",
         credentials: "include",
@@ -68,7 +103,7 @@ export function ManualDetentionDialog({
         body: JSON.stringify({
           customer,
           dispatcher,
-          loadNumber,
+          loadNumber: loadNumberToSave,
           loadLink,
           driverName,
           puLocation,
@@ -104,7 +139,8 @@ export function ManualDetentionDialog({
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               For a claim that did not come in on an automatic detention email.
-              An OpenRoad load link is required. Email date defaults to today.
+              Paste the OpenRoad load link — we look up the Century load # from TMS.
+              Do not use the customer load #.
             </p>
           </div>
           <button
@@ -147,23 +183,47 @@ export function ManualDetentionDialog({
               ))}
             </datalist>
           </Field>
-          <Field label="Load #">
-            <input
-              required
-              value={loadNumber}
-              onChange={(e) => setLoadNumber(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
           <Field label="OpenRoad load link">
             <input
               required
               type="url"
               value={loadLink}
-              onChange={(e) => setLoadLink(e.target.value)}
+              onChange={(e) => {
+                setLoadLink(e.target.value);
+                setLoadFromTms(false);
+                setLoadHint(null);
+              }}
+              onBlur={(e) => void resolveLoadFromLink(e.target.value)}
               placeholder="https://app.openroadtms.com/loads/…"
               className={inputClass}
             />
+          </Field>
+          <Field label="Century load # (from link)">
+            <input
+              value={loadNumber}
+              readOnly={loadFromTms}
+              onChange={(e) => {
+                if (loadFromTms) return;
+                setLoadNumber(e.target.value);
+                setLoadHint(null);
+              }}
+              placeholder={loadFromTms ? "" : "Filled from link, or 2612-00351 if TMS is behind"}
+              className={clsx(
+                inputClass,
+                loadFromTms && "bg-slate-50 text-slate-700"
+              )}
+            />
+            {loadHint ? (
+              <span className="text-xs text-slate-500">{loadHint}</span>
+            ) : loadNumber && !isCenturyGpLoadNumber(loadNumber) ? (
+              <span className="text-xs text-amber-700">
+                Not a Century load # — paste the OpenRoad link or fix after TMS sync.
+              </span>
+            ) : !loadNumber ? (
+              <span className="text-xs text-slate-500">
+                Required: paste OpenRoad link above first.
+              </span>
+            ) : null}
           </Field>
           <Field label="Driver">
             <input

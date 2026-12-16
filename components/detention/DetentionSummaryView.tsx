@@ -15,6 +15,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  Download,
   ExternalLink,
   Filter,
   Search,
@@ -43,6 +44,10 @@ import {
   scoreComplianceItems,
 } from "@/lib/detention/complianceRollup";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
+import {
+  downloadOneDispatcherComplianceCsv,
+  type ComplianceExportRange,
+} from "@/lib/detention/exportCompliance";
 import { SkeletonSummaryCards } from "@/components/ui/skeleton";
 import {
   appendDetentionEmailSearchParams,
@@ -702,10 +707,55 @@ function countMoney(count: number, amount: number) {
   return `${count} / ${money(amount)}`;
 }
 
-function DispatcherEmails({
+function complianceItemsFor(
+  groups: DetentionComplianceGroup[],
+  dispatcher: string
+): DetentionComplianceItem[] {
+  return (
+    groups.find(
+      (g) => g.dispatcher.toLowerCase() === dispatcher.toLowerCase()
+    )?.items || []
+  );
+}
+
+function DispatcherComplianceReportButton({
+  dispatcher,
   items,
+  range,
+  className,
 }: {
+  dispatcher: string;
   items: DetentionComplianceItem[];
+  range: ComplianceExportRange;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      title="Download CSV: fines, email dates, and loads not answered within 48h"
+      onClick={(e) => {
+        e.stopPropagation();
+        downloadOneDispatcherComplianceCsv(dispatcher, items, range);
+      }}
+      className={clsx(
+        "inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50",
+        className
+      )}
+    >
+      <Download size={12} />
+      Report
+    </button>
+  );
+}
+
+function DispatcherEmails({
+  dispatcher,
+  items,
+  exportRange,
+}: {
+  dispatcher: string;
+  items: DetentionComplianceItem[];
+  exportRange: ComplianceExportRange;
 }) {
   const [which, setWhich] = useState<"all" | "answered" | "missed">("all");
   const shown = items.filter((item) => {
@@ -723,6 +773,11 @@ function DispatcherEmails({
     <div className="mt-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-slate-500">Detention emails</span>
+        <DispatcherComplianceReportButton
+          dispatcher={dispatcher}
+          items={items}
+          range={exportRange}
+        />
         {(
           [
             ["all", "All"],
@@ -903,10 +958,12 @@ function DispatcherTable({
   rows,
   filterQuery,
   compliance,
+  exportRange,
 }: {
   rows: DetentionDispatcherSummary[];
   compliance: DetentionComplianceGroup[];
   filterQuery: string;
+  exportRange: ComplianceExportRange;
 }) {
   const [q, setQ] = useState("");
   const [sortKey, setSortKey] = useState<DispatcherSortKey>("collectedAmount");
@@ -985,9 +1042,9 @@ function DispatcherTable({
           <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
             Submitted, answered, and not answered all use this filter window.
             Approved leaves out Denied. Total fines is $25 for each unanswered
-            email in that window. Click a name for detention emails and the
-            collection-rate chart (weeks with unpaid approved only; Paid column
-            is dollars collected).
+            email in that window. Use Report next to a name to download a CSV for
+            accounting (fines and unanswered loads). Click a name for detention
+            emails and the collection-rate chart.
           </p>
         </div>
         {rows.length ? (
@@ -1019,15 +1076,22 @@ function DispatcherTable({
             const trend = trends[r.dispatcher];
             return (
               <div key={r.dispatcher} className="rounded-xl border border-border p-3">
-                <button
-                  type="button"
-                  onClick={() => void toggleDispatcher(r.dispatcher)}
-                  className="flex w-full items-center gap-2 text-left text-sm font-semibold text-[var(--xxii-brand,#1e4d9c)]"
-                >
-                  <ChevronDown size={14} className={clsx("shrink-0", open && "rotate-180")} />
-                  <span className="min-w-0 flex-1 truncate">{r.dispatcher}</span>
-                  <span className="shrink-0 tabular-nums">{r.collectionRate}%</span>
-                </button>
+                <div className="flex w-full items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void toggleDispatcher(r.dispatcher)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold text-[var(--xxii-brand,#1e4d9c)]"
+                  >
+                    <ChevronDown size={14} className={clsx("shrink-0", open && "rotate-180")} />
+                    <span className="min-w-0 flex-1 truncate">{r.dispatcher}</span>
+                    <span className="shrink-0 tabular-nums">{r.collectionRate}%</span>
+                  </button>
+                  <DispatcherComplianceReportButton
+                    dispatcher={r.dispatcher}
+                    items={complianceItemsFor(compliance, r.dispatcher)}
+                    range={exportRange}
+                  />
+                </div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
                   <div><dt className="text-slate-500">Submitted</dt><dd>{r.submitted}</dd></div>
                   <div><dt className="text-slate-500">Approved</dt><dd>{countMoney(r.approved, r.approvedAmount)}</dd></div>
@@ -1043,13 +1107,9 @@ function DispatcherTable({
                 {open ? (
                   <div className="mt-2 space-y-2 border-t border-border pt-2">
                     <DispatcherEmails
-                      items={
-                        compliance.find(
-                          (g) =>
-                            g.dispatcher.toLowerCase() ===
-                            r.dispatcher.toLowerCase()
-                        )?.items || []
-                      }
+                      dispatcher={r.dispatcher}
+                      items={complianceItemsFor(compliance, r.dispatcher)}
+                      exportRange={exportRange}
                     />
                     <DispatcherCollectionTrend
                       trend={trend}
@@ -1148,20 +1208,27 @@ function DispatcherTable({
                     className="truncate px-3 py-3 font-medium sm:px-4"
                     title={r.dispatcher}
                   >
-                    <button
-                      type="button"
-                      onClick={() => void toggleDispatcher(r.dispatcher)}
-                      className="inline-flex max-w-full items-center gap-1 text-left text-[var(--xxii-brand,#1e4d9c)] hover:underline"
-                    >
-                      <ChevronDown
-                        size={14}
-                        className={clsx(
-                          "shrink-0 text-slate-400",
-                          open && "rotate-180"
-                        )}
+                    <div className="flex flex-wrap items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void toggleDispatcher(r.dispatcher)}
+                        className="inline-flex min-w-0 max-w-full items-center gap-1 text-left text-[var(--xxii-brand,#1e4d9c)] hover:underline"
+                      >
+                        <ChevronDown
+                          size={14}
+                          className={clsx(
+                            "shrink-0 text-slate-400",
+                            open && "rotate-180"
+                          )}
+                        />
+                        <span className="truncate">{r.dispatcher}</span>
+                      </button>
+                      <DispatcherComplianceReportButton
+                        dispatcher={r.dispatcher}
+                        items={complianceItemsFor(compliance, r.dispatcher)}
+                        range={exportRange}
                       />
-                      <span className="truncate">{r.dispatcher}</span>
-                    </button>
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
                     {r.submitted}
@@ -1204,13 +1271,9 @@ function DispatcherTable({
                   <tr className="bg-slate-50/80">
                     <td colSpan={13} className="px-4 py-3">
                       <DispatcherEmails
-                        items={
-                          compliance.find(
-                            (g) =>
-                              g.dispatcher.toLowerCase() ===
-                              r.dispatcher.toLowerCase()
-                          )?.items || []
-                        }
+                        dispatcher={r.dispatcher}
+                        items={complianceItemsFor(compliance, r.dispatcher)}
+                        exportRange={exportRange}
                       />
                       <DispatcherCollectionTrend
                         trend={trend}
@@ -1901,6 +1964,7 @@ export function DetentionSummaryView() {
             rows={dispatchers}
             filterQuery={filterQuery}
             compliance={compliance}
+            exportRange={exportRange}
           />
           <DetentionComplianceView
             part="dispatcher"

@@ -12,8 +12,10 @@ import {
   adminOpenRoadAmount,
   OPENROAD_ADMIN_AMOUNT_SQL,
   OPENROAD_DETENTION_SQL,
+  OPENROAD_LOAD_MATCH_SQL,
   openRoadPaidMatch,
 } from "./openRoadPaid";
+import { resolveManualDetentionLoadNumber } from "./gpLoad";
 import {
   resolveArCompliance,
   resolveDispatcherCompliance,
@@ -175,9 +177,7 @@ function mapDetention(row: DetentionRow): Detention {
 
 const OPENROAD_LOAD_ID_SQL = `
   (SELECT l.id FROM loads l
-    WHERE l.gp_load IS NOT NULL
-      AND REPLACE(REPLACE(TRIM(l.gp_load), '#', ''), ' ', '') =
-          REPLACE(REPLACE(TRIM(d.load_number), '#', ''), ' ', '')
+    WHERE ${OPENROAD_LOAD_MATCH_SQL}
     ORDER BY l.id DESC
     LIMIT 1) AS openroad_load_id`;
 
@@ -1022,10 +1022,13 @@ export async function createManualDetention(input: {
 }): Promise<Detention> {
   const customer = input.customer.trim();
   const dispatcherName = input.dispatcher.trim();
-  const loadNumber = input.loadNumber.trim().replace(/^#/, "");
   const driverName = input.driverName.trim();
   const emailDate = input.emailDate.trim();
   const loadLink = input.loadLink.trim();
+  const loadNumber = await resolveManualDetentionLoadNumber({
+    loadNumber: input.loadNumber,
+    loadLink,
+  });
   if (!customer || !dispatcherName || !loadNumber || !driverName) {
     const err = new Error("Customer, dispatcher, load number, and driver are required");
     (err as Error & { status?: number }).status = 400;
