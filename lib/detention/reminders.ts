@@ -1591,29 +1591,42 @@ export async function runDispatcherComplianceMonthly(): Promise<{
   return { ok: true, skipped: false, emailed: 1 };
 }
 
-/** Monday. Each dispatcher gets only their unanswered detention emails and the fine total. */
+/** Monday. Each dispatcher: last week’s unanswered emails (48h closed) and fines. */
 export async function runDispatcherUnansweredWeekly(): Promise<{
   ok: boolean;
   skipped: boolean;
+  weekStart: string;
+  weekEnd: string;
   emailed: number;
   error?: string;
 }> {
   const force = env("DETENTION_WEEKLY_SUMMARY_FORCE") === "1";
+  const today = ymdInTz(new Date());
+  const { start: weekStart, end: weekEnd } = previousMondaySunday(today);
+  const empty = { ok: true, skipped: true, weekStart, weekEnd, emailed: 0 };
   if (!force && weekdayInTz(new Date()) !== "Monday") {
-    return { ok: true, skipped: true, emailed: 0 };
+    return empty;
   }
-  const groups = await getDetentionComplianceByDispatcher();
+  const groups = await getDetentionComplianceByDispatcher({
+    emailFrom: weekStart,
+    emailTo: weekEnd,
+  });
+  const startLabel = formatPrettyDate(weekStart);
+  const endLabel = formatPrettyDate(weekEnd);
+  const weekLabel = `${startLabel} – ${endLabel}`;
   let emailed = 0;
   let error: string | undefined;
   for (const g of groups) {
-    const missed = g.items.filter((item) => item.dispatcherCompliance === "missed");
+    const missed = g.items.filter(
+      (item) => item.dispatcherCompliance === "missed"
+    );
     const to = withoutArt(parseEmails(g.dispatcherEmail || ""));
     if (!missed.length || !to.length) continue;
     const fine = missed.length * DISPATCHER_UNANSWERED_FINE;
     const text = [
       `Hi ${g.dispatcher},`,
       "",
-      "These are your unanswered detention emails.",
+      `Last week (${weekLabel}): detention emails with no dispatcher or Art reply within 48 hours.`,
       `Potential charges: $${fine} ($${DISPATCHER_UNANSWERED_FINE} each).`,
       "",
       missedProofLines(missed),
@@ -1621,21 +1634,21 @@ export async function runDispatcherUnansweredWeekly(): Promise<{
     const proof = missedProofLines(missed);
     const body = `
       <p>Hi ${escapeHtml(g.dispatcher)},</p>
-      <p>These are your unanswered detention emails.</p>
+      <p>Last week (<strong>${escapeHtml(weekLabel)}</strong>): detention emails with no dispatcher or Art reply within 48 hours.</p>
       <p>Potential charges: <strong>$${fine}</strong> ($${DISPATCHER_UNANSWERED_FINE} each).</p>
       <p style="margin-top:12px;white-space:pre-wrap;line-height:1.5">${escapeHtml(proof)}</p>
     `;
     const html = brandedDetentionEmail("Unanswered detention emails", body);
     const send = await sendAppEmail({
       to,
-      subject: `[XXII Detention] Your unanswered detention emails — $${fine}`,
+      subject: `[XXII Detention] Last week unanswered — $${fine} (${weekStart} to ${weekEnd})`,
       text,
       html,
     });
     if (!send.ok) error = send.error || "send failed";
     else emailed += 1;
   }
-  return { ok: !error, skipped: false, emailed, error };
+  return { ok: !error, skipped: false, weekStart, weekEnd, emailed, error };
 }
 
 /** @deprecated Prefer runDetentionComplianceDigests — kept for existing cron imports. */

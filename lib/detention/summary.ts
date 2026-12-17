@@ -12,9 +12,8 @@ import {
 } from "@/lib/detention/dispatcherNames";
 import { rollupDetentionsByCustomer } from "@/lib/detention/customerBilled";
 import {
-  adminOpenRoadAmount,
+  openRoadLoadHasDetention,
   openRoadLoadMatchSql,
-  openRoadPaidMatch,
 } from "@/lib/detention/openRoadPaid";
 import { openRoadLoadHref } from "@/lib/detention/parseOpenRoadEmail";
 import { appendEmailDayFilters } from "@/lib/detention/dateFilters";
@@ -691,23 +690,15 @@ export async function getDetentionComplianceByDispatcher(
       hasDispatcherEmail,
       hasDetentionEmail,
     });
-  // Paid, no logged reply, and admin $ matches OpenRoad (no OR mismatch) — no dispatcher fine.
+    // OpenRoad has detention on the load — no dispatcher fine even with no email reply.
     if (
-      status === "Paid" &&
       !repliedAt &&
       compliance === "missed" &&
-      openRoadPaidMatch(
-        status,
-        adminOpenRoadAmount({
-          status,
-          settledAmount:
-            r.settled_amount == null ? null : Number(r.settled_amount),
-          amount: r.amount == null ? null : Number(r.amount),
-        }),
+      openRoadLoadHasDetention(
         r.openroad_detention_sum == null
           ? null
           : Number(r.openroad_detention_sum)
-      ) !== false
+      )
     ) {
       compliance = "n/a";
     }

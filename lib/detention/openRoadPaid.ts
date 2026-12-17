@@ -48,6 +48,14 @@ export function adminPaidAmount(opts: {
   return adminOpenRoadAmount(opts);
 }
 
+/** OpenRoad load_financials.detention_sum on a matched load (Mantas: no dispatcher fine). */
+export function openRoadLoadHasDetention(
+  openRoadDetention: number | null | undefined
+): boolean {
+  const v = openRoadDetention == null ? null : Number(openRoadDetention);
+  return v != null && Number.isFinite(v) && v >= 0.02;
+}
+
 /** false = OR mismatch label on the board; null = not applicable (non-Paid). */
 export function openRoadPaidMatch(
   status: string,

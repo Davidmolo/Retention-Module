@@ -7,8 +7,8 @@
  *   nobody follows up again. Art’s reply also counts as answered.
  * - missed: no dispatcher or Art reply after 48h
  * - n/a: cannot evaluate (hand-added / no email thread, etc.)
- * - Paid with no logged reply: missed (fined) unless admin received $ matches
- *   OpenRoad on the load (no OR mismatch) — then n/a, no fine.
+ * - No reply after 48h: missed (fined) unless OpenRoad has detention on the
+ *   matched load — then n/a, no fine.
  * - Manual / no detention email thread is n/a (not answered or answered).
  *
  * Accounts Receivable (ar@):

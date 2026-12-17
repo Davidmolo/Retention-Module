@@ -1487,8 +1487,8 @@ function MonthWeekBoard({
             One date per claim (email received, or created if no email).
             Submitted = Not denied + Denied. Email detentions = Not denied −
             Manually added. Answered + Not answered + N/A = Email detentions.
-            Paid with no logged reply counts as not answered unless XXII received
-            matches OpenRoad (no OR mismatch) — then no fine. Hand-entered is
+            No $25 fine when OpenRoad has detention on that load (even with no
+            email reply). Hand-entered is
             not scored or fined.
           </p>
         </div>
