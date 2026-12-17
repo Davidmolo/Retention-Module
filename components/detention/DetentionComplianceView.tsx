@@ -434,7 +434,7 @@ export function DetentionComplianceView({
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {part === "dispatcher"
-              ? "Pick a dispatcher on the left. Hand-added detentions are not scored as answered or unanswered. Paid without a logged reply counts as not answered for fines."
+              ? "Pick a dispatcher on the left. Hand-added is not answered or unanswered. Paid, no reply: not answered ($25) unless received matches OpenRoad (no OR mismatch)."
               : "AR has 48 hours to reply after the dispatcher or Art replies."}
           </p>
         </div>

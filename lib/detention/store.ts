@@ -10,8 +10,8 @@ import { appendEmailDayFilters } from "./dateFilters";
 import { assertPaidHasReceivedAmount } from "./amounts";
 import {
   adminOpenRoadAmount,
-  OPENROAD_ADMIN_AMOUNT_SQL,
   OPENROAD_DETENTION_SQL,
+  OPENROAD_MISMATCH_SQL,
   OPENROAD_LOAD_MATCH_SQL,
   openRoadPaidMatch,
 } from "./openRoadPaid";
@@ -212,7 +212,7 @@ export type ListDetentionsOpts = {
   emailTo?: string;
   /** Only claims with email/created date within the last N days (0 = all). */
   days?: number;
-  /** Paid/Approved/Submitted where admin amount ≠ OpenRoad detention_sum (incl. missing OR). */
+  /** Paid rows where received amount ≠ OpenRoad detention_sum (incl. missing OR). */
   openRoadMismatch?: boolean;
   sort?: DetentionSort;
   /** 1-based page number */
@@ -268,12 +268,7 @@ function buildDetentionListWhere(opts: ListDetentionsOpts): {
   }
   appendEmailDayFilters(conds, params, opts, EMAIL_DAY_EXPR);
   if (opts.openRoadMismatch) {
-    conds.push("d.status IN ('Paid','Approved','Submitted')");
-    conds.push(`${OPENROAD_ADMIN_AMOUNT_SQL} >= 0.02`);
-    conds.push(`(
-      ${OPENROAD_DETENTION_SQL} IS NULL
-      OR ABS(${OPENROAD_ADMIN_AMOUNT_SQL} - COALESCE(${OPENROAD_DETENTION_SQL}, 0)) >= 0.02
-    )`);
+    conds.push(OPENROAD_MISMATCH_SQL);
   }
   if (opts.search?.trim()) {
     const q = `%${opts.search.trim()}%`;

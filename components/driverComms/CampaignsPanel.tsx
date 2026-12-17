@@ -41,7 +41,17 @@ export function CampaignsPanel() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [openTitle, setOpenTitle] = useState("");
-  const [openClickCount, setOpenClickCount] = useState(0);
+  const [openBody, setOpenBody] = useState("");
+  const [openStats, setOpenStats] = useState<{
+    sentCount: number;
+    deliveredCount: number;
+    failedCount: number;
+    skippedCount: number;
+    clickCount: number;
+    replyCount: number;
+    status?: string;
+    scheduledAt?: string | null;
+  } | null>(null);
   const [drivers, setDrivers] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [driverQuery, setDriverQuery] = useState("");
@@ -148,9 +158,20 @@ export function CampaignsPanel() {
     const res = await fetch(`/api/driver-comms/campaigns/${id}`);
     const json = await res.json();
     if (!json.ok) return;
-    setOpenTitle(json.data.campaign.title || "");
-    setOpenClickCount(Number(json.data.campaign.clickCount ?? 0));
-    setReplies(json.data.campaign.replies || []);
+    const c = json.data.campaign;
+    setOpenTitle(c.title || "");
+    setOpenBody(c.body || "");
+    setOpenStats({
+      sentCount: Number(c.sentCount ?? 0),
+      deliveredCount: Number(c.deliveredCount ?? 0),
+      failedCount: Number(c.failedCount ?? 0),
+      skippedCount: Number(c.skippedCount ?? 0),
+      clickCount: Number(c.clickCount ?? 0),
+      replyCount: Number(c.replyCount ?? c.replies?.length ?? 0),
+      status: c.status,
+      scheduledAt: c.scheduledAt,
+    });
+    setReplies(c.replies || []);
     await load();
   }
 
@@ -297,9 +318,33 @@ export function CampaignsPanel() {
       {openId ? (
         <section className="xxii-card p-4">
           <h2 className="text-sm font-bold">{openTitle}</h2>
-          <p className="mt-1 text-xs text-[var(--xxii-muted)]">
-            {openClickCount > 0 ? `${openClickCount} link click(s) on this campaign. ` : ""}
-            Only drivers who answered this campaign are listed.
+          {openStats ? (
+            <p className="mt-1 text-xs text-[var(--xxii-muted)]">
+              {openStats.status === "scheduled"
+                ? `Scheduled ${openStats.scheduledAt ? new Date(openStats.scheduledAt).toLocaleString() : ""}`
+                : openStats.sentCount < 0
+                  ? "Sending…"
+                  : [
+                      `Sent ${openStats.sentCount}`,
+                      openStats.deliveredCount > 0
+                        ? `received ${openStats.deliveredCount}`
+                        : "",
+                      openStats.failedCount ? `failed ${openStats.failedCount}` : "",
+                      openStats.skippedCount ? `skipped ${openStats.skippedCount}` : "",
+                      `clicks ${openStats.clickCount}`,
+                      `replies ${openStats.replyCount}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+            </p>
+          ) : null}
+          {openBody ? (
+            <div className="mt-3 whitespace-pre-wrap rounded-lg border border-[var(--xxii-line)] bg-slate-50/80 p-3 text-sm text-[var(--xxii-text)]">
+              {openBody}
+            </div>
+          ) : null}
+          <p className="mt-3 text-xs text-[var(--xxii-muted)]">
+            Only drivers who answered this campaign are listed below.
           </p>
           {!replies.length ? (
             <p className="mt-3 text-sm text-[var(--xxii-muted)]">No replies yet.</p>

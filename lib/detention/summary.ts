@@ -11,7 +11,11 @@ import {
   uniqueCanonicalDispatchers,
 } from "@/lib/detention/dispatcherNames";
 import { rollupDetentionsByCustomer } from "@/lib/detention/customerBilled";
-import { openRoadLoadMatchSql } from "@/lib/detention/openRoadPaid";
+import {
+  adminOpenRoadAmount,
+  openRoadLoadMatchSql,
+  openRoadPaidMatch,
+} from "@/lib/detention/openRoadPaid";
 import { openRoadLoadHref } from "@/lib/detention/parseOpenRoadEmail";
 import { appendEmailDayFilters } from "@/lib/detention/dateFilters";
 import { weekOf, weekRange } from "@/lib/week";
@@ -566,22 +570,24 @@ export async function getDetentionComplianceByDispatcher(
 ): Promise<DetentionComplianceGroup[]> {
   const pool = getPool();
   const windowSql = filters ? buildSummaryWhere(filters) : null;
-  const whereSql = [
-    "dispatcher IS NOT NULL AND TRIM(dispatcher) <> ''",
-    windowSql?.whereSql,
-  ]
-    .filter(Boolean)
-    .join(" AND ");
+  const whereSql = [windowSql?.whereSql].filter(Boolean).join(" AND ") || "1=1";
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        id, customer, load_number, shipment_number, driver_name, amount, status,
-       email_date, thread_url, thread_id, message_id, source, load_link,
+       email_date, created_at, thread_url, thread_id, message_id, source, load_link,
        dispatcher, dispatcher_email,
        dispatcher_replied_at, dispatcher_compliance,
+       settled_amount,
        (SELECT l.id FROM loads l
           WHERE ${openRoadLoadMatchSql("detentions")}
           ORDER BY l.id DESC
-          LIMIT 1) AS openroad_load_id
+          LIMIT 1) AS openroad_load_id,
+       (SELECT lf.detention_sum
+          FROM loads l
+         INNER JOIN load_financials lf ON lf.load_id = l.id
+         WHERE ${openRoadLoadMatchSql("detentions")}
+         ORDER BY l.id DESC
+         LIMIT 1) AS openroad_detention_sum
      FROM detentions
      WHERE ${whereSql}
      ORDER BY dispatcher ASC, COALESCE(email_date, created_at) DESC`,
@@ -610,7 +616,10 @@ export async function getDetentionComplianceByDispatcher(
   }
 
   for (const r of rows) {
-    const dispatcher = canonicalDispatcherName(String(r.dispatcher).trim());
+    const rawDisp = String(r.dispatcher || "").trim();
+    const dispatcher = rawDisp
+      ? canonicalDispatcherName(rawDisp)
+      : "Unassigned";
     const key = dispatcher.toLowerCase();
     raws.push({ r, dispatcher, key });
     const email = String(r.dispatcher_email || "")
@@ -643,7 +652,8 @@ export async function getDetentionComplianceByDispatcher(
     }
     const g = groups.get(key)!;
 
-    const emailDate = r.email_date ? new Date(r.email_date) : null;
+    const whenRaw = r.email_date ?? r.created_at;
+    const emailDate = whenRaw ? new Date(whenRaw) : null;
     const repliedAt = r.dispatcher_replied_at
       ? new Date(r.dispatcher_replied_at)
       : null;
@@ -672,14 +682,35 @@ export async function getDetentionComplianceByDispatcher(
         String(r.thread_url || "").trim()
     );
     const hasDetentionEmail = source !== "manual" && hasThread;
-    const compliance = resolveDispatcherComplianceWithin48h({
-      status: String(r.status || ""),
+    const status = String(r.status || "");
+    let compliance = resolveDispatcherComplianceWithin48h({
+      status,
       emailDate,
       repliedAt,
       stored,
       hasDispatcherEmail,
       hasDetentionEmail,
     });
+  // Paid, no logged reply, and admin $ matches OpenRoad (no OR mismatch) — no dispatcher fine.
+    if (
+      status === "Paid" &&
+      !repliedAt &&
+      compliance === "missed" &&
+      openRoadPaidMatch(
+        status,
+        adminOpenRoadAmount({
+          status,
+          settledAmount:
+            r.settled_amount == null ? null : Number(r.settled_amount),
+          amount: r.amount == null ? null : Number(r.amount),
+        }),
+        r.openroad_detention_sum == null
+          ? null
+          : Number(r.openroad_detention_sum)
+      ) !== false
+    ) {
+      compliance = "n/a";
+    }
 
     if (hasDetentionEmail && !hadEmailOnRow && dispatcherEmail) {
       emailBackfill.push({ id: String(r.id), email: dispatcherEmail });

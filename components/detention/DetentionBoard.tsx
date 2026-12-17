@@ -126,6 +126,7 @@ function KpiCard({
   title,
   value,
   hint,
+  subHint,
   active,
   onClick,
   tone = "default",
@@ -133,6 +134,7 @@ function KpiCard({
   title: string;
   value: string;
   hint?: string;
+  subHint?: string;
   active?: boolean;
   onClick?: () => void;
   tone?: "default" | "warn" | "good" | "risk";
@@ -165,6 +167,9 @@ function KpiCard({
         <div className="mt-1 text-xs text-slate-500" title={hint}>
           {hint}
         </div>
+      ) : null}
+      {subHint ? (
+        <div className="mt-0.5 text-[10px] leading-snug text-slate-500">{subHint}</div>
       ) : null}
     </button>
   );
@@ -476,6 +481,7 @@ export function DetentionBoard() {
             title="Received"
             value={money(kpis.paidReceived ?? 0)}
             hint={`${kpis.paid} paid`}
+            subHint={`Without OR mismatch: ${money(kpis.paidReceivedExclOrMismatch ?? 0)}`}
             tone="good"
             active={status === "Paid" && !awaitingOnly && !followUpOnly}
             onClick={() =>
@@ -723,7 +729,7 @@ export function DetentionBoard() {
               </label>
               <label
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-slate-600 whitespace-nowrap"
-                title="Paid/Approved/Submitted amount in XXII vs OpenRoad detention on the same load (refreshes when OR load financials sync)"
+                title="Paid received amount in XXII vs OpenRoad detention on the same load (refreshes when OR load financials sync)"
               >
                 <input
                   type="checkbox"

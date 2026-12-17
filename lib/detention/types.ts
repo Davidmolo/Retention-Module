@@ -222,6 +222,8 @@ export type DetentionKpis = {
   paidExpected: number;
   /** Actually received on Paid claims (settled_amount only). */
   paidReceived: number;
+  /** Received on Paid claims excluding rows with the OR mismatch label. */
+  paidReceivedExclOrMismatch: number;
   /** Paid count ÷ all detentions, one decimal. */
   paidRate: number;
   /** Art Ops Tasks parity (windowed — usually last 90 days). */

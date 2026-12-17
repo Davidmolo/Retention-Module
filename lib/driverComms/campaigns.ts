@@ -235,6 +235,12 @@ async function deliverCampaign(id: string) {
   const title = String(row?.title || "");
   const rawBody = String(row?.body || "");
   const { body, linkCount } = await buildTrackedSmsBody(id, rawBody);
+  if (body !== rawBody) {
+    await pool.query(`UPDATE driver_comms_campaigns SET body = ? WHERE id = ?`, [
+      body,
+      id,
+    ]);
+  }
   let chosen: string[] | null = null;
   if (row?.driver_ids_json) {
     try {
@@ -343,11 +349,21 @@ export async function sendDueCampaigns() {
 
 export async function getCampaign(id: string, viewerUserId: number) {
   const pool = getPool();
-  const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT id, title, body, created_by_name, created_by_user_id, sent_count, created_at
-       FROM driver_comms_campaigns WHERE id = ? LIMIT 1`,
-    [id]
-  );
+  let rows: RowDataPacket[];
+  try {
+    [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, title, body, created_by_name, created_by_user_id, sent_count,
+              delivered_count, failed_count, skipped_count, status, scheduled_at, created_at
+         FROM driver_comms_campaigns WHERE id = ? LIMIT 1`,
+      [id]
+    );
+  } catch {
+    [rows] = await pool.query<RowDataPacket[]>(
+      `SELECT id, title, body, created_by_name, created_by_user_id, sent_count, created_at
+         FROM driver_comms_campaigns WHERE id = ? LIMIT 1`,
+      [id]
+    );
+  }
   const campaign = rows[0];
   if (!campaign) return null;
   const mine = Number(campaign.created_by_user_id) === viewerUserId;
@@ -369,6 +385,11 @@ export async function getCampaign(id: string, viewerUserId: number) {
   const drivers = await getGpAdapter().listDrivers({ includeInactive: true });
   const names = new Map(drivers.map((d) => [String(d.id), d.name]));
   const clickCount = await campaignClickTotal(id);
+  const [replyCountRows] = await pool.query<RowDataPacket[]>(
+    `SELECT COUNT(*) AS c FROM driver_comms_campaign_replies WHERE campaign_id = ?`,
+    [id]
+  );
+  const replyCount = Number(replyCountRows[0]?.c || 0);
   return {
     id: String(campaign.id),
     title: String(campaign.title),
@@ -376,7 +397,18 @@ export async function getCampaign(id: string, viewerUserId: number) {
     createdByName: String(campaign.created_by_name),
     mine,
     sentCount: Number(campaign.sent_count || 0),
+    deliveredCount: Number(campaign.delivered_count || 0),
+    failedCount: Number(campaign.failed_count || 0),
+    skippedCount: Number(campaign.skipped_count || 0),
     clickCount,
+    replyCount,
+    status: String(campaign.status || "sent"),
+    scheduledAt: campaign.scheduled_at
+      ? new Date(campaign.scheduled_at).toISOString()
+      : null,
+    createdAt: campaign.created_at
+      ? new Date(campaign.created_at).toISOString()
+      : "",
     replies: replies.map((row) => ({
       id: String(row.id),
       driverId: String(row.driver_id),

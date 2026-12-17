@@ -43,6 +43,7 @@ import {
   inWeekKey,
   scoreComplianceItems,
 } from "@/lib/detention/complianceRollup";
+import { detentionEmailPoolCount } from "@/lib/detention/periodBuckets";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import {
   downloadOneDispatcherComplianceCsv,
@@ -240,6 +241,7 @@ function SummaryTable({
         fine: 0,
         manual: 0,
         na: 0,
+        emailScored: 0,
       };
     }
     if (kind === "month") {
@@ -358,7 +360,7 @@ function SummaryTable({
           <p className="mt-1 text-xs text-muted-foreground">{weekLimitNote}</p>
         ) : null}
         <p className="mt-1 text-xs text-muted-foreground">
-          Submitted includes denied. Approved leaves denied out. % collected is
+          Submitted includes denied. Not denied leaves denied out. % collected is
           paid claims divided by approved. Click a {kind} to see its approved
           detentions. The in-progress period is marked{" "}
           <span className="font-semibold text-sky-800">{currentBadge}</span>.
@@ -397,7 +399,7 @@ function SummaryTable({
                 ) : null}
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
                   <div><dt className="text-slate-500">Submitted</dt><dd className="tabular-nums">{r.submitted}</dd></div>
-                  <div><dt className="text-slate-500">Approved</dt><dd className="tabular-nums">{r.approved}</dd></div>
+                  <div><dt className="text-slate-500">Not denied</dt><dd className="tabular-nums">{r.approved}</dd></div>
                   <div><dt className="text-slate-500">Manually added</dt><dd className="tabular-nums">{countMoney(r.manual, r.manualAmount)}</dd></div>
                   <div><dt className="text-slate-500">Submitted $</dt><dd className="tabular-nums">{money(r.submittedAmount)}</dd></div>
                   <div><dt className="text-slate-500">Paid</dt><dd className="tabular-nums">{r.paid}</dd></div>
@@ -466,13 +468,25 @@ function SummaryTable({
                   title="Every claim received, including denied"
                 />
                 <SortTh
-                  label="Approved"
+                  label="Not denied"
                   col="approved"
                   sortKey={sortKey}
                   sortDir={sortDir}
                   onSort={onSort}
-                  title="Approved detentions. Denied is left out. % collected uses this count."
+                  title="All claims except Denied. Includes manually added."
                 />
+                <th
+                  className="px-3 py-3 font-medium"
+                  title="Submitted minus Not denied"
+                >
+                  Denied
+                </th>
+                <th
+                  className="px-3 py-3 font-medium"
+                  title="Not denied minus Manually added — same pool as Answered + Not answered + N/A"
+                >
+                  Email detentions
+                </th>
                 <th className="px-3 py-3 font-medium" title="Hand-added in XXII — not compliance scored">
                   Manually added
                 </th>
@@ -569,6 +583,12 @@ function SummaryTable({
                   </td>
                   <td className="px-4 py-3 tabular-nums">{r.submitted}</td>
                   <td className="px-4 py-3 tabular-nums">{r.approved}</td>
+                  <td className="px-4 py-3 tabular-nums text-slate-600">
+                    {r.submitted - r.approved}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums font-medium text-slate-800">
+                    {detentionEmailPoolCount(r.approved, r.manual)}
+                  </td>
                   <td className="px-4 py-3 tabular-nums">
                     {countMoney(r.manual, r.manualAmount)}
                   </td>
@@ -597,7 +617,7 @@ function SummaryTable({
                 </tr>
                 {open ? (
                   <tr className="bg-slate-50/80">
-                    <td colSpan={compliance?.length ? 15 : 10} className="px-4 py-3">
+                    <td colSpan={compliance?.length ? 17 : 12} className="px-4 py-3">
                       {claimError ? (
                         <p className="text-sm text-rose-600">{claimError}</p>
                       ) : !claims ? (
@@ -1040,8 +1060,9 @@ function DispatcherTable({
             By dispatcher
           </h2>
           <p className="mt-0.5 max-w-xl text-xs text-muted-foreground">
-            Submitted, answered, and not answered all use this filter window.
-            Approved leaves out Denied. Total fines is $25 for each unanswered
+            Same date rules as the month table: Answered + Not answered + N/A =
+            Email detentions (Not denied − Manually added). Total fines is $25
+            for each not answered
             email in that window. Use Report next to a name to download a CSV for
             accounting (fines and unanswered loads). Click a name for detention
             emails and the collection-rate chart.
@@ -1463,20 +1484,26 @@ function MonthWeekBoard({
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-base font-semibold text-foreground">By month</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Months first. Manually added is hand-entered in XXII (not compliance
-            scored). Paid without a logged reply counts as not answered.
+            One date per claim (email received, or created if no email).
+            Submitted = Not denied + Denied. Email detentions = Not denied −
+            Manually added. Answered + Not answered + N/A = Email detentions.
+            Paid with no logged reply counts as not answered unless XXII received
+            matches OpenRoad (no OR mismatch) — then no fine. Hand-entered is
+            not scored or fined.
           </p>
         </div>
         {!months.length ? (
           <div className="p-6 text-sm text-muted-foreground">No data yet.</div>
         ) : (
           <div className={tableScrollY}>
-            <table className="w-full min-w-[72rem] text-left text-xs">
+            <table className="w-full min-w-[80rem] text-left text-xs">
               <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-3 py-3 font-medium">Month</th>
                   <th className="px-3 py-3 font-medium">Submitted</th>
-                  <th className="px-3 py-3 font-medium">Approved</th>
+                  <th className="px-3 py-3 font-medium">Not denied</th>
+                  <th className="px-3 py-3 font-medium">Denied</th>
+                  <th className="px-3 py-3 font-medium">Email detentions</th>
                   <th className="px-3 py-3 font-medium">Manually added</th>
                   <th className="px-3 py-3 font-medium">Paid</th>
                   <th className="px-3 py-3 font-medium">Rate %</th>
@@ -1517,6 +1544,12 @@ function MonthWeekBoard({
                         <td className="px-3 py-3 tabular-nums">
                           {countMoney(month.approved, month.approvedAmount)}
                         </td>
+                        <td className="px-3 py-3 tabular-nums text-slate-600">
+                          {month.submitted - month.approved}
+                        </td>
+                        <td className="px-3 py-3 tabular-nums font-semibold text-slate-800">
+                          {detentionEmailPoolCount(month.approved, month.manual)}
+                        </td>
                         <td className="px-3 py-3 tabular-nums text-slate-700">
                           {countMoney(month.manual, month.manualAmount)}
                         </td>
@@ -1534,7 +1567,7 @@ function MonthWeekBoard({
                       </tr>
                       {open ? (
                         <tr className="bg-slate-50/80">
-                          <td colSpan={13} className="px-4 py-3">
+                          <td colSpan={15} className="px-4 py-3">
                             <SummaryTable
                               title="By week"
                               rows={monthWeeks}

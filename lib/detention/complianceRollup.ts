@@ -1,6 +1,10 @@
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
+import {
+  detentionInWeekKey,
+  detentionPeriodDayYmd,
+  detentionPeriodMonthKey,
+} from "@/lib/detention/periodBuckets";
 import type { DetentionComplianceItem } from "@/lib/detention/types";
-import { weekRange } from "@/lib/week";
 
 export type ComplianceRollup = {
   answered: number;
@@ -9,30 +13,26 @@ export type ComplianceRollup = {
   fine: number;
   manual: number;
   na: number;
+  /** answered + notAnswered + na — should equal approved − manual for that period. */
+  emailScored: number;
 };
 
+/** @deprecated use detentionPeriodDayYmd */
 export function emailDayYmd(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 10);
+  return detentionPeriodDayYmd(iso);
 }
 
+/** @deprecated use detentionPeriodMonthKey */
 export function emailMonthKey(iso: string | null | undefined): string {
-  const day = emailDayYmd(iso);
-  return day ? day.slice(0, 7) : "";
+  return detentionPeriodMonthKey(iso);
 }
 
+/** @deprecated use detentionInWeekKey */
 export function inWeekKey(
   iso: string | null | undefined,
   weekKey: string
 ): boolean {
-  const m = weekKey.match(/^(\d+)-W(\d+)$/);
-  if (!m) return false;
-  const day = emailDayYmd(iso);
-  if (!day) return false;
-  const { start, end } = weekRange(Number(m[1]), Number(m[2]));
-  return day >= start && day <= end;
+  return detentionInWeekKey(iso, weekKey);
 }
 
 export function scoreComplianceItems(
@@ -57,6 +57,7 @@ export function scoreComplianceItems(
     }
   }
   const base = answered + notAnswered;
+  const emailScored = answered + notAnswered + na;
   return {
     answered,
     notAnswered,
@@ -64,6 +65,7 @@ export function scoreComplianceItems(
     fine: notAnswered * DISPATCHER_UNANSWERED_FINE,
     manual,
     na,
+    emailScored,
   };
 }
 
@@ -78,6 +80,7 @@ export function rollupAllGroups(
     fine: 0,
     manual: 0,
     na: 0,
+    emailScored: 0,
   };
   for (const g of groups) {
     const part = scoreComplianceItems(g.items, match);
@@ -87,6 +90,7 @@ export function rollupAllGroups(
       fine: rollup.fine + part.fine,
       manual: rollup.manual + part.manual,
       na: rollup.na + part.na,
+      emailScored: rollup.emailScored + part.emailScored,
       rate: 0,
     };
   }

@@ -7,7 +7,9 @@
  *   nobody follows up again. Art’s reply also counts as answered.
  * - missed: no dispatcher or Art reply after 48h
  * - n/a: cannot evaluate (hand-added / no email thread, etc.)
- * - Paid without a logged dispatcher/Art reply still scores missed when scorable.
+ * - Paid with no logged reply: missed (fined) unless admin received $ matches
+ *   OpenRoad on the load (no OR mismatch) — then n/a, no fine.
+ * - Manual / no detention email thread is n/a (not answered or answered).
  *
  * Accounts Receivable (ar@):
  * - n/a: dispatcher and Art have not answered yet
@@ -116,7 +118,6 @@ export function resolveDispatcherCompliance(opts: {
 
   // Hand-added / no email thread — not answered or unanswered.
   if (opts.hasDetentionEmail === false && !Number.isFinite(replyMs)) return "n/a";
-  if (status === "Paid" && Number.isFinite(replyMs)) return "ok";
 
   const open = !CLOSED.has(status);
 

@@ -9,6 +9,10 @@ import type {
   DetentionPartyRow,
   DetentionStatusBucket,
 } from "@/lib/detention/types";
+import {
+  OPENROAD_DETENTION_SQL,
+  OPENROAD_MISMATCH_SQL,
+} from "@/lib/detention/openRoadPaid";
 import { DETENTION_OPEN_STATUS_SQL } from "@/lib/detention/types";
 
 const EMAIL_DAY = "DATE(COALESCE(email_date, created_at))";
@@ -57,8 +61,13 @@ export async function getDetentionKpisForWindow(
        SUM(CASE WHEN status IN ('Paid','Denied') THEN ${AMT} ELSE 0 END) AS decided_amount,
        SUM(${PAID_EXPECTED}) AS paid_billed_amount,
        SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, 0) ELSE 0 END) AS paid_received,
+       SUM(CASE
+         WHEN d.status = 'Paid' AND NOT ${OPENROAD_MISMATCH_SQL}
+         THEN COALESCE(d.settled_amount, 0)
+         ELSE 0
+       END) AS paid_received_excl_or_mismatch,
        SUM(${MINS}) AS total_mins
-     FROM detentions
+     FROM detentions d
      WHERE ${win.sql}`,
     win.params
   );
@@ -77,6 +86,7 @@ export async function getDetentionKpisForWindow(
     paidAmount: money(r.paid_amount),
     paidExpected: money(r.paid_billed_amount),
     paidReceived: money(r.paid_received),
+    paidReceivedExclOrMismatch: money(r.paid_received_excl_or_mismatch),
     paidRate:
       total > 0
         ? Math.round((Number(r.paid_count || 0) / total) * 1000) / 10
