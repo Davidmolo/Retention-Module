@@ -9,7 +9,8 @@ import { text } from "@/src/constants/text";
 import { CultureDetailGrid, CultureDetailRow } from "./CultureDetailRows";
 import { CultureSurveyNarrativeSections } from "./CultureSurveyNarrativeSections";
 import { CultureSurveyReportSummary } from "./CultureSurveyReportSummary";
-import { IdealTraitSparkline, TraitChart } from "./TraitChart";
+import { CiTraitProfileChart } from "./CiTraitProfileChart";
+import { IdealTraitSparkline } from "./TraitChart";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -74,24 +75,28 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
 
       <CultureSurveyReportSummary survey={survey} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-col gap-6">
         {survey.traitScores ? (
-          <TraitChart
-            scores={survey.traitScores}
-            title="Survey traits"
-            arrow={survey.traitArrow}
-          />
+          <CultureCard className="p-4 sm:p-6">
+            <CiTraitProfileChart
+              title="Survey Traits"
+              scores={survey.traitScores}
+              arrow={survey.traitArrow}
+            />
+          </CultureCard>
         ) : (
           <CultureCard className="flex items-center justify-center p-6 text-sm text-muted-foreground">
             Trait chart appears when the survey is completed in XXII (imported CI rows include pattern name only).
           </CultureCard>
         )}
         {survey.jobScores ? (
-          <TraitChart
-            scores={survey.jobScores}
-            title="Job behavior"
-            arrow={survey.jobArrow}
-          />
+          <CultureCard className="p-4 sm:p-6">
+            <CiTraitProfileChart
+              title="Job Behaviors"
+              scores={survey.jobScores}
+              arrow={survey.jobArrow}
+            />
+          </CultureCard>
         ) : (
           <CultureCard className="flex items-center justify-center p-6 text-sm text-muted-foreground">
             Job behavior chart appears when the survey is completed in XXII.

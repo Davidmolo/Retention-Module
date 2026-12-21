@@ -7,11 +7,7 @@ import {
   type CiStyleSummary,
 } from "./reportNarrative";
 import { text } from "@/src/constants/text";
-
-const PRIMARY = ["A", "B", "C", "D"] as const;
-const SECONDARY = ["L", "I"] as const;
-
-const DOT_COLORS = ["#991b1b", "#ca8a04", "#2563eb", "#15803d", "#6b21a8"];
+import { CI_GRAPH, CI_PRIMARY, CI_SECONDARY } from "./ciGraphTheme";
 
 const MARGIN = 48;
 const FOOTER_BLOCK_H = 36;
@@ -82,8 +78,12 @@ function flowParagraph(
   doc.moveDown(0.5);
 }
 
-/** Returns bottom Y of chart block (including EU / L / I). */
-function drawCiGraph(
+function plotX(dot: number, left: number, width: number) {
+  return left + (dot / 10) * width;
+}
+
+/** Culture Index–style horizontal profile chart; returns bottom Y. */
+function drawCiProfileGraph(
   doc: InstanceType<typeof PDFDocument>,
   title: string,
   scores: TraitScores,
@@ -92,64 +92,72 @@ function drawCiGraph(
   y: number,
   w: number,
 ): number {
-  const chartH = 92;
-  const leftGutter = 28;
-  const plotX = x + leftGutter;
-  const plotW = w - leftGutter - 4;
+  const labelW = 34;
+  const plotLeft = x + labelW;
+  const plotW = w - labelW - 6;
+  const rowH = 16;
+  const boxTop = y + 16;
+  const primaryStart = boxTop + 14;
+  const primaryH = rowH * 4;
+  const euY = primaryStart + primaryH + 4;
+  const dividerY = euY + 10;
+  const secondaryStart = dividerY + 12;
+  const boxBottom = secondaryStart + rowH * 2 + 6;
 
-  doc.fontSize(11).fillColor("#0f172a").font("Helvetica-Bold").text(title, x, y, { width: w });
+  doc.fontSize(11).fillColor("#0f172a").font("Helvetica-Bold").text(title, x, y, { width: w, align: "center" });
   doc.font("Helvetica");
-  const top = y + 20;
 
-  doc.fontSize(7).fillColor("#64748b");
+  doc.rect(plotLeft, boxTop, plotW, boxBottom - boxTop).strokeColor(CI_GRAPH.border).lineWidth(1).stroke();
+
   for (let tick = 0; tick <= 10; tick++) {
-    const ty = top + chartH - (tick / 10) * chartH;
-    if (tick % 2 === 0) {
-      doc.text(String(tick), x, ty - 3, { width: leftGutter - 6, align: "right" });
-    }
-    doc.strokeColor("#e2e8f0").lineWidth(0.5).moveTo(plotX, ty).lineTo(plotX + plotW, ty).stroke();
+    const tx = plotX(tick, plotLeft, plotW);
+    doc.fontSize(8).fillColor(CI_GRAPH.label).text(String(tick), tx - 4, boxTop - 12, { width: 8, align: "center" });
+    doc.fontSize(8).text(String(tick), tx - 4, dividerY + 2, { width: 8, align: "center" });
+    doc.strokeColor(CI_GRAPH.grid).lineWidth(0.4).moveTo(tx, boxTop).lineTo(tx, boxBottom).stroke();
   }
 
-  const primaryStep = plotW / 3;
-  const primaryPts: { px: number; py: number }[] = [];
-  for (let i = 0; i < 4; i++) {
-    const axis = PRIMARY[i]!;
-    const val = scores[axis];
-    const px = plotX + i * primaryStep;
-    const py = top + chartH - (val / 10) * chartH;
-    primaryPts.push({ px, py });
-    doc.fontSize(9).fillColor("#334155").text(axis, px - 6, top + chartH + 6, { width: 14, align: "center" });
+  doc.strokeColor(CI_GRAPH.border).lineWidth(0.8).moveTo(plotLeft, dividerY).lineTo(plotLeft + plotW, dividerY).stroke();
+
+  const primaryPts: { px: number; py: number; axis: (typeof CI_PRIMARY)[number] }[] = [];
+  for (let i = 0; i < CI_PRIMARY.length; i++) {
+    const axis = CI_PRIMARY[i]!;
+    const py = primaryStart + rowH * i + rowH / 2;
+    doc.fontSize(10).fillColor(CI_GRAPH.label).text(axis, x + labelW - 6, py - 4, { width: 14, align: "right" });
+    primaryPts.push({ px: plotX(scores[axis], plotLeft, plotW), py, axis });
   }
 
-  doc.strokeColor("#1e40af").lineWidth(2);
-  for (let i = 0; i < primaryPts.length; i++) {
-    const p = primaryPts[i]!;
-    if (i > 0) {
-      const prev = primaryPts[i - 1]!;
-      doc.moveTo(prev.px, prev.py).lineTo(p.px, p.py).stroke();
-    }
-    const fill =
-      PRIMARY[i] === "A" ? "#991b1b" : PRIMARY[i] === "B" ? "#ca8a04" : PRIMARY[i] === "C" ? "#2563eb" : "#15803d";
-    doc.circle(p.px, p.py, 4.5).fillAndStroke(fill, "#0f172a");
+  doc.fontSize(8).fillColor(CI_GRAPH.label).text(`EU = ${scores.EU}`, x + labelW - 6, euY, { width: labelW, align: "right" });
+
+  for (let i = 0; i < CI_SECONDARY.length; i++) {
+    const axis = CI_SECONDARY[i]!;
+    const py = secondaryStart + rowH * i + rowH / 2;
+    doc.fontSize(10).fillColor(CI_GRAPH.label).text(axis, x + labelW - 6, py - 4, { width: 14, align: "right" });
+    doc.circle(plotX(scores[axis], plotLeft, plotW), py, 4.5).fillAndStroke(CI_GRAPH[axis], CI_GRAPH.line);
+  }
+
+  doc.strokeColor(CI_GRAPH.line).lineWidth(1.4);
+  for (let i = 1; i < primaryPts.length; i++) {
+    const prev = primaryPts[i - 1]!;
+    const cur = primaryPts[i]!;
+    doc.moveTo(prev.px, prev.py).lineTo(cur.px, cur.py).stroke();
+  }
+  for (const p of primaryPts) {
+    doc.circle(p.px, p.py, 4.5).fillAndStroke(CI_GRAPH[p.axis], CI_GRAPH.line);
   }
 
   if (arrow != null && Number.isFinite(arrow)) {
-    const ay = top + chartH - (arrow / 10) * chartH;
-    doc.strokeColor("#c2410c").lineWidth(1.5).moveTo(plotX - 4, ay).lineTo(plotX + plotW + 4, ay).stroke();
+    const ax = plotX(arrow, plotLeft, plotW);
+    const base = primaryStart + primaryH;
+    doc.strokeColor(CI_GRAPH.arrow).lineWidth(1.4).moveTo(ax, base).lineTo(ax, base - 12).stroke();
+    doc
+      .fillColor(CI_GRAPH.arrow)
+      .moveTo(ax, base - 14)
+      .lineTo(ax - 3.5, base - 6)
+      .lineTo(ax + 3.5, base - 6)
+      .fill();
   }
 
-  const stripY = top + chartH + 24;
-  doc.fontSize(9).fillColor("#0f172a").text(`EU = ${scores.EU}`, x, stripY, { width: w });
-  const row2 = stripY + 16;
-  for (let i = 0; i < SECONDARY.length; i++) {
-    const axis = SECONDARY[i]!;
-    const lx = x + i * 72;
-    doc.fontSize(8).fillColor("#64748b").text(axis, lx, row2, { width: 20 });
-    doc.fontSize(10).fillColor("#0f172a").text(String(scores[axis]), lx + 14, row2 - 1, { width: 24 });
-    doc.circle(lx + 48, row2 + 5, 3.5).fillAndStroke("#7c3aed", "#5b21b6");
-  }
-
-  return row2 + 20;
+  return boxBottom + 14;
 }
 
 function drawMetadataColumns(
@@ -199,9 +207,9 @@ function metaPairs(input: SurveyPdfInput, m: SurveyReportMeta): [string, string]
 }
 
 function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: number, scores: TraitScores) {
-  const vals = [scores.A, scores.B, scores.C, scores.D, scores.L];
-  for (let i = 0; i < vals.length; i++) {
-    doc.circle(x + i * 14, y, 5).fill(DOT_COLORS[i] ?? "#64748b");
+  const axes = ["A", "B", "C", "D", "L"] as const;
+  for (let i = 0; i < axes.length; i++) {
+    doc.circle(x + i * 14, y, 5).fill(CI_GRAPH[axes[i]!] ?? "#64748b");
   }
 }
 
@@ -268,17 +276,20 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     const [metaLeft, metaRight] = metaPairs(input, m);
     const metaBottom = drawMetadataColumns(doc, x, barY + 28, pageW, metaLeft, metaRight);
 
-    const graphY = metaBottom + 10;
-    const gap = 20;
-    const halfW = (pageW - gap) / 2;
-    let chartBottom = graphY;
+    let chartY = metaBottom + 6;
     if (input.traitScores) {
-      chartBottom = Math.max(chartBottom, drawCiGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, x, graphY, halfW));
+      chartY = drawCiProfileGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, x, chartY, pageW);
     }
+    let chartBottom = chartY;
     if (input.jobScores) {
-      chartBottom = Math.max(
-        chartBottom,
-        drawCiGraph(doc, "Job Behaviors", input.jobScores, input.jobArrow, x + halfW + gap, graphY, halfW),
+      chartBottom = drawCiProfileGraph(
+        doc,
+        "Job Behaviors",
+        input.jobScores,
+        input.jobArrow,
+        x,
+        chartY + 4,
+        pageW,
       );
     }
 
