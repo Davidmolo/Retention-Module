@@ -78,7 +78,7 @@ function flowParagraph(
   const h = doc.heightOfString(p, { width: w, lineGap });
   ensureSpace(doc, h + 10);
   doc.text(p, x, doc.y, { width: w, lineGap });
-  doc.moveDown(0.5);
+  doc.moveDown(0.65);
 }
 
 function plotX(dot: number, left: number, width: number) {
@@ -95,72 +95,83 @@ function drawCiProfileGraph(
   y: number,
   w: number,
 ): number {
-  const labelW = 34;
-  const plotLeft = x + labelW;
-  const plotW = w - labelW - 6;
-  const rowH = 16;
-  const boxTop = y + 16;
-  const primaryStart = boxTop + 14;
+  const labelW = 44;
+  const plotLeft = x + labelW + 6;
+  const plotW = w - labelW - 14;
+  const innerPad = 8;
+  const chartLeft = plotLeft + innerPad;
+  const chartW = plotW - innerPad * 2;
+  const rowH = 19;
+  const scaleBand = 18;
+  const titleBand = 16;
+  const boxTop = y + titleBand + scaleBand;
+  const primaryStart = boxTop + 10;
   const primaryH = rowH * 4;
-  const euY = primaryStart + primaryH + 4;
-  const dividerY = euY + 10;
-  const secondaryStart = dividerY + 12;
-  const boxBottom = secondaryStart + rowH * 2 + 6;
+  const euY = primaryStart + primaryH + 6;
+  const dividerY = euY + 12;
+  const secondaryStart = dividerY + 16;
+  const boxBottom = secondaryStart + rowH * 2 + 10;
 
-  doc.fontSize(11).fillColor("#0f172a").font("Helvetica-Bold").text(title, x, y, { width: w, align: "center" });
+  doc.fontSize(12).fillColor("#0f172a").font("Helvetica-Bold").text(title, x, y, { width: w, align: "center" });
   doc.font("Helvetica");
+
+  const scaleY = y + titleBand;
+  for (let tick = 0; tick <= 10; tick++) {
+    const tx = plotX(tick, chartLeft, chartW);
+    doc.fontSize(8).fillColor(CI_GRAPH.label).text(String(tick), tx - 5, scaleY, { width: 10, align: "center" });
+  }
 
   doc.rect(plotLeft, boxTop, plotW, boxBottom - boxTop).strokeColor(CI_GRAPH.border).lineWidth(1).stroke();
 
   for (let tick = 0; tick <= 10; tick++) {
-    const tx = plotX(tick, plotLeft, plotW);
-    doc.fontSize(8).fillColor(CI_GRAPH.label).text(String(tick), tx - 4, boxTop - 12, { width: 8, align: "center" });
-    doc.fontSize(8).text(String(tick), tx - 4, dividerY + 2, { width: 8, align: "center" });
-    doc.strokeColor(CI_GRAPH.grid).lineWidth(0.4).moveTo(tx, boxTop).lineTo(tx, boxBottom).stroke();
+    const tx = plotX(tick, chartLeft, chartW);
+    doc.fontSize(8).fillColor(CI_GRAPH.label).text(String(tick), tx - 5, dividerY + 3, { width: 10, align: "center" });
+    doc.strokeColor(CI_GRAPH.grid).lineWidth(0.35).moveTo(tx, boxTop).lineTo(tx, boxBottom).stroke();
   }
 
-  doc.strokeColor(CI_GRAPH.border).lineWidth(0.8).moveTo(plotLeft, dividerY).lineTo(plotLeft + plotW, dividerY).stroke();
+  doc.strokeColor(CI_GRAPH.border).lineWidth(0.9).moveTo(plotLeft, dividerY).lineTo(plotLeft + plotW, dividerY).stroke();
 
   const primaryPts: { px: number; py: number; axis: (typeof CI_PRIMARY)[number] }[] = [];
   for (let i = 0; i < CI_PRIMARY.length; i++) {
     const axis = CI_PRIMARY[i]!;
     const py = primaryStart + rowH * i + rowH / 2;
-    doc.fontSize(10).fillColor(CI_GRAPH.label).text(axis, x + labelW - 6, py - 4, { width: 14, align: "right" });
-    primaryPts.push({ px: plotX(scores[axis], plotLeft, plotW), py, axis });
+    doc.fontSize(11).fillColor(CI_GRAPH.label).text(axis, x + 4, py - 5, { width: labelW - 4, align: "right" });
+    primaryPts.push({ px: plotX(scores[axis], chartLeft, chartW), py, axis });
   }
 
-  doc.fontSize(8).fillColor(CI_GRAPH.label).text(`EU = ${scores.EU}`, x + labelW - 6, euY, { width: labelW, align: "right" });
+  doc.fontSize(9).fillColor(CI_GRAPH.label).text(`EU = ${scores.EU}`, x + 4, euY, { width: labelW - 4, align: "right" });
 
   for (let i = 0; i < CI_SECONDARY.length; i++) {
     const axis = CI_SECONDARY[i]!;
     const py = secondaryStart + rowH * i + rowH / 2;
-    doc.fontSize(10).fillColor(CI_GRAPH.label).text(axis, x + labelW - 6, py - 4, { width: 14, align: "right" });
-    doc.circle(plotX(scores[axis], plotLeft, plotW), py, 4.5).fillAndStroke(CI_GRAPH[axis], CI_GRAPH.line);
+    doc.fontSize(11).fillColor(CI_GRAPH.label).text(axis, x + 4, py - 5, { width: labelW - 4, align: "right" });
+    doc.circle(plotX(scores[axis], chartLeft, chartW), py, 5).fillAndStroke(CI_GRAPH[axis], CI_GRAPH.line);
   }
 
-  doc.strokeColor(CI_GRAPH.line).lineWidth(1.4);
+  doc.strokeColor(CI_GRAPH.line).lineWidth(1.5);
   for (let i = 1; i < primaryPts.length; i++) {
     const prev = primaryPts[i - 1]!;
     const cur = primaryPts[i]!;
     doc.moveTo(prev.px, prev.py).lineTo(cur.px, cur.py).stroke();
   }
   for (const p of primaryPts) {
-    doc.circle(p.px, p.py, 4.5).fillAndStroke(CI_GRAPH[p.axis], CI_GRAPH.line);
+    doc.circle(p.px, p.py, 5).fillAndStroke(CI_GRAPH[p.axis], CI_GRAPH.line);
   }
 
   if (arrow != null && Number.isFinite(arrow)) {
-    const ax = plotX(arrow, plotLeft, plotW);
-    const base = primaryStart + primaryH;
-    doc.strokeColor(CI_GRAPH.arrow).lineWidth(1.4).moveTo(ax, base).lineTo(ax, base - 12).stroke();
+    const ax = plotX(arrow, chartLeft, chartW);
+    const base = dividerY - 2;
+    const tip = primaryStart - 4;
+    doc.strokeColor(CI_GRAPH.arrow).lineWidth(2).moveTo(ax, base).lineTo(ax, tip + 8).stroke();
     doc
       .fillColor(CI_GRAPH.arrow)
-      .moveTo(ax, base - 14)
-      .lineTo(ax - 3.5, base - 6)
-      .lineTo(ax + 3.5, base - 6)
+      .moveTo(ax, tip)
+      .lineTo(ax - 6, tip + 10)
+      .lineTo(ax + 6, tip + 10)
       .fill();
   }
 
-  return boxBottom + 14;
+  return boxBottom + 18;
 }
 
 function drawMetadataColumns(
@@ -292,7 +303,7 @@ function writeCiNarrativePage(
   doc.font("Helvetica").fontSize(10).fillColor("#334155");
 
   for (const p of [...content.intro, ...content.body]) {
-    flowParagraph(doc, p, x, pageW, 4);
+    flowParagraph(doc, p, x, pageW, 5);
   }
 
   if (disclaimer) {

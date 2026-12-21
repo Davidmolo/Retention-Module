@@ -18,7 +18,7 @@ function NarrativeBlock({
   body: string[];
 }) {
   return (
-    <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
+    <div className="space-y-5 text-sm leading-7 text-muted-foreground">
       {intro.map((p) => (
         <p key={p.slice(0, 48)} className="text-foreground/90">
           {p}
