@@ -13,6 +13,9 @@ const SECONDARY = ["L", "I"] as const;
 
 const DOT_COLORS = ["#991b1b", "#ca8a04", "#2563eb", "#15803d", "#6b21a8"];
 
+const MARGIN = 48;
+const FOOTER_BLOCK_H = 36;
+
 export type SurveyPdfInput = {
   name: string;
   email?: string | null;
@@ -41,6 +44,45 @@ function fmtDate(iso: string | null | undefined): string {
   });
 }
 
+function contentBottom(doc: InstanceType<typeof PDFDocument>) {
+  return doc.page.height - MARGIN - FOOTER_BLOCK_H;
+}
+
+function ensureSpace(doc: InstanceType<typeof PDFDocument>, blockHeight: number) {
+  if (doc.y + blockHeight > contentBottom(doc)) {
+    doc.addPage();
+    doc.y = MARGIN;
+  }
+}
+
+function drawSurveyIdFooter(
+  doc: InstanceType<typeof PDFDocument>,
+  input: SurveyPdfInput,
+  x: number,
+  w: number,
+) {
+  const m = input.meta;
+  const block = `${input.name || "—"}\nSurvey ID: ${m.surveyDisplayId}`;
+  doc.fontSize(9).fillColor("#64748b").font("Helvetica");
+  const h = doc.heightOfString(block, { width: w, align: "right", lineGap: 2 });
+  const y = doc.page.height - MARGIN - h;
+  doc.text(block, x, y, { width: w, align: "right", lineGap: 2 });
+}
+
+function flowParagraph(
+  doc: InstanceType<typeof PDFDocument>,
+  p: string,
+  x: number,
+  w: number,
+  lineGap = 4,
+) {
+  const h = doc.heightOfString(p, { width: w, lineGap });
+  ensureSpace(doc, h + 10);
+  doc.text(p, x, doc.y, { width: w, lineGap });
+  doc.moveDown(0.5);
+}
+
+/** Returns bottom Y of chart block (including EU / L / I). */
 function drawCiGraph(
   doc: InstanceType<typeof PDFDocument>,
   title: string,
@@ -49,20 +91,22 @@ function drawCiGraph(
   x: number,
   y: number,
   w: number,
-) {
-  const chartH = 72;
-  const leftGutter = 22;
+): number {
+  const chartH = 92;
+  const leftGutter = 28;
   const plotX = x + leftGutter;
-  const plotW = w - leftGutter;
+  const plotW = w - leftGutter - 4;
 
   doc.fontSize(11).fillColor("#0f172a").font("Helvetica-Bold").text(title, x, y, { width: w });
   doc.font("Helvetica");
-  const top = y + 18;
+  const top = y + 20;
 
   doc.fontSize(7).fillColor("#64748b");
   for (let tick = 0; tick <= 10; tick++) {
     const ty = top + chartH - (tick / 10) * chartH;
-    doc.text(String(tick), x, ty - 3, { width: leftGutter - 4, align: "right" });
+    if (tick % 2 === 0) {
+      doc.text(String(tick), x, ty - 3, { width: leftGutter - 6, align: "right" });
+    }
     doc.strokeColor("#e2e8f0").lineWidth(0.5).moveTo(plotX, ty).lineTo(plotX + plotW, ty).stroke();
   }
 
@@ -74,7 +118,7 @@ function drawCiGraph(
     const px = plotX + i * primaryStep;
     const py = top + chartH - (val / 10) * chartH;
     primaryPts.push({ px, py });
-    doc.fontSize(9).fillColor("#334155").text(axis, px - 4, top + chartH + 4, { width: 12, align: "center" });
+    doc.fontSize(9).fillColor("#334155").text(axis, px - 6, top + chartH + 6, { width: 14, align: "center" });
   }
 
   doc.strokeColor("#1e40af").lineWidth(2);
@@ -84,7 +128,9 @@ function drawCiGraph(
       const prev = primaryPts[i - 1]!;
       doc.moveTo(prev.px, prev.py).lineTo(p.px, p.py).stroke();
     }
-    doc.circle(p.px, p.py, 4).fillAndStroke(PRIMARY[i] === "A" ? "#991b1b" : PRIMARY[i] === "B" ? "#ca8a04" : PRIMARY[i] === "C" ? "#2563eb" : "#15803d", "#0f172a");
+    const fill =
+      PRIMARY[i] === "A" ? "#991b1b" : PRIMARY[i] === "B" ? "#ca8a04" : PRIMARY[i] === "C" ? "#2563eb" : "#15803d";
+    doc.circle(p.px, p.py, 4.5).fillAndStroke(fill, "#0f172a");
   }
 
   if (arrow != null && Number.isFinite(arrow)) {
@@ -92,17 +138,18 @@ function drawCiGraph(
     doc.strokeColor("#c2410c").lineWidth(1.5).moveTo(plotX - 4, ay).lineTo(plotX + plotW + 4, ay).stroke();
   }
 
-  const stripY = top + chartH + 22;
-  doc.fontSize(9).fillColor("#0f172a").text(`EU = ${scores.EU}`, x, stripY, { width: w * 0.35 });
-  const liX = x + w * 0.35;
+  const stripY = top + chartH + 24;
+  doc.fontSize(9).fillColor("#0f172a").text(`EU = ${scores.EU}`, x, stripY, { width: w });
+  const row2 = stripY + 16;
   for (let i = 0; i < SECONDARY.length; i++) {
     const axis = SECONDARY[i]!;
-    const val = scores[axis];
-    const lx = liX + i * (w * 0.32);
-    doc.fontSize(8).fillColor("#64748b").text(axis, lx, stripY);
-    doc.fontSize(9).fillColor("#0f172a").text(String(val), lx, stripY + 12);
-    doc.circle(lx + 24, stripY + 16, 3).fillAndStroke("#7c3aed", "#5b21b6");
+    const lx = x + i * 72;
+    doc.fontSize(8).fillColor("#64748b").text(axis, lx, row2, { width: 20 });
+    doc.fontSize(10).fillColor("#0f172a").text(String(scores[axis]), lx + 14, row2 - 1, { width: 24 });
+    doc.circle(lx + 48, row2 + 5, 3.5).fillAndStroke("#7c3aed", "#5b21b6");
   }
+
+  return row2 + 20;
 }
 
 function drawMetadataColumns(
@@ -113,26 +160,26 @@ function drawMetadataColumns(
   left: [string, string][],
   right: [string, string][],
 ): number {
-  const colW = w / 2 - 8;
-  const labelW = 78;
+  const colW = w / 2 - 12;
+  const labelW = 76;
   let yL = y;
   let yR = y;
   for (const [label, value] of left) {
     doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(label, x, yL, { width: labelW });
     doc.font("Helvetica").fillColor("#334155").text(value, x + labelW, yL, {
       width: colW - labelW,
-      lineGap: 2,
+      lineGap: 3,
     });
-    yL = doc.y + 4;
+    yL = doc.y + 5;
   }
   for (const [label, value] of right) {
-    const rx = x + colW + 16;
+    const rx = x + colW + 24;
     doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(label, rx, yR, { width: labelW });
     doc.font("Helvetica").fillColor("#334155").text(value, rx + labelW, yR, {
       width: colW - labelW,
-      lineGap: 2,
+      lineGap: 3,
     });
-    yR = doc.y + 4;
+    yR = doc.y + 5;
   }
   return Math.max(yL, yR);
 }
@@ -158,44 +205,39 @@ function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: nu
   }
 }
 
-function drawSurveyIdFooter(
-  doc: InstanceType<typeof PDFDocument>,
-  input: SurveyPdfInput,
-  x: number,
-  w: number,
-) {
-  const m = input.meta;
-  const y = doc.page.height - 48;
-  doc.fontSize(9).fillColor("#64748b").font("Helvetica");
-  doc.text(input.name || "—", x, y, { width: w, align: "right" });
-  doc.text(`Survey ID: ${m.surveyDisplayId}`, x, y + 12, { width: w, align: "right" });
-}
-
 function writeCiNarrativePage(
   doc: InstanceType<typeof PDFDocument>,
   content: CiStyleSummary,
   input: SurveyPdfInput,
   pageW: number,
+  disclaimer?: string,
 ) {
-  const x = 36;
   doc.addPage();
-  doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(content.title, x, 36, { width: pageW });
-  let y = doc.y + 10;
+  doc.x = MARGIN;
+  doc.y = MARGIN;
+
+  const x = MARGIN;
+  doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(content.title, x, doc.y, { width: pageW });
+  doc.moveDown(0.75);
   doc.font("Helvetica").fontSize(10).fillColor("#334155");
-  for (const p of content.intro) {
-    doc.text(p, x, y, { width: pageW, lineGap: 3, paragraphGap: 6 });
-    y = doc.y + 4;
+
+  for (const p of [...content.intro, ...content.body]) {
+    flowParagraph(doc, p, x, pageW, 4);
   }
-  for (const p of content.body) {
-    doc.text(p, x, y, { width: pageW, lineGap: 3, paragraphGap: 8 });
-    y = doc.y + 6;
+
+  if (disclaimer) {
+    ensureSpace(doc, 24);
+    doc.fontSize(7).fillColor("#94a3b8").text(disclaimer, x, contentBottom(doc) - 8, {
+      width: pageW,
+      align: "center",
+    });
   }
   drawSurveyIdFooter(doc, input, x, pageW);
 }
 
 export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 36, size: "LETTER", autoFirstPage: true });
+    const doc = new PDFDocument({ margin: MARGIN, size: "LETTER", autoFirstPage: true });
     const chunks: Buffer[] = [];
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -203,48 +245,44 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
 
     const m = input.meta;
     const copy = text.culture.surveyReport;
-    const pageW = doc.page.width - 72;
+    const pageW = doc.page.width - MARGIN * 2;
     const pattern = input.patternLabel?.trim() || "—";
+    const x = MARGIN;
 
-    const leftX = 36;
-    doc.fontSize(15).fillColor("#0f172a").text(input.name || "—", leftX, 36);
+    doc.fontSize(16).fillColor("#0f172a").text(input.name || "—", x, MARGIN);
     if (input.traitScores) {
-      drawPatternDots(doc, leftX, 52, input.traitScores);
+      drawPatternDots(doc, x, MARGIN + 18, input.traitScores);
     }
-    doc.fontSize(9).fillColor("#64748b").text("XXII culture survey", leftX + pageW - 130, 38, {
-      width: 130,
+    doc.fontSize(9).fillColor("#64748b").text("XXII culture survey", x + pageW - 120, MARGIN + 2, {
+      width: 120,
       align: "right",
     });
 
-    const barY = 68;
-    doc.rect(leftX, barY, pageW, 20).fill("#e8eef8");
-    doc.fillColor("#0f172a").fontSize(10).font("Helvetica-Bold");
-    doc.text(pattern, leftX + 8, barY + 5);
+    const barY = MARGIN + 32;
+    doc.rect(x, barY, pageW, 22).fill("#e8eef8");
+    doc.fillColor("#0f172a").fontSize(11).font("Helvetica-Bold");
+    doc.text(pattern, x + 10, barY + 6);
     doc.font("Helvetica").fontSize(9);
-    doc.text(`Survey ID: ${m.surveyDisplayId}`, leftX, barY + 5, { width: pageW - 8, align: "right" });
+    doc.text(`Survey ID: ${m.surveyDisplayId}`, x, barY + 6, { width: pageW - 12, align: "right" });
 
     const [metaLeft, metaRight] = metaPairs(input, m);
-    let y = drawMetadataColumns(doc, leftX, barY + 26, pageW, metaLeft, metaRight);
+    const metaBottom = drawMetadataColumns(doc, x, barY + 28, pageW, metaLeft, metaRight);
 
-    const graphY = y + 4;
-    const halfW = (pageW - 16) / 2;
+    const graphY = metaBottom + 10;
+    const gap = 20;
+    const halfW = (pageW - gap) / 2;
+    let chartBottom = graphY;
     if (input.traitScores) {
-      drawCiGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, leftX, graphY, halfW);
+      chartBottom = Math.max(chartBottom, drawCiGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, x, graphY, halfW));
     }
     if (input.jobScores) {
-      drawCiGraph(
-        doc,
-        "Job Behaviors",
-        input.jobScores,
-        input.jobArrow,
-        leftX + halfW + 16,
-        graphY,
-        halfW,
+      chartBottom = Math.max(
+        chartBottom,
+        drawCiGraph(doc, "Job Behaviors", input.jobScores, input.jobArrow, x + halfW + gap, graphY, halfW),
       );
     }
 
-    const graphFootY = graphY + 128;
-    doc.fontSize(8).fillColor("#334155").font("Helvetica");
+    doc.fontSize(9).fillColor("#334155").font("Helvetica");
     const footParts = [
       `Resume: ${input.hasResume ? "Yes" : "No"}`,
       `Referrer: ${m.referrer}`,
@@ -252,31 +290,29 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
         ? `Job pattern: ${input.jobPatternLabel}`
         : null,
     ].filter(Boolean);
-    doc.text(footParts.join(" · "), leftX, graphFootY, { width: pageW });
+    doc.text(footParts.join(" · "), x, chartBottom + 8, { width: pageW, lineGap: 2 });
 
     doc.addPage();
-    doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(copy.reportOutlineTitle, leftX, 36, {
-      width: pageW,
-    });
-    doc.moveDown(0.75);
+    doc.x = x;
+    doc.y = MARGIN;
+    doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(copy.reportOutlineTitle, x, doc.y, { width: pageW });
+    doc.moveDown(0.6);
     doc.fontSize(10).font("Helvetica").fillColor("#334155");
-    doc.text(copy.reportOutlineLead, leftX, doc.y, { width: pageW });
-    doc.moveDown(0.5);
+    flowParagraph(doc, copy.reportOutlineLead, x, pageW, 2);
     copy.reportOutlineItems.forEach((item, i) => {
-      doc.text(`${item}\t${i + 1}.`, leftX, doc.y, { width: pageW });
-      doc.moveDown(0.35);
+      flowParagraph(doc, `${item} — ${i + 1}.`, x, pageW, 1);
     });
+    doc.moveDown(0.3);
+    doc.fontSize(9).fillColor("#64748b");
+    flowParagraph(doc, copy.reportOutlineDisclaimer, x, pageW, 2);
     doc.moveDown(0.5);
-    doc.fontSize(9).fillColor("#64748b").text(copy.reportOutlineDisclaimer, leftX, doc.y, { width: pageW });
-    doc.moveDown();
-    doc.fontSize(12).font("Helvetica-Bold").fillColor("#0f172a").text(copy.introSectionTitle, leftX, doc.y);
-    doc.moveDown(0.4);
+    doc.fontSize(12).font("Helvetica-Bold").fillColor("#0f172a").text(copy.introSectionTitle, x, doc.y, { width: pageW });
+    doc.moveDown(0.45);
     doc.font("Helvetica").fontSize(10).fillColor("#334155");
     for (const p of copy.introParagraphs) {
-      doc.text(p, leftX, doc.y, { width: pageW, lineGap: 3, paragraphGap: 6 });
-      doc.moveDown(0.3);
+      flowParagraph(doc, p, x, pageW, 3);
     }
-    drawSurveyIdFooter(doc, input, leftX, pageW);
+    drawSurveyIdFooter(doc, input, x, pageW);
 
     if (input.traitScores) {
       writeCiNarrativePage(
@@ -298,13 +334,9 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
         ),
         input,
         pageW,
+        copy.footer,
       );
     }
-
-    doc.fontSize(7).fillColor("#94a3b8").text(copy.footer, leftX, doc.page.height - 24, {
-      width: pageW,
-      align: "center",
-    });
 
     doc.end();
   });
