@@ -1,9 +1,12 @@
 import type { Pool } from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
+import { cultureLogoPath } from "./brand";
 import type { CultureSurveySession } from "./types";
 
 export type SurveyReportMeta = {
   companyName: string;
+  companySlug?: string;
+  logoPath: string;
   surveyType: "General" | "Applicant";
   administeredBy: string | null;
   locationLabel: string;
@@ -47,10 +50,16 @@ export async function loadSurveyReportMeta(
   })();
 
   const [companies] = await pool.query<RowDataPacket[]>(
-    `SELECT name FROM culture_companies WHERE id = ? LIMIT 1`,
+    `SELECT name, slug, logo_path FROM culture_companies WHERE id = ? LIMIT 1`,
     [row.company_id],
   );
-  const companyName = String(companies[0]?.name ?? "XXII Century, Inc.");
+  const co = companies[0];
+  const companyName = String(co?.name ?? "XXII Century, Inc.");
+  const companySlug = co?.slug ? String(co.slug) : undefined;
+  const logoPath = cultureLogoPath(
+    co?.logo_path ? String(co.logo_path) : null,
+    companySlug,
+  );
 
   let category: string | null = null;
   let administeredBy: string | null = null;
@@ -76,6 +85,8 @@ export async function loadSurveyReportMeta(
 
   return {
     companyName,
+    companySlug,
+    logoPath,
     surveyType: surveyTypeFromSession(positionIds, category),
     administeredBy,
     locationLabel: "Not provided",
@@ -87,9 +98,17 @@ export async function loadSurveyReportMeta(
   };
 }
 
-export function metaForSession(session: CultureSurveySession): SurveyReportMeta {
+export function metaForSession(
+  session: CultureSurveySession,
+  extras?: Pick<SurveyReportMeta, "logoPath" | "companySlug">,
+): SurveyReportMeta {
+  const slug = extras?.companySlug ?? session.companySlug;
   return {
     companyName: session.companyName ?? "XXII Century, Inc.",
+    companySlug: slug,
+    logoPath:
+      extras?.logoPath ??
+      cultureLogoPath(null, slug ?? "xxii"),
     surveyType: session.surveyType ?? surveyTypeFromSession(session.positionIds),
     administeredBy: session.administeredBy ?? null,
     locationLabel: session.locationLabel ?? "Not provided",

@@ -1,3 +1,5 @@
+import { existsSync } from "fs";
+import { join } from "path";
 import PDFDocument from "pdfkit";
 import type { TraitScores } from "./types";
 import type { SurveyReportMeta } from "./surveyReportMeta";
@@ -11,6 +13,7 @@ import { CI_GRAPH, CI_PRIMARY, CI_SECONDARY } from "./ciGraphTheme";
 
 const MARGIN = 48;
 const FOOTER_BLOCK_H = 36;
+const CI_BLUE = "#1a73e8";
 
 export type SurveyPdfInput = {
   name: string;
@@ -206,11 +209,69 @@ function metaPairs(input: SurveyPdfInput, m: SurveyReportMeta): [string, string]
   return [left, right];
 }
 
+function logoFileAbs(logoPath: string): string | null {
+  const rel = logoPath.split("?")[0]?.replace(/^\//, "");
+  if (!rel) return null;
+  const abs = join(process.cwd(), "public", rel);
+  return existsSync(abs) ? abs : null;
+}
+
 function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: number, scores: TraitScores) {
-  const axes = ["A", "B", "C", "D", "L"] as const;
+  const axes = ["A", "B", "C", "D", "L", "I"] as const;
   for (let i = 0; i < axes.length; i++) {
-    doc.circle(x + i * 14, y, 5).fill(CI_GRAPH[axes[i]!] ?? "#64748b");
+    doc.circle(x + i * 13, y, 4.5).fill(CI_GRAPH[axes[i]!] ?? "#64748b");
   }
+}
+
+/** CI-style header: name, dots, company logo, pattern + Survey ID bar; optional contact grid. */
+function drawCiPageHeader(
+  doc: InstanceType<typeof PDFDocument>,
+  input: SurveyPdfInput,
+  pageW: number,
+  pattern: string,
+  includeContactMeta: boolean,
+): number {
+  const x = MARGIN;
+  const m = input.meta;
+  let y = MARGIN;
+
+  doc.fontSize(18).fillColor("#000000").font("Helvetica");
+  doc.text(input.name || "—", x, y, { width: pageW * 0.6 });
+
+  if (input.traitScores) {
+    drawPatternDots(doc, x, y + 22, input.traitScores);
+  }
+
+  const logoAbs = logoFileAbs(m.logoPath);
+  const logoBoxX = x + pageW - 128;
+  if (logoAbs) {
+    try {
+      doc.image(logoAbs, logoBoxX, y, { fit: [118, 42] });
+    } catch {
+      doc.fontSize(9).fillColor(CI_GRAPH.label).text(m.companyName, logoBoxX, y + 14, { width: 118, align: "right" });
+    }
+  } else {
+    doc.fontSize(9).fillColor(CI_GRAPH.label).text(m.companyName, logoBoxX, y + 14, { width: 118, align: "right" });
+  }
+
+  y += 52;
+  doc.strokeColor(CI_BLUE).lineWidth(0.9).moveTo(x, y).lineTo(x + pageW, y).stroke();
+  y += 7;
+  doc.fontSize(12).font("Helvetica-Oblique").fillColor("#000").text(pattern, x, y, { width: pageW * 0.5 });
+  doc.font("Helvetica-Bold").fontSize(11).text(`Survey ID: ${m.surveyDisplayId}`, x, y, { width: pageW, align: "right" });
+  y += 18;
+  doc.strokeColor(CI_BLUE).moveTo(x, y).lineTo(x + pageW, y).stroke();
+  y += 10;
+
+  if (includeContactMeta) {
+    const [metaLeft, metaRight] = metaPairs(input, m);
+    y = drawMetadataColumns(doc, x, y, pageW, metaLeft, metaRight) + 4;
+    doc.strokeColor(CI_BLUE).lineWidth(1.1).moveTo(x, y).lineTo(x + pageW, y).stroke();
+    y += 12;
+  }
+
+  doc.font("Helvetica");
+  return y;
 }
 
 function writeCiNarrativePage(
@@ -218,13 +279,14 @@ function writeCiNarrativePage(
   content: CiStyleSummary,
   input: SurveyPdfInput,
   pageW: number,
+  pattern: string,
   disclaimer?: string,
 ) {
   doc.addPage();
-  doc.x = MARGIN;
-  doc.y = MARGIN;
-
   const x = MARGIN;
+  const contentTop = drawCiPageHeader(doc, input, pageW, pattern, false);
+  doc.x = x;
+  doc.y = contentTop;
   doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(content.title, x, doc.y, { width: pageW });
   doc.moveDown(0.75);
   doc.font("Helvetica").fontSize(10).fillColor("#334155");
@@ -257,26 +319,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     const pattern = input.patternLabel?.trim() || "—";
     const x = MARGIN;
 
-    doc.fontSize(16).fillColor("#0f172a").text(input.name || "—", x, MARGIN);
-    if (input.traitScores) {
-      drawPatternDots(doc, x, MARGIN + 18, input.traitScores);
-    }
-    doc.fontSize(9).fillColor("#64748b").text("XXII culture survey", x + pageW - 120, MARGIN + 2, {
-      width: 120,
-      align: "right",
-    });
-
-    const barY = MARGIN + 32;
-    doc.rect(x, barY, pageW, 22).fill("#e8eef8");
-    doc.fillColor("#0f172a").fontSize(11).font("Helvetica-Bold");
-    doc.text(pattern, x + 10, barY + 6);
-    doc.font("Helvetica").fontSize(9);
-    doc.text(`Survey ID: ${m.surveyDisplayId}`, x, barY + 6, { width: pageW - 12, align: "right" });
-
-    const [metaLeft, metaRight] = metaPairs(input, m);
-    const metaBottom = drawMetadataColumns(doc, x, barY + 28, pageW, metaLeft, metaRight);
-
-    let chartY = metaBottom + 6;
+    let chartY = drawCiPageHeader(doc, input, pageW, pattern, true);
     if (input.traitScores) {
       chartY = drawCiProfileGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, x, chartY, pageW);
     }
@@ -305,7 +348,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
 
     doc.addPage();
     doc.x = x;
-    doc.y = MARGIN;
+    doc.y = drawCiPageHeader(doc, input, pageW, pattern, false);
     doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(copy.reportOutlineTitle, x, doc.y, { width: pageW });
     doc.moveDown(0.6);
     doc.fontSize(10).font("Helvetica").fillColor("#334155");
@@ -331,6 +374,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
         buildTraitsSummaryContent(input.traitScores, input.traitArrow, pattern),
         input,
         pageW,
+        pattern,
       );
     }
     if (input.traitScores && input.jobScores) {
@@ -345,6 +389,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
         ),
         input,
         pageW,
+        pattern,
         copy.footer,
       );
     }

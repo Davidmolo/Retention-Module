@@ -1,12 +1,21 @@
+import { getPool } from "@/lib/db";
 import { buildSurveyPdf } from "./surveyPdf";
 import { getPosition, getSurvey } from "./store";
-import { metaForSession } from "./surveyReportMeta";
+import { loadSurveyReportMeta } from "./surveyReportMeta";
 
 export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
   const session = await getSurvey(id);
   if (!session || session.status !== "complete") {
     throw Object.assign(new Error("Survey not found"), { status: 404 });
   }
+  const pool = getPool();
+  const meta = await loadSurveyReportMeta(pool, {
+    id: session.id,
+    external_id: session.externalId,
+    company_id: session.companyId,
+    invitation_id: session.invitationId,
+    position_ids_json: session.positionIds,
+  });
   const name = [session.firstName, session.lastName].filter(Boolean).join(" ");
   const matches: { positionTitle: string; matchPercent: number }[] = [];
   for (const m of session.matches) {
@@ -29,7 +38,7 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
     traitArrow: session.traitArrow,
     jobArrow: session.jobArrow,
     hasResume: session.hasResume,
-    meta: metaForSession(session),
+    meta,
     matches,
   });
 }
