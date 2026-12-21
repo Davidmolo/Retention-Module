@@ -53,6 +53,7 @@
     "culture:import": "node scripts/import-culture-index.mjs",
     "culture:build-inventory": "node scripts/build-ci-inventory.mjs",
     "culture:parity-score": "node scripts/parity-score-words.mjs",
+    "culture:rescore-surveys": "node --import tsx scripts/rescore-culture-surveys.mjs",
     "culture:seed-demo": "node scripts/seed-culture-demo.mjs"
   },
   "dependencies": {

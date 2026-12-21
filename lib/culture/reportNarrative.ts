@@ -80,7 +80,7 @@ export function buildTraitsSummaryParagraphs(
 ): string[] {
   const paras: string[] = [];
   paras.push(
-    `Overall trait pattern: ${patternLabel}. Energy units (words selected in this section): ${scores.EU}. The notes below interpret Autonomy (A), Social ability (B), Pace (C), Conformity (D), Logic (L), and Ingenuity (I) relative to this person's own profile center.`,
+    `Overall trait pattern: ${patternLabel}. Energy units: ${scores.EU}. The notes below interpret Autonomy (A), Social ability (B), Pace (C), Conformity (D), Logic (L), and Ingenuity (I) relative to this person's own profile center.`,
   );
   for (const axis of PRIMARY) {
     paras.push(`${axis} (relative to profile center): ${A[band(delta(scores, arrow, axis))]}`);

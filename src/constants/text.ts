@@ -109,10 +109,10 @@ export const text = {
         scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number },
         arrow: number | null | undefined,
       ) =>
-        `Trait pattern: ${pattern}. Survey dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy (words selected): ${scores.EU}.${arrow != null ? ` Average of A–D (arrow): ${Number(arrow).toFixed(1)}.` : ''}`,
+        `Trait pattern: ${pattern}. Survey dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy units: ${scores.EU}.${arrow != null ? ` Average of A–D (arrow): ${Number(arrow).toFixed(1)}.` : ''}`,
       jobSummaryTitle: 'Job behavior summary',
       jobSummaryLead: (pattern: string, scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number }) =>
-        `Job behavior pattern: ${pattern}. Job dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy (words selected): ${scores.EU}.`,
+        `Job behavior pattern: ${pattern}. Job dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy units: ${scores.EU}.`,
       scoreTableTitle: 'Trait scale scores (0–10):',
       footer: 'For internal hiring and development use only. Not a clinical assessment.',
     },

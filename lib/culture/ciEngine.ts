@@ -65,6 +65,17 @@ function roundDot(z: number): number {
   return Math.min(10, Math.max(0, Math.round(unrounded)));
 }
 
+/** Updated Normal centile, floor 1. Index = raw L count; last value is the floor. */
+const L_DOTS = {
+  survey: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1],
+  job: [8, 6, 5, 4, 2, 1, 1, 1],
+} as const;
+
+function logicDot(raw: number, section: "survey" | "job"): number {
+  const table = L_DOTS[section];
+  return table[Math.min(Math.max(raw, 0), table.length - 1)] ?? 1;
+}
+
 function centreDelta(d: PatternProto["delta"]) {
   const m = (d.A + d.B + d.C + d.D) / 4;
   return { A: d.A - m, B: d.B - m, C: d.C - m, D: d.D - m };
@@ -105,16 +116,21 @@ export function scoreCiSection(
 ): CiSectionResult {
   const normSet = section === "survey" ? norms().survey : norms().job;
   const raw = { A: 0, B: 0, C: 0, D: 0, L: 0, I: 0 } as Record<TraitAxis, number>;
+  let euRaw = 0;
 
   for (const id of wordIds) {
     const w = getCiWordForSelection(id);
-    if (!w?.scale) continue;
-    raw[w.scale] += 1;
+    if (!w) continue;
+    if (w.scale) raw[w.scale] += 1;
+    if (w.eu) euRaw += 1;
   }
 
-  const euRaw = wordIds.length;
   const dot = {} as Record<TraitAxis, number>;
   for (const axis of TRAIT_AXES) {
+    if (axis === "L") {
+      dot.L = logicDot(raw.L, section);
+      continue;
+    }
     const n = normSet[axis];
     const z = n.sd > 0 ? (raw[axis] - n.mean) / n.sd : 0;
     dot[axis] = roundDot(z);

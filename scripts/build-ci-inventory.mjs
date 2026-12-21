@@ -1,100 +1,31 @@
 /**
- * Build data/culture/ci-inventory.json from reconstruction PDF tables 1.3 / 1.4.
- * Word→scale map is inferred (appendix C); not CI's proprietary key.
+ * Build data/culture/ci-inventory.json from reconstruction PDF tables 1.3 / 1.4
+ * and the inferred v17 candidate key. Not Culture Index's proprietary key.
  */
-import { writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "fs";
 import path from "path";
 
 const norm = (s) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const AXES = new Set(["A", "B", "C", "D", "L", "I"]);
 
-/** @type {Record<string, 'A'|'B'|'C'|'D'|'L'|'I'|null>} */
-const SCALE = {};
-function addScale(words, axis) {
-  for (const w of words) SCALE[norm(w)] = axis;
-}
-addScale(
-  `Ambitious Bold Commanding Courageous Daring Decisive Demanding Determined Dogmatic Fearless Farsighted Individualistic Opportunistic Persistent Purposeful Relentless Resolute Savvy Self-assured Self-centered Self-confident Self-reliant Shrewd Single-minded Strong Willed Unwavering Venturesome`.split(
-    " ",
-  ),
-  "A",
-);
-addScale(
-  `Appealing Approachable Attractive Chatty Cheerful Communicative Conversational Endearing Entertaining Expressive Fluent Good Mixer Influential Interactive Jovial Life of the Party Likable Loquacious Outgoing Playful Polished Popular Sociable Status-conscious Talkative Fashionable`.split(
-    " ",
-  ),
-  "B",
-);
-addScale(
-  `At Ease Calm Comfortable Consistent Easy Going Laid Back Patient Placid Predictable Relaxed Restful Steady Tranquil Unhurried Impulsive Restless Dynamic Spontaneous Agile Easily Excited`.split(
-    " ",
-  ),
-  "C",
-);
-addScale(
-  `Accurate Aware Careful Cautious Compliant Conforming Conservative Conventional Crisp Diligent Disciplined Efficient Exacting Fastidious Flawless Formal Meticulous Nit Picky Observant Old Fashioned Orderly Organized Painstaking Particular Pedantic Perfectionist Precise Prudent Respectful Rigorous Risk-averse Strict Stringent Structured Systematic Thorough Traditional Vigilant Watchful`.split(
-    " ",
-  ),
-  "D",
-);
-addScale(`Analytical Controlled Deductive Even Tempered Incisive Unruffled`.split(" "), "L");
-addScale(
-  `Acute Astute Clever Creative Idealistic Innovative Insightful Intelligent Inventive Inquisitive Original Perceptive Resourceful Spatial Keen`.split(
-    " ",
-  ),
-  "I",
-);
-
-for (const w of [
-  "Fashionable",
-  "Modest",
-  "Frugal",
-  "Thrifty",
-  "Cynical",
-  "Pessimistic",
-  "Sensitive",
-  "Anxious",
-  "Emotional",
-  "Impulsive",
-  "Restless",
-  "Dynamic",
-  "Spontaneous",
-  "Agile",
-  "Easily Excited",
-  "Temperamental",
-  "Easily distracted",
-]) {
-  const n = norm(w);
-  if (!SCALE[n]) {
-    if (["B", "C", "L"].includes(w[0])) SCALE[n] = w[0] === "E" ? "C" : "B";
-    else SCALE[n] = "C";
+function loadKeyV17() {
+  const file = path.join(process.cwd(), "data", "culture", "ci-key-v17.csv");
+  const lines = readFileSync(file, "utf8").trim().split(/\r?\n/).slice(1);
+  /** @type {Map<string, { scale: string | null, eu: boolean }>} */
+  const key = new Map();
+  for (const line of lines) {
+    const [word, scale, eu] = line.split(",");
+    if (!word || !scale) throw new Error(`Bad v17 key row: ${line}`);
+    key.set(norm(word), {
+      scale: AXES.has(scale) ? scale : null,
+      eu: eu === "1",
+    });
   }
+  if (key.size !== 174) throw new Error(`v17 key has ${key.size} words, expected 174`);
+  return key;
 }
 
-for (const w of [
-  "Ashamed",
-  "Confused",
-  "Dispirited",
-  "Finite",
-  "Frail",
-  "Gullible",
-  "Immature",
-  "Indulgent",
-  "Perplexed",
-  "Preoccupied",
-  "Sensing",
-  "Suggestible",
-  "Moody",
-  "Nervous",
-  "Rattled",
-  "Forgetful",
-  "Reluctant",
-  "Fragile",
-  "Unconcerned",
-  "Historical",
-  "Experimental",
-]) {
-  SCALE[norm(w)] = null;
-}
+const KEY = loadKeyV17();
 
 const SECTION1_ROWS = [
   ["Self-confident", "Anxious", "Decisive", "Life of the Party", "Crisp", "Nit Picky", "Savvy", "Endearing", "Compliant"],
@@ -177,7 +108,14 @@ const s2Order = columnOrder(SECTION2_ROWS);
 const words = new Map();
 for (const label of [...new Set([...s1Order, ...s2Order].map((l) => norm(l)))]) {
   const display = s1Order.find((l) => norm(l) === label) ?? s2Order.find((l) => norm(l) === label);
-  words.set(label, { id: `ci_${label.replace(/[^a-z0-9]+/g, "_")}`, label: display, scale: SCALE[label] ?? null });
+  const keyed = KEY.get(label);
+  if (!keyed) throw new Error(`v17 key missing word: ${display}`);
+  words.set(label, {
+    id: `ci_${label.replace(/[^a-z0-9]+/g, "_")}`,
+    label: display,
+    scale: keyed.scale,
+    eu: keyed.eu,
+  });
 }
 
 const section1 = s1Order.map((label, i) => {
@@ -200,7 +138,8 @@ const section2 = s2Order.map((label, i) => {
 });
 
 const out = {
-  version: 2,
+  version: 3,
+  key: "v17",
   wordCount: words.size,
   section1Layout: section1,
   section2Layout: section2,

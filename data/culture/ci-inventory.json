@@ -1,5 +1,6 @@
 {
-  "version": 2,
+  "version": 3,
+  "key": "v17",
   "wordCount": 174,
   "section1Layout": [
     {
@@ -1749,872 +1750,1046 @@
     {
       "id": "ci_self_confident",
       "label": "Self-confident",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_fashionable",
       "label": "Fashionable",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_comfortable",
       "label": "Comfortable",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_traditional",
       "label": "Traditional",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_dogmatic",
       "label": "Dogmatic",
-      "scale": "A"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_sensitive",
       "label": "Sensitive",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_pessimistic",
       "label": "Pessimistic",
-      "scale": "C"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_inventive",
       "label": "Inventive",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_strong_willed",
       "label": "Strong Willed",
-      "scale": null
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_sociable",
       "label": "Sociable",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_modest",
       "label": "Modest",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_thrifty",
       "label": "Thrifty",
-      "scale": "C"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_observant",
       "label": "Observant",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_cynical",
       "label": "Cynical",
-      "scale": "B"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_suggestible",
       "label": "Suggestible",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_insightful",
       "label": "Insightful",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_ambitious",
       "label": "Ambitious",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_popular",
       "label": "Popular",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_at_ease",
       "label": "At Ease",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_structured",
       "label": "Structured",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_anxious",
       "label": "Anxious",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_analytical",
       "label": "Analytical",
-      "scale": "L"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_demanding",
       "label": "Demanding",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_playful",
       "label": "Playful",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_peaceful",
       "label": "Peaceful",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_frugal",
       "label": "Frugal",
-      "scale": "C"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_restless",
       "label": "Restless",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_clever",
       "label": "Clever",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_fearless",
       "label": "Fearless",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_expressive",
       "label": "Expressive",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_nonchalant",
       "label": "Nonchalant",
-      "scale": null
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_thorough",
       "label": "Thorough",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_immature",
       "label": "Immature",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_creative",
       "label": "Creative",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_relentless",
       "label": "Relentless",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_talkative",
       "label": "Talkative",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_even_tempered",
       "label": "Even Tempered",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_meticulous",
       "label": "Meticulous",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_fearful",
       "label": "Fearful",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_experimental",
       "label": "Experimental",
-      "scale": null
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_decisive",
       "label": "Decisive",
-      "scale": "A"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_formal",
       "label": "Formal",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_rigorous",
       "label": "Rigorous",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_self_assured",
       "label": "Self-assured",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_attractive",
       "label": "Attractive",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_patient",
       "label": "Patient",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_cautious",
       "label": "Cautious",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_historical",
       "label": "Historical",
-      "scale": null
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_dispirited",
       "label": "Dispirited",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_reluctant",
       "label": "Reluctant",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_perceptive",
       "label": "Perceptive",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_bold",
       "label": "Bold",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_outgoing",
       "label": "Outgoing",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_unhurried",
       "label": "Unhurried",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_controlled",
       "label": "Controlled",
-      "scale": "L"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_risk_averse",
       "label": "Risk-averse",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_indulgent",
       "label": "Indulgent",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_confused",
       "label": "Confused",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_original",
       "label": "Original",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_opportunistic",
       "label": "Opportunistic",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_life_of_the_party",
       "label": "Life of the Party",
-      "scale": null
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_systematic",
       "label": "Systematic",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_exacting",
       "label": "Exacting",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_easily_excited",
       "label": "Easily Excited",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_inquisitive",
       "label": "Inquisitive",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_determined",
       "label": "Determined",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_entertaining",
       "label": "Entertaining",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_predictable",
       "label": "Predictable",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_watchful",
       "label": "Watchful",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_fragile",
       "label": "Fragile",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_keen",
       "label": "Keen",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_venturesome",
       "label": "Venturesome",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_cheerful",
       "label": "Cheerful",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_unruffled",
       "label": "Unruffled",
-      "scale": "L"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_conforming",
       "label": "Conforming",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_gullible",
       "label": "Gullible",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_knowledgeable",
       "label": "Knowledgeable",
-      "scale": null
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_commanding",
       "label": "Commanding",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_good_mixer",
       "label": "Good Mixer",
-      "scale": null
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_accepting",
       "label": "Accepting",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_crisp",
       "label": "Crisp",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_sentimental",
       "label": "Sentimental",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_shrewd",
       "label": "Shrewd",
-      "scale": "A"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_persistent",
       "label": "Persistent",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_consistent",
       "label": "Consistent",
-      "scale": "C"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_respectful",
       "label": "Respectful",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_perplexed",
       "label": "Perplexed",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_self_reliant",
       "label": "Self-reliant",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_spontaneous",
       "label": "Spontaneous",
-      "scale": "C"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_easy_going",
       "label": "Easy Going",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_conventional",
       "label": "Conventional",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_fastidious",
       "label": "Fastidious",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_temperamental",
       "label": "Temperamental",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_ashamed",
       "label": "Ashamed",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_innovative",
       "label": "Innovative",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_resourceful",
       "label": "Resourceful",
-      "scale": "I"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_appealing",
       "label": "Appealing",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_tranquil",
       "label": "Tranquil",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_accurate",
       "label": "Accurate",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_organized",
       "label": "Organized",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_nit_picky",
       "label": "Nit Picky",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_impulsive",
       "label": "Impulsive",
-      "scale": "C"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_astute",
       "label": "Astute",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_daring",
       "label": "Daring",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_communicative",
       "label": "Communicative",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_placid",
       "label": "Placid",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_finite",
       "label": "Finite",
-      "scale": null
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_emotional",
       "label": "Emotional",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_agile",
       "label": "Agile",
-      "scale": "C"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_individualistic",
       "label": "Individualistic",
-      "scale": "A"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_conversational",
       "label": "Conversational",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_laid_back",
       "label": "Laid Back",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_vigilant",
       "label": "Vigilant",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_nervous",
       "label": "Nervous",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_incisive",
       "label": "Incisive",
-      "scale": "L"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_courageous",
       "label": "Courageous",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_interactive",
       "label": "Interactive",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_calm",
       "label": "Calm",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_old_fashioned",
       "label": "Old Fashioned",
-      "scale": null
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_preoccupied",
       "label": "Preoccupied",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_savvy",
       "label": "Savvy",
-      "scale": "A"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_aware",
       "label": "Aware",
-      "scale": "D"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_likable",
       "label": "Likable",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_restful",
       "label": "Restful",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_disciplined",
       "label": "Disciplined",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_rattled",
       "label": "Rattled",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_intelligent",
       "label": "Intelligent",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_unwavering",
       "label": "Unwavering",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_relaxed",
       "label": "Relaxed",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_pedantic",
       "label": "Pedantic",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_chatty",
       "label": "Chatty",
-      "scale": "B"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_resolute",
       "label": "Resolute",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_approachable",
       "label": "Approachable",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_orderly",
       "label": "Orderly",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_efficient",
       "label": "Efficient",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_perfectionist",
       "label": "Perfectionist",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_forgetful",
       "label": "Forgetful",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_single_minded",
       "label": "Single-minded",
-      "scale": "A"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_deductive",
       "label": "Deductive",
-      "scale": "L"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_purposeful",
       "label": "Purposeful",
-      "scale": "A"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_endearing",
       "label": "Endearing",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_steady",
       "label": "Steady",
-      "scale": "C"
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_flawless",
       "label": "Flawless",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_precise",
       "label": "Precise",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_status_conscious",
       "label": "Status-conscious",
-      "scale": "B"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_frail",
       "label": "Frail",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_influential",
       "label": "Influential",
-      "scale": "B"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_dynamic",
       "label": "Dynamic",
-      "scale": "C"
+      "scale": "A",
+      "eu": true
     },
     {
       "id": "ci_stringent",
       "label": "Stringent",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_lingering",
       "label": "Lingering",
-      "scale": null
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_prudent",
       "label": "Prudent",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_self_centered",
       "label": "Self-centered",
-      "scale": "A"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_fluent",
       "label": "Fluent",
-      "scale": "B"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_idealistic",
       "label": "Idealistic",
-      "scale": "I"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_jovial",
       "label": "Jovial",
-      "scale": "B"
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_unconcerned",
       "label": "Unconcerned",
-      "scale": null
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_careful",
       "label": "Careful",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_diligent",
       "label": "Diligent",
-      "scale": "D"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_facilitating",
       "label": "Facilitating",
-      "scale": null
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_particular",
       "label": "Particular",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_compliant",
       "label": "Compliant",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_conservative",
       "label": "Conservative",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_loquacious",
       "label": "Loquacious",
-      "scale": "B"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_moody",
       "label": "Moody",
-      "scale": null
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_spatial",
       "label": "Spatial",
-      "scale": "I"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_sensing",
       "label": "Sensing",
-      "scale": null
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_polished",
       "label": "Polished",
-      "scale": "B"
+      "scale": null,
+      "eu": false
     },
     {
       "id": "ci_supportive",
       "label": "Supportive",
-      "scale": null
+      "scale": "B",
+      "eu": true
     },
     {
       "id": "ci_strict",
       "label": "Strict",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     },
     {
       "id": "ci_easily_distracted",
       "label": "Easily distracted",
-      "scale": "C"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_farsighted",
       "label": "Farsighted",
-      "scale": "A"
+      "scale": "I",
+      "eu": false
     },
     {
       "id": "ci_acute",
       "label": "Acute",
-      "scale": "I"
+      "scale": "L",
+      "eu": false
     },
     {
       "id": "ci_pondering",
       "label": "Pondering",
-      "scale": null
+      "scale": "C",
+      "eu": true
     },
     {
       "id": "ci_painstaking",
       "label": "Painstaking",
-      "scale": "D"
+      "scale": "D",
+      "eu": true
     }
   ]
 }

@@ -6,6 +6,7 @@ export type CiInventoryWord = {
   id: string;
   label: string;
   scale: TraitAxis | null;
+  eu?: boolean;
 };
 
 type CiLayoutCell = { id: string; wordId: string; label: string };
