@@ -96,21 +96,30 @@ export const text = {
     },
     surveyReport: {
       reportTitle: 'XXII culture survey report',
-      reportContents:
-        'This report includes: (1) Introduction, (2) Traits summary with scores, (3) Job behavior summary with scores.',
+      reportOutlineTitle: 'The culture survey report',
+      reportOutlineLead:
+        'The following brief narrative contains information covering:',
+      reportOutlineItems: [
+        'Introduction to the Report',
+        'Traits Summary',
+        'Job Behavior Summary',
+      ],
+      reportOutlineDisclaimer:
+        'Review results with someone trained on your organization’s hiring and development process. This narrative is a summary, not a stand-alone hiring decision.',
+      introSectionTitle: 'Introduction',
       introParagraphs: [
         'The “Survey traits” chart summarizes seven work-related characteristics—who you are when you are not adapting to a specific job. These behaviors are relatively stable and inform how you decide, communicate, pace work, and use detail.',
         'The “Job behaviors” chart summarizes how you perceive you need to behave to meet the demands of your current role. Comparing traits and job behaviors can highlight adaptation, stress, or morale themes for discussion with your manager.',
         'This is a survey, not a test. There is no pass or fail. Results support hiring and development conversations; interpret them with a trained reviewer inside your organization.',
       ],
-      traitsSummaryTitle: 'Traits summary',
+      traitsSummaryTitle: 'Traits Summary',
       traitsSummaryLead: (
         pattern: string,
         scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number },
         arrow: number | null | undefined,
       ) =>
         `Trait pattern: ${pattern}. Survey dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy units: ${scores.EU}.${arrow != null ? ` Average of A–D (arrow): ${Number(arrow).toFixed(1)}.` : ''}`,
-      jobSummaryTitle: 'Job behavior summary',
+      jobSummaryTitle: 'Job Behavior Summary',
       jobSummaryLead: (pattern: string, scores: { A: number; B: number; C: number; D: number; L: number; I: number; EU: number }) =>
         `Job behavior pattern: ${pattern}. Job dots — A ${scores.A}, B ${scores.B}, C ${scores.C}, D ${scores.D}, L ${scores.L}, I ${scores.I}. Energy units: ${scores.EU}.`,
       scoreTableTitle: 'Trait scale scores (0–10):',

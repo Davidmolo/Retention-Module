@@ -2,20 +2,45 @@
 
 import type { CultureSurveySession } from "@/lib/culture/types";
 import {
-  buildJobBehaviorSummaryParagraphs,
-  buildTraitsSummaryParagraphs,
+  buildJobBehaviorSummaryContent,
+  buildTraitsSummaryContent,
 } from "@/lib/culture/reportNarrative";
+import { text } from "@/src/constants/text";
 import { CultureSection } from "./ui";
+
+function NarrativeBlock({
+  title,
+  intro,
+  body,
+}: {
+  title: string;
+  intro: string[];
+  body: string[];
+}) {
+  return (
+    <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
+      {intro.map((p) => (
+        <p key={p.slice(0, 48)} className="text-foreground/90">
+          {p}
+        </p>
+      ))}
+      {body.map((p) => (
+        <p key={p.slice(0, 48)}>{p}</p>
+      ))}
+    </div>
+  );
+}
 
 export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurveySession }) {
   if (!survey.traitScores || !survey.jobScores) return null;
 
-  const traits = buildTraitsSummaryParagraphs(
+  const copy = text.culture.surveyReport;
+  const traits = buildTraitsSummaryContent(
     survey.traitScores,
     survey.traitArrow,
     survey.patternLabel ?? "—",
   );
-  const job = buildJobBehaviorSummaryParagraphs(
+  const job = buildJobBehaviorSummaryContent(
     survey.traitScores,
     survey.jobScores,
     survey.traitArrow,
@@ -25,19 +50,11 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
 
   return (
     <>
-      <CultureSection title="Traits summary">
-        <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          {traits.map((p) => (
-            <p key={p.slice(0, 40)}>{p}</p>
-          ))}
-        </div>
+      <CultureSection title={copy.traitsSummaryTitle}>
+        <NarrativeBlock title={traits.title} intro={traits.intro} body={traits.body} />
       </CultureSection>
-      <CultureSection title="Job behavior summary">
-        <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
-          {job.map((p) => (
-            <p key={p.slice(0, 40)}>{p}</p>
-          ))}
-        </div>
+      <CultureSection title={copy.jobSummaryTitle}>
+        <NarrativeBlock title={job.title} intro={job.intro} body={job.body} />
       </CultureSection>
     </>
   );

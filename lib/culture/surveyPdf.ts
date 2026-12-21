@@ -2,8 +2,9 @@ import PDFDocument from "pdfkit";
 import type { TraitScores } from "./types";
 import type { SurveyReportMeta } from "./surveyReportMeta";
 import {
-  buildJobBehaviorSummaryParagraphs,
-  buildTraitsSummaryParagraphs,
+  buildJobBehaviorSummaryContent,
+  buildTraitsSummaryContent,
+  type CiStyleSummary,
 } from "./reportNarrative";
 import { text } from "@/src/constants/text";
 
@@ -157,22 +158,39 @@ function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: nu
   }
 }
 
-function writeSummaryBlock(
+function drawSurveyIdFooter(
   doc: InstanceType<typeof PDFDocument>,
-  title: string,
-  paragraphs: string[],
+  input: SurveyPdfInput,
   x: number,
-  y: number,
   w: number,
-): number {
-  doc.fontSize(10).font("Helvetica-Bold").fillColor("#0f172a").text(title, x, y, { width: w });
-  let cy = doc.y + 2;
-  doc.font("Helvetica").fontSize(7.5).fillColor("#334155");
-  for (const p of paragraphs) {
-    doc.text(p, x, cy, { width: w, lineGap: 1 });
-    cy = doc.y + 3;
+) {
+  const m = input.meta;
+  const y = doc.page.height - 48;
+  doc.fontSize(9).fillColor("#64748b").font("Helvetica");
+  doc.text(input.name || "—", x, y, { width: w, align: "right" });
+  doc.text(`Survey ID: ${m.surveyDisplayId}`, x, y + 12, { width: w, align: "right" });
+}
+
+function writeCiNarrativePage(
+  doc: InstanceType<typeof PDFDocument>,
+  content: CiStyleSummary,
+  input: SurveyPdfInput,
+  pageW: number,
+) {
+  const x = 36;
+  doc.addPage();
+  doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(content.title, x, 36, { width: pageW });
+  let y = doc.y + 10;
+  doc.font("Helvetica").fontSize(10).fillColor("#334155");
+  for (const p of content.intro) {
+    doc.text(p, x, y, { width: pageW, lineGap: 3, paragraphGap: 6 });
+    y = doc.y + 4;
   }
-  return cy + 4;
+  for (const p of content.body) {
+    doc.text(p, x, y, { width: pageW, lineGap: 3, paragraphGap: 8 });
+    y = doc.y + 6;
+  }
+  drawSurveyIdFooter(doc, input, x, pageW);
 }
 
 export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
@@ -225,58 +243,67 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
       );
     }
 
-    y = graphY + 128;
+    const graphFootY = graphY + 128;
     doc.fontSize(8).fillColor("#334155").font("Helvetica");
     const footParts = [
       `Resume: ${input.hasResume ? "Yes" : "No"}`,
+      `Referrer: ${m.referrer}`,
       input.jobPatternLabel && input.jobPatternLabel !== input.patternLabel
         ? `Job pattern: ${input.jobPatternLabel}`
         : null,
     ].filter(Boolean);
-    doc.text(footParts.join(" · "), leftX, y, { width: pageW });
-    y = doc.y + 6;
+    doc.text(footParts.join(" · "), leftX, graphFootY, { width: pageW });
 
-    const colW = (pageW - 12) / 2;
+    doc.addPage();
+    doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text(copy.reportOutlineTitle, leftX, 36, {
+      width: pageW,
+    });
+    doc.moveDown(0.75);
+    doc.fontSize(10).font("Helvetica").fillColor("#334155");
+    doc.text(copy.reportOutlineLead, leftX, doc.y, { width: pageW });
+    doc.moveDown(0.5);
+    copy.reportOutlineItems.forEach((item, i) => {
+      doc.text(`${item}\t${i + 1}.`, leftX, doc.y, { width: pageW });
+      doc.moveDown(0.35);
+    });
+    doc.moveDown(0.5);
+    doc.fontSize(9).fillColor("#64748b").text(copy.reportOutlineDisclaimer, leftX, doc.y, { width: pageW });
+    doc.moveDown();
+    doc.fontSize(12).font("Helvetica-Bold").fillColor("#0f172a").text(copy.introSectionTitle, leftX, doc.y);
+    doc.moveDown(0.4);
+    doc.font("Helvetica").fontSize(10).fillColor("#334155");
+    for (const p of copy.introParagraphs) {
+      doc.text(p, leftX, doc.y, { width: pageW, lineGap: 3, paragraphGap: 6 });
+      doc.moveDown(0.3);
+    }
+    drawSurveyIdFooter(doc, input, leftX, pageW);
+
     if (input.traitScores) {
-      const traitsParas = buildTraitsSummaryParagraphs(
-        input.traitScores,
-        input.traitArrow,
-        pattern,
-      );
-      const afterTraits = writeSummaryBlock(
+      writeCiNarrativePage(
         doc,
-        copy.traitsSummaryTitle,
-        traitsParas,
-        leftX,
-        y,
-        colW,
+        buildTraitsSummaryContent(input.traitScores, input.traitArrow, pattern),
+        input,
+        pageW,
       );
-      if (input.jobScores) {
-        const jobParas = buildJobBehaviorSummaryParagraphs(
+    }
+    if (input.traitScores && input.jobScores) {
+      writeCiNarrativePage(
+        doc,
+        buildJobBehaviorSummaryContent(
           input.traitScores,
           input.jobScores,
           input.traitArrow,
           input.jobArrow,
           input.jobPatternLabel ?? input.patternLabel ?? "—",
-        );
-        writeSummaryBlock(
-          doc,
-          copy.jobSummaryTitle,
-          jobParas,
-          leftX + colW + 12,
-          y,
-          colW,
-        );
-        y = Math.max(afterTraits, doc.y);
-      } else {
-        y = afterTraits;
-      }
+        ),
+        input,
+        pageW,
+      );
     }
 
-    doc.fontSize(7).fillColor("#94a3b8").text(copy.footer, leftX, doc.page.height - 28, {
+    doc.fontSize(7).fillColor("#94a3b8").text(copy.footer, leftX, doc.page.height - 24, {
       width: pageW,
       align: "center",
-      lineBreak: false,
     });
 
     doc.end();
