@@ -1,10 +1,9 @@
 import { readFileSync, existsSync } from "fs";
 import path from "path";
+import { centileDot } from "./ciCentileDots";
 import { getCiWordForSelection } from "./ciInventory";
 import type { IdealProfile, TraitAxis, TraitScores } from "./types";
 import { TRAIT_AXES } from "./types";
-
-type NormSet = Record<"A" | "B" | "C" | "D" | "L" | "I" | "EU", { mean: number; sd: number }>;
 
 type PatternProto = {
   key: string;
@@ -26,18 +25,10 @@ export type CiSectionResult = {
   scores: TraitScores;
 };
 
-let normsCache: { survey: NormSet; job: NormSet } | null = null;
 let protoCache: { chameleonMaxAbsDelta: number; patterns: PatternProto[] } | null = null;
 
 function readJson<T>(file: string): T {
   return JSON.parse(readFileSync(file, "utf8")) as T;
-}
-
-function normsPath() {
-  return (
-    process.env.CULTURE_CI_NORMS_PATH?.trim() ||
-    path.join(process.cwd(), "data", "culture", "ci-norms.json")
-  );
 }
 
 function prototypesPath() {
@@ -47,22 +38,11 @@ function prototypesPath() {
   );
 }
 
-function norms() {
-  if (normsCache) return normsCache;
-  normsCache = readJson(normsPath());
-  return normsCache;
-}
-
 function prototypes() {
   if (protoCache) return protoCache;
   const raw = readJson<{ chameleonMaxAbsDelta: number; patterns: PatternProto[] }>(prototypesPath());
   protoCache = raw;
   return protoCache;
-}
-
-function roundDot(z: number): number {
-  const unrounded = 5 + 2 * z;
-  return Math.min(10, Math.max(0, Math.round(unrounded)));
 }
 
 /** Updated Normal centile, floor 1. Index = raw L count; last value is the floor. */
@@ -81,11 +61,35 @@ function centreDelta(d: PatternProto["delta"]) {
   return { A: d.A - m, B: d.B - m, C: d.C - m, D: d.D - m };
 }
 
-function classify(delta: Record<"A" | "B" | "C" | "D", number>, euRaw: number): {
+function classifyByDotShape(dots: Record<"A" | "B" | "C" | "D", number>): {
+  patternKey: string;
+  patternLabel: string;
+} | null {
+  const { A, B, C, D } = dots;
+  if (A >= C + 1 && B >= C + 1 && A >= D - 0.5 && B >= D - 0.5 && Math.abs(A - B) <= 1) {
+    return { patternKey: "persuader", patternLabel: "Persuader" };
+  }
+  if (
+    A >= B &&
+    D >= B &&
+    A >= C + 1 &&
+    D >= C + 1 &&
+    Math.abs(A - D) <= 1 &&
+    (A > B + 0.5 || D > B + 0.5)
+  ) {
+    return { patternKey: "technical_expert", patternLabel: "Technical Expert" };
+  }
+  return null;
+}
+
+function classify(delta: Record<"A" | "B" | "C" | "D", number>, euRaw: number, dots: Record<"A" | "B" | "C" | "D", number>): {
   patternKey: string;
   patternLabel: string;
 } {
   if (euRaw <= 10) return { patternKey: "avoidant", patternLabel: "Avoidant" };
+
+  const shape = classifyByDotShape(dots);
+  if (shape) return shape;
 
   const maxAbs = Math.max(...PRIMARY.map((a) => Math.abs(delta[a])));
   if (maxAbs < prototypes().chameleonMaxAbsDelta) {
@@ -114,7 +118,6 @@ export function scoreCiSection(
   wordIds: string[],
   section: "survey" | "job",
 ): CiSectionResult {
-  const normSet = section === "survey" ? norms().survey : norms().job;
   const raw = { A: 0, B: 0, C: 0, D: 0, L: 0, I: 0 } as Record<TraitAxis, number>;
   let euRaw = 0;
 
@@ -131,9 +134,7 @@ export function scoreCiSection(
       dot.L = logicDot(raw.L, section);
       continue;
     }
-    const n = normSet[axis];
-    const z = n.sd > 0 ? (raw[axis] - n.mean) / n.sd : 0;
-    dot[axis] = roundDot(z);
+    dot[axis] = centileDot(axis, raw[axis], section);
   }
 
   const arrow = (dot.A + dot.B + dot.C + dot.D) / 4;
@@ -144,7 +145,12 @@ export function scoreCiSection(
     D: dot.D - arrow,
   };
 
-  const { patternKey, patternLabel } = classify(delta, euRaw);
+  const { patternKey, patternLabel } = classify(delta, euRaw, {
+    A: dot.A,
+    B: dot.B,
+    C: dot.C,
+    D: dot.D,
+  });
   const avoidant = euRaw <= 10;
 
   const scores: TraitScores = {

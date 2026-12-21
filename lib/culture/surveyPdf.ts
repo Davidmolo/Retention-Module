@@ -40,11 +40,6 @@ function fmtDate(iso: string | null | undefined): string {
   });
 }
 
-function display(v: string | null | undefined): string {
-  const t = v?.trim();
-  return t ? t : "Not provided";
-}
-
 function drawCiGraph(
   doc: InstanceType<typeof PDFDocument>,
   title: string,
@@ -54,7 +49,7 @@ function drawCiGraph(
   y: number,
   w: number,
 ) {
-  const chartH = 100;
+  const chartH = 72;
   const leftGutter = 22;
   const plotX = x + leftGutter;
   const plotW = w - leftGutter;
@@ -109,36 +104,50 @@ function drawCiGraph(
   }
 }
 
-function drawMetadataGrid(
+function drawMetadataColumns(
   doc: InstanceType<typeof PDFDocument>,
   x: number,
   y: number,
   w: number,
   left: [string, string][],
   right: [string, string][],
-) {
+): number {
   const colW = w / 2 - 8;
-  const lineH = 13;
-  const rows = Math.max(left.length, right.length);
-  for (let i = 0; i < rows; i++) {
-    const rowY = y + i * lineH;
-    const l = left[i];
-    const r = right[i];
-    if (l) {
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(`${l[0]} `, x, rowY, {
-        width: 88,
-        continued: true,
-      });
-      doc.font("Helvetica").text(l[1], { width: colW - 88 });
-    }
-    if (r) {
-      doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(`${r[0]} `, x + colW + 16, rowY, {
-        width: 88,
-        continued: true,
-      });
-      doc.font("Helvetica").text(r[1], { width: colW - 88 });
-    }
+  const labelW = 78;
+  let yL = y;
+  let yR = y;
+  for (const [label, value] of left) {
+    doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(label, x, yL, { width: labelW });
+    doc.font("Helvetica").fillColor("#334155").text(value, x + labelW, yL, {
+      width: colW - labelW,
+      lineGap: 2,
+    });
+    yL = doc.y + 4;
   }
+  for (const [label, value] of right) {
+    const rx = x + colW + 16;
+    doc.fontSize(9).font("Helvetica-Bold").fillColor("#334155").text(label, rx, yR, { width: labelW });
+    doc.font("Helvetica").fillColor("#334155").text(value, rx + labelW, yR, {
+      width: colW - labelW,
+      lineGap: 2,
+    });
+    yR = doc.y + 4;
+  }
+  return Math.max(yL, yR);
+}
+
+function metaPairs(input: SurveyPdfInput, m: SurveyReportMeta): [string, string][][] {
+  const left: [string, string][] = [["Company:", m.companyName]];
+  const right: [string, string][] = [["Date:", fmtDate(input.completedAt)]];
+  if (input.email?.trim()) left.push(["Email:", input.email.trim()]);
+  if (input.phone?.trim()) right.push(["Phone:", input.phone.trim()]);
+  if (input.jobTitle?.trim()) left.push(["Job Title:", input.jobTitle.trim()]);
+  right.push(["Survey Type:", m.surveyType]);
+  if (m.locationLabel?.trim() && m.locationLabel !== "Not provided") {
+    left.push(["Location:", m.locationLabel]);
+  }
+  if (m.administeredBy?.trim()) right.push(["Administered By:", m.administeredBy.trim()]);
+  return [left, right];
 }
 
 function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: number, scores: TraitScores) {
@@ -148,9 +157,27 @@ function drawPatternDots(doc: InstanceType<typeof PDFDocument>, x: number, y: nu
   }
 }
 
+function writeSummaryBlock(
+  doc: InstanceType<typeof PDFDocument>,
+  title: string,
+  paragraphs: string[],
+  x: number,
+  y: number,
+  w: number,
+): number {
+  doc.fontSize(10).font("Helvetica-Bold").fillColor("#0f172a").text(title, x, y, { width: w });
+  let cy = doc.y + 2;
+  doc.font("Helvetica").fontSize(7.5).fillColor("#334155");
+  for (const p of paragraphs) {
+    doc.text(p, x, cy, { width: w, lineGap: 1 });
+    cy = doc.y + 3;
+  }
+  return cy + 4;
+}
+
 export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: "LETTER" });
+    const doc = new PDFDocument({ margin: 36, size: "LETTER", autoFirstPage: true });
     const chunks: Buffer[] = [];
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -158,49 +185,33 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
 
     const m = input.meta;
     const copy = text.culture.surveyReport;
-    const pageW = doc.page.width - 80;
+    const pageW = doc.page.width - 72;
     const pattern = input.patternLabel?.trim() || "—";
 
-    doc.fontSize(16).fillColor("#0f172a").text(input.name || "—", 40, 40);
+    const leftX = 36;
+    doc.fontSize(15).fillColor("#0f172a").text(input.name || "—", leftX, 36);
     if (input.traitScores) {
-      drawPatternDots(doc, 40, 58, input.traitScores);
+      drawPatternDots(doc, leftX, 52, input.traitScores);
     }
-    doc.fontSize(10).fillColor("#64748b").text("XXII culture survey", 40 + pageW - 140, 42, {
-      width: 140,
+    doc.fontSize(9).fillColor("#64748b").text("XXII culture survey", leftX + pageW - 130, 38, {
+      width: 130,
       align: "right",
     });
 
-    const barY = 78;
-    doc.rect(40, barY, pageW, 22).fill("#e8eef8");
-    doc.fillColor("#0f172a").fontSize(11).font("Helvetica-Bold");
-    doc.text(pattern, 48, barY + 6);
-    doc.font("Helvetica").fontSize(10);
-    doc.text(`Survey ID: ${m.surveyDisplayId}`, 40, barY + 6, { width: pageW - 8, align: "right" });
+    const barY = 68;
+    doc.rect(leftX, barY, pageW, 20).fill("#e8eef8");
+    doc.fillColor("#0f172a").fontSize(10).font("Helvetica-Bold");
+    doc.text(pattern, leftX + 8, barY + 5);
+    doc.font("Helvetica").fontSize(9);
+    doc.text(`Survey ID: ${m.surveyDisplayId}`, leftX, barY + 5, { width: pageW - 8, align: "right" });
 
-    const metaY = barY + 30;
-    drawMetadataGrid(
-      doc,
-      40,
-      metaY,
-      pageW,
-      [
-        ["Company:", m.companyName],
-        ["Email:", display(input.email)],
-        ["Job Title:", display(input.jobTitle)],
-        ["Location:", m.locationLabel],
-      ],
-      [
-        ["Date:", fmtDate(input.completedAt)],
-        ["Phone:", display(input.phone)],
-        ["Survey Type:", m.surveyType],
-        ["Administered By:", display(m.administeredBy)],
-      ],
-    );
+    const [metaLeft, metaRight] = metaPairs(input, m);
+    let y = drawMetadataColumns(doc, leftX, barY + 26, pageW, metaLeft, metaRight);
 
-    const graphY = metaY + 58;
-    const halfW = (pageW - 20) / 2;
+    const graphY = y + 4;
+    const halfW = (pageW - 16) / 2;
     if (input.traitScores) {
-      drawCiGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, 40, graphY, halfW);
+      drawCiGraph(doc, "Survey Traits", input.traitScores, input.traitArrow, leftX, graphY, halfW);
     }
     if (input.jobScores) {
       drawCiGraph(
@@ -208,84 +219,64 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
         "Job Behaviors",
         input.jobScores,
         input.jobArrow,
-        40 + halfW + 20,
+        leftX + halfW + 16,
         graphY,
         halfW,
       );
     }
 
-    const footY = graphY + 155;
-    doc.fontSize(9).fillColor("#334155");
-    doc.text(`Resume: ${input.hasResume ? "Yes" : "No"}`, 40, footY);
-    doc.text(`Referrer: ${m.referrer}`, 40, footY + 14);
-    if (input.jobPatternLabel && input.jobPatternLabel !== input.patternLabel) {
-      doc.text(`Job behavior pattern: ${input.jobPatternLabel}`, 40, footY + 28);
-    }
-    if (input.matches?.length) {
-      let my = footY + 42;
-      doc.font("Helvetica-Bold").text("Position match:", 40, my);
-      my += 14;
-      doc.font("Helvetica");
-      for (const match of input.matches) {
-        doc.text(`${match.matchPercent}% — ${match.positionTitle}`, 40, my);
-        my += 12;
-      }
-    }
+    y = graphY + 128;
+    doc.fontSize(8).fillColor("#334155").font("Helvetica");
+    const footParts = [
+      `Resume: ${input.hasResume ? "Yes" : "No"}`,
+      input.jobPatternLabel && input.jobPatternLabel !== input.patternLabel
+        ? `Job pattern: ${input.jobPatternLabel}`
+        : null,
+    ].filter(Boolean);
+    doc.text(footParts.join(" · "), leftX, y, { width: pageW });
+    y = doc.y + 6;
 
-    doc.addPage();
-    doc.fontSize(14).fillColor("#0f172a").font("Helvetica-Bold").text("The culture survey report");
-    doc.font("Helvetica");
-    doc.moveDown(0.5);
-    doc.fontSize(9).fillColor("#64748b").text(copy.reportContents);
-    doc.moveDown();
-    doc.fontSize(11).font("Helvetica-Bold").text("Introduction");
-    doc.font("Helvetica").moveDown(0.25);
-    for (const p of copy.introParagraphs) {
-      doc.fontSize(10).fillColor("#334155").text(p, { lineGap: 3 });
-      doc.moveDown(0.4);
-    }
-
+    const colW = (pageW - 12) / 2;
     if (input.traitScores) {
-      doc.addPage();
-      doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text("Traits Summary");
-      doc.font("Helvetica").moveDown(0.5);
       const traitsParas = buildTraitsSummaryParagraphs(
         input.traitScores,
         input.traitArrow,
         pattern,
       );
-      for (const p of traitsParas) {
-        doc.fontSize(10).fillColor("#334155").text(p, { lineGap: 3 });
-        doc.moveDown(0.55);
-      }
-      doc.fontSize(9).fillColor("#64748b").text(`${input.name || "Respondent"} · Survey ID: ${m.surveyDisplayId}`, {
-        align: "right",
-      });
-    }
-
-    if (input.traitScores && input.jobScores) {
-      doc.addPage();
-      doc.fontSize(14).font("Helvetica-Bold").fillColor("#0f172a").text("Job Behavior Summary");
-      doc.font("Helvetica").moveDown(0.5);
-      const jobParas = buildJobBehaviorSummaryParagraphs(
-        input.traitScores,
-        input.jobScores,
-        input.traitArrow,
-        input.jobArrow,
-        input.jobPatternLabel ?? input.patternLabel ?? "—",
+      const afterTraits = writeSummaryBlock(
+        doc,
+        copy.traitsSummaryTitle,
+        traitsParas,
+        leftX,
+        y,
+        colW,
       );
-      for (const p of jobParas) {
-        doc.fontSize(10).fillColor("#334155").text(p, { lineGap: 3 });
-        doc.moveDown(0.55);
+      if (input.jobScores) {
+        const jobParas = buildJobBehaviorSummaryParagraphs(
+          input.traitScores,
+          input.jobScores,
+          input.traitArrow,
+          input.jobArrow,
+          input.jobPatternLabel ?? input.patternLabel ?? "—",
+        );
+        writeSummaryBlock(
+          doc,
+          copy.jobSummaryTitle,
+          jobParas,
+          leftX + colW + 12,
+          y,
+          colW,
+        );
+        y = Math.max(afterTraits, doc.y);
+      } else {
+        y = afterTraits;
       }
-      doc.fontSize(9).fillColor("#64748b").text(`${input.name || "Respondent"} · Survey ID: ${m.surveyDisplayId}`, {
-        align: "right",
-      });
     }
 
-    doc.fontSize(8).fillColor("#94a3b8").text(copy.footer, 40, doc.page.height - 48, {
-      align: "center",
+    doc.fontSize(7).fillColor("#94a3b8").text(copy.footer, leftX, doc.page.height - 28, {
       width: pageW,
+      align: "center",
+      lineBreak: false,
     });
 
     doc.end();

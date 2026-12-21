@@ -8,9 +8,31 @@ function delta(scores: TraitScores, arrow: number | null | undefined, axis: (typ
 }
 
 function band(d: number): "low" | "mid" | "high" {
-  if (d <= -1.25) return "low";
-  if (d >= 1.25) return "high";
+  if (d <= -1) return "low";
+  if (d >= 1) return "high";
   return "mid";
+}
+
+function jobShiftLine(axis: (typeof PRIMARY)[number], shift: number): string {
+  if (Math.abs(shift) < 1) {
+    return `${axis}: Perceived job behavior is close to natural traits; little voluntary adaptation is indicated on this scale.`;
+  }
+  if (shift > 0) {
+    if (axis === "A") {
+      return `${axis}: The work culture is perceived as requiring more independence and decisiveness than this person tends to show naturally.`;
+    }
+    if (axis === "B") {
+      return `${axis}: The work culture is perceived as requiring more sociability and outward engagement than their natural trait profile.`;
+    }
+    if (axis === "C") {
+      return `${axis}: The work culture is perceived as requiring a steadier, more patient pace than their natural trait profile (high C = calmer tempo).`;
+    }
+    return `${axis}: The work culture is perceived as requiring more structure and attention to detail than their natural trait profile.`;
+  }
+  if (axis === "C") {
+    return `${axis}: The work culture is perceived as requiring more urgency and faster tempo than their natural trait profile (low C vs their baseline).`;
+  }
+  return `${axis}: The work culture is perceived as requiring less emphasis on this dimension than their natural trait profile; they may be holding back to fit the role.`;
 }
 
 function level(v: number): "low" | "mid" | "high" {
@@ -73,6 +95,8 @@ const I: Record<"low" | "mid" | "high", string> = {
     "They enjoy imaginative thinking, novel approaches, and connecting concepts in unconventional ways.",
 };
 
+const TRAIT_AXIS_COPY = { A, B, C, D } as const;
+
 export function buildTraitsSummaryParagraphs(
   scores: TraitScores,
   arrow: number | null | undefined,
@@ -83,7 +107,9 @@ export function buildTraitsSummaryParagraphs(
     `Overall trait pattern: ${patternLabel}. Energy units: ${scores.EU}. The notes below interpret Autonomy (A), Social ability (B), Pace (C), Conformity (D), Logic (L), and Ingenuity (I) relative to this person's own profile center.`,
   );
   for (const axis of PRIMARY) {
-    paras.push(`${axis} (relative to profile center): ${A[band(delta(scores, arrow, axis))]}`);
+    paras.push(
+      `${axis} (relative to profile center): ${TRAIT_AXIS_COPY[axis][band(delta(scores, arrow, axis))]}`,
+    );
   }
   paras.push(`Logic (L): ${L[level(scores.L)]}`);
   paras.push(`Ingenuity (I): ${I[level(scores.I)]}`);
@@ -105,20 +131,7 @@ export function buildJobBehaviorSummaryParagraphs(
   for (const axis of PRIMARY) {
     const t = delta(trait, traitArrow, axis);
     const j = delta(job, jobArrow, axis);
-    const shift = j - t;
-    if (Math.abs(shift) < 1) {
-      paras.push(
-        `${axis}: Perceived job behavior is close to natural traits; little voluntary adaptation is indicated on this scale.`,
-      );
-    } else if (shift > 0) {
-      paras.push(
-        `${axis}: The work culture is perceived as requiring more ${axis === "A" ? "independence and decisiveness" : axis === "B" ? "sociability and outward engagement" : axis === "C" ? "urgency and tempo" : "structure and attention to detail"} than this person tends to show naturally.`,
-      );
-    } else {
-      paras.push(
-        `${axis}: The work culture is perceived as requiring less emphasis on this dimension than their natural trait profile; they may be holding back or simplifying behavior to fit the role.`,
-      );
-    }
+    paras.push(jobShiftLine(axis, j - t));
   }
 
   const euShift = job.EU - trait.EU;
