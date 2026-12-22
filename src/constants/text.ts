@@ -7,7 +7,7 @@ export const text = {
     positionsTitle: 'Positions',
     positionsSubtitle: 'Open roles, ideal profiles, and public apply links.',
     invitationsTitle: 'Invitations',
-    invitationsSubtitle: 'Invite links and email delivery for culture surveys.',
+    invitationsSubtitle: 'Invite links and email delivery for Work Style Assessments.',
     backSurveys: '← Back to surveys',
     backInvitations: '← Back to invitations',
     invitationDetailTitle: 'Invitation',
@@ -62,9 +62,9 @@ export const text = {
     emptyPortalUsers:
       'No portal users yet. Run Culture Index export import (pnpm culture:import).',
     publicSurveyConsent: {
-      title: 'XXII culture survey',
+      title: 'Work Style Assessment',
       intro:
-        'We are asking you to complete this culture survey so we can understand how your work-related behaviors may align with role needs and our company expectations. Results also help us with employee management and development.',
+        'We are asking you to complete this Work Style Assessment so we can understand how your work-related behaviors may align with role needs and our company expectations. Results also help us with employee management and development.',
       bulletLead: 'Please be aware that this survey:',
       bullets: [
         'Is a survey, not a test. There is no passing or failing.',
@@ -115,7 +115,7 @@ export const text = {
         yes: 'Yes',
         no: 'No',
       },
-      reportOutlineTitle: 'The culture survey report',
+      reportOutlineTitle: 'The Work Style Assessment report',
       reportOutlineLead:
         'The following brief narrative contains information covering:',
       reportOutlineItems: [
@@ -144,7 +144,7 @@ export const text = {
       scoreTableTitle: 'Trait scale scores (0–10):',
       footer: 'For internal hiring and development use only. Not a clinical assessment.',
     },
-    hireSurveySubtitle: 'Culture survey',
+    hireSurveySubtitle: 'Work Style Assessment',
     publicSurveyResult: {
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
@@ -152,13 +152,13 @@ export const text = {
     surveysCompanyFilterAll: 'All companies',
     surveysCompanyLabel: 'Company',
     invitationsCompanyLabel: 'Company for this survey',
-    settingsBrandingTitle: 'Culture survey branding',
+    settingsBrandingTitle: 'Work Style Assessment branding',
     settingsBrandingSubtitle:
       'Names and logos for public hire surveys (AZFS, CT Shop, XXII). Upload a clear PNG or JPG logo with transparent or white background.',
     settingsBrandingDisplayName: 'Survey display name',
     settingsBrandingLegalName: 'Legal name (consent & terms)',
     settingsBrandingLegalHint:
-      'Used in consent copy, e.g. “AZFS LLC culture survey”.',
+      'Used in consent copy, e.g. “AZFS LLC Work Style Assessment”.',
     settingsBrandingLogoLabel: 'Logo image',
     settingsBrandingSave: 'Save names',
     settingsBrandingSaving: 'Saving…',

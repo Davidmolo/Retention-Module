@@ -255,7 +255,7 @@ export function CultureOverviewPanel() {
               <>
                 <PublicLinkCopy label="Applicant apply URL" url={data.publicLinks.applicantApply} />
                 <PublicLinkCopy
-                  label="General culture survey URL"
+                  label="General Work Style Assessment URL"
                   url={data.publicLinks.generalSurvey}
                 />
               </>

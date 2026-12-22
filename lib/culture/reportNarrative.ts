@@ -19,7 +19,6 @@ function traitsAxisBand(
   scores: TraitScores,
   arrow: number | null | undefined,
 ): "low" | "mid" | "high" {
-  if (axis === "C") return level(scores.C);
   return band(delta(scores, arrow, axis));
 }
 

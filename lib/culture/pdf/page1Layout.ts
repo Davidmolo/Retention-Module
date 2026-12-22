@@ -172,38 +172,51 @@ export function drawBorderedMetaGrid(
   const left = LAYOUT.margin;
   const top = PAGE1.metaTop;
   const totalW = LAYOUT.contentW;
-  const totalH = LAYOUT.metaBoxH;
   const pad = LAYOUT.metaPad;
   const inset = LAYOUT.metaCellInset;
+
+  const val = (v: string | null | undefined) => {
+    const t = v?.trim();
+    return t && t !== "Not provided" ? t : null;
+  };
+  const cells: [string, string][] = [
+    ["SURVEY ID", surveyId],
+    ["COMPANY", m.companyName],
+    ["DATE", fmtDate(input.completedAt)],
+    ["SURVEY TYPE", m.surveyType],
+  ];
+  const email = val(input.email);
+  if (email) cells.push(["EMAIL", email]);
+  const phone = val(input.phone);
+  if (phone) cells.push(["PHONE", phone]);
+  const job = val(input.jobTitle);
+  if (job) cells.push(["JOB TITLE", job]);
+  const loc = val(m.locationLabel);
+  if (loc) cells.push(["LOCATION", loc]);
+  const admin = val(m.administeredBy);
+  if (admin) cells.push(["ADMINISTERED BY", admin]);
+  const ref = val(m.referrer);
+  if (ref) cells.push(["REFERRER", ref]);
+
+  const rows: [string, string][][] = [];
+  for (let i = 0; i < cells.length; i += 3) {
+    const row = cells.slice(i, i + 3);
+    while (row.length < 3) row.push(["", ""]);
+    rows.push(row as [string, string][]);
+  }
+
+  const rowH = LAYOUT.metaBoxH / 3;
+  const rowCount = rows.length;
+  const totalH = pad * 2 + rowCount * rowH;
+  const innerW = totalW - pad * 2;
+  const colW = innerW / 3;
+  const valueW = colW - inset * 2;
+
   doc.roundedRect(left, top, totalW, totalH, 9).fill(META_FILL);
   doc.roundedRect(left, top, totalW, totalH, 9).lineWidth(1).strokeColor(META_STROKE).stroke();
 
-  const innerW = totalW - pad * 2;
-  const innerH = totalH - pad * 2;
-  const colW = innerW / 3;
-  const rowH = innerH / 3;
-  const valueW = colW - inset * 2;
-
-  const rows: [string, string][][] = [
-    [
-      ["SURVEY ID", surveyId],
-      ["COMPANY", m.companyName],
-      ["DATE", fmtDate(input.completedAt)],
-    ],
-    [
-      ["EMAIL", input.email?.trim() || "Not provided"],
-      ["PHONE", input.phone?.trim() || "Not provided"],
-      ["JOB TITLE", input.jobTitle?.trim() || "Not provided"],
-    ],
-    [
-      ["LOCATION", m.locationLabel || "Not provided"],
-      ["SURVEY TYPE", m.surveyType],
-      ["ADMINISTERED BY", m.administeredBy?.trim() || "Not provided"],
-    ],
-  ];
-
   const drawMetaValue = (value: string, x: number, y: number, w: number) => {
-    const muted = value === "Not provided";
+    const muted = !value || value === "Not provided";
     doc.font("Helvetica").fillColor(muted ? LABEL_MUTED : TEXT);
     const sizes = [8.2, 7.6, 7] as const;
     for (const size of sizes) {
@@ -218,16 +231,18 @@ export function drawBorderedMetaGrid(
   };
 
   let rowTop = top + pad;
-  for (let r = 0; r < 3; r++) {
+  for (let r = 0; r < rows.length; r++) {
     const labelY = rowTop + 3;
     const valueY = rowTop + 3 + LAYOUT.metaLabelToValue;
     for (let c = 0; c < 3; c++) {
+      const [label, value] = rows[r][c];
+      if (!label) continue;
       const x = left + pad + c * colW + inset;
-      doc.fontSize(LAYOUT.metaLabelSizes[0]).font("Helvetica-Bold").fillColor(LABEL_MUTED).text(rows[r][c][0], x, labelY, {
+      doc.fontSize(LAYOUT.metaLabelSizes[0]).font("Helvetica-Bold").fillColor(LABEL_MUTED).text(label, x, labelY, {
         width: valueW,
         lineBreak: false,
       });
-      drawMetaValue(rows[r][c][1], x, valueY, valueW);
+      drawMetaValue(value, x, valueY, valueW);
     }
     rowTop += rowH;
   }

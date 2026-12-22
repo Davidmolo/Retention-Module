@@ -13,7 +13,7 @@ export function HireSurveyHeader({ brand }: { brand: CultureBrand }) {
       <p className="mt-4 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
         {brand.name}
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">Culture survey</p>
+      <p className="mt-1 text-sm text-muted-foreground">Work Style Assessment</p>
     </div>
   );
 }

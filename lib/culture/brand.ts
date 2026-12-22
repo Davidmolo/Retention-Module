@@ -53,9 +53,9 @@ export function mapCultureBrand(row: CultureCompanyRow): CultureBrand {
 export function publicConsentCopy(legalName: string) {
   const base = legalName.trim() || "Your employer";
   return {
-    title: `${base} culture survey`,
+    title: `${base} Work Style Assessment`,
     intro:
-      "We are asking you to complete this culture survey so we can understand how your work-related behaviors may align with role needs and our company expectations. Results also help us with employee management and development.",
+      "We are asking you to complete this Work Style Assessment so we can understand how your work-related behaviors may align with role needs and our company expectations. Results also help us with employee management and development.",
     bulletLead: "Please be aware that this survey:",
     bullets: [
       "Is a survey, not a test. There is no passing or failing.",

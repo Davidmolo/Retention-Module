@@ -37,7 +37,7 @@ export const redesignCopy = {
   ],
   howToReadTitle: "How to Read the Profile",
   howToReadBody:
-    "On the profile page, each trait is drawn as a bar that starts at the person's own Profile Center, the dashed line. A bar extending to the right means the trait is stronger than that person's own baseline; a bar extending to the left means it is less pronounced. Traits are always read relative to this center line, not against other people, so the shape of the profile matters more than any single value.",
+    "On the profile page, Autonomy through Conformity (A–D) are drawn as bars from the person's Profile Center (dashed line): right means stronger than their baseline, left means less pronounced, relative to that center—not to other people. Logic (L) and Ingenuity (I) are shown below and are measured from zero on the scale, not from the dashed center line. Energy Units count selected A–D trait words and reflect overall behavioral flexibility.",
   characteristicsTitle: "The Characteristics",
   characteristics: [
     {

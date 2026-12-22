@@ -17,12 +17,18 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
   const size = major(sig) ? 2 : 1;
   const big = major(sig) || (t === "D" && isLow(s.band)) ? "considerably " : "";
   if (t === "A") {
+    const holdBack =
+      "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them.";
+  const stepBack =
+      "Because of the work environment, this person appears to be stepping even further back into a supportive, rule-following role than comes naturally. They feel the culture calls for less initiative and more deference than they would otherwise show.";
     return {
       key: t,
       size,
       text: [
         down(sig)
-          ? "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them."
+          ? isLow(s.band)
+            ? stepBack
+            : holdBack
           : `This person feels the role calls for them to be ${big}more assertive and self-directed than comes naturally. They appear to believe they must take more initiative, push decisions forward, and accept more personal responsibility at work.`,
       ],
     };
@@ -44,8 +50,7 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
         key: t,
         size,
         text: [
-          "They feel that the job calls for a slower, steadier, and more methodical pace. They may also see many parts of their assignments as repetitive and routine.",
-          "A more methodical approach is seen as necessary in this work culture, and it may feel tiresome over time, given the increased need for repetitive, methodical, and predictable work.",
+          "They feel that the job calls for a slower, steadier, and more methodical pace than comes naturally. They may see many parts of their assignments as repetitive and routine, and sustaining that deliberate tempo over time may feel tiresome.",
         ],
       };
     }
@@ -62,8 +67,7 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
       key: t,
       size,
       text: [
-        "The work environment is also perceived as requiring stronger attention to detail and more consistent follow-through. The position is seen as calling for a greater degree of structure, procedure, and compliance, which can also point to a stronger need for accuracy and a more cautious, conservative approach to the work.",
-        `This person feels they must be ${big}more detail-oriented and precise in their assignments. This is typical of someone who also has to be very concerned with the accuracy, specificity, and completeness of their work.`,
+        `The work environment is perceived as requiring stronger attention to detail, structure, and follow-through than comes naturally. This person feels they must be ${big}more detail-oriented and precise, with greater concern for accuracy, procedure, and completeness.`,
       ],
     };
   }
@@ -171,9 +175,8 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
       "Their energy at work is close to what is typical for them, suggesting their effort level feels sustainable in the current work environment.",
     );
   }
-  for (const f of ALIGNED_FILL) {
-    if (paras.length >= 5) break;
-    paras.push(f);
+  if (paras.length < 5) {
+    paras.push(ALIGNED_FILL[0]);
   }
   return paras;
 }

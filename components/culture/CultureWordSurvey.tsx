@@ -122,7 +122,7 @@ export function InviteCultureSurvey({ token }: { token: string }) {
       setS2={setS2}
       subtitle={
         ctx.category === "general"
-          ? "General culture survey — not tied to a specific job posting."
+          ? "General Work Style Assessment — not tied to a specific job posting."
           : "Applicant survey — role fit may be evaluated against open positions."
       }
       onStart={async () => {
@@ -267,7 +267,7 @@ export function ApplyCultureSurvey({
       subtitle={
         mode === "general"
           ? "Share your work style — positions are optional."
-          : "Apply and complete the culture survey for open roles."
+          : "Apply and complete the Work Style Assessment for open roles."
       }
       onStart={async () => {
         const res = await cultureApi<{ sessionId: string }>(startPath, {
@@ -394,6 +394,22 @@ function WordSurveyBody(props: {
   const [consentError, setConsentError] = useState("");
   const [submitError, setSubmitError] = useState("");
 
+  function validBirthDate(month: string, day: string): boolean {
+    const m = Number(month);
+    const d = Number(day);
+    if (!m || !d || m < 1 || m > 12 || d < 1) return false;
+  const date = new Date(2024, m - 1, d);
+    return date.getMonth() === m - 1 && date.getDate() === d;
+  }
+
+  useEffect(() => {
+    if (step !== "words2") return;
+    window.history.pushState({ wsaWords: 2 }, "");
+    const onPop = () => setStep("words1");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [step, setStep]);
+
   function validateIntro(): boolean {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
     if (!firstName.trim()) {
@@ -414,6 +430,10 @@ function WordSurveyBody(props: {
     }
     if (!birthDay) {
       setIntroError("Birth day is required.");
+      return false;
+    }
+    if (!validBirthDate(birthMonth, birthDay)) {
+      setIntroError("Enter a valid calendar date (e.g. not Feb 31).");
       return false;
     }
     setIntroError("");
@@ -439,6 +459,10 @@ function WordSurveyBody(props: {
   }
 
   async function handleSubmit() {
+    if (s2.length < 1) {
+      setSubmitError("Select at least one word before submitting.");
+      return;
+    }
     setSubmitError("");
     setSubmitting(true);
     try {
@@ -466,7 +490,7 @@ function WordSurveyBody(props: {
       {step !== "consent" && step !== "done" ? (
         <>
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            {brand?.name ? `${brand.name} culture survey` : "Culture survey"}
+            {brand?.name ? `${brand.name} Work Style Assessment` : "Work Style Assessment"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {subtitle ??
@@ -513,14 +537,17 @@ function WordSurveyBody(props: {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <input
-            className={cultureFieldClass}
-            placeholder="Phone"
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+          <label className="block text-sm">
+            <span className="text-xs font-medium text-muted-foreground">Phone (optional)</span>
+            <input
+              className={clsx(cultureFieldClass, "mt-1")}
+              placeholder="Mobile or work number"
+              type="tel"
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">
               <span className="text-xs font-medium text-muted-foreground">
@@ -633,7 +660,22 @@ function WordSurveyBody(props: {
           words={wordUi.traits}
           selected={s1}
           onToggle={(id) => toggle(s1, id, setS1)}
-          onNext={() => setStep("words2")}
+          minSelected={1}
+          onNext={() => {
+            if (s1.length < 1) {
+              setSubmitError("Select at least one word before continuing.");
+              return;
+            }
+            setSubmitError("");
+            setStep("words2");
+          }}
+          footer={
+            submitError && step === "words1" ? (
+              <p className="text-sm text-destructive" role="alert">
+                {submitError}
+              </p>
+            ) : null
+          }
         />
       )}
       {step === "words2" && (
@@ -644,7 +686,9 @@ function WordSurveyBody(props: {
           words={wordUi.job}
           selected={s2}
           onToggle={(id) => toggle(s2, id, setS2)}
+          onBack={() => setStep("words1")}
           onNext={() => void handleSubmit()}
+          minSelected={1}
           nextLabel={submitting ? "Submitting…" : "Submit"}
           nextDisabled={submitting}
           footer={
@@ -692,8 +736,10 @@ function WordSection({
   selected,
   onToggle,
   onNext,
+  onBack,
   nextLabel = "Next",
   nextDisabled = false,
+  minSelected = 0,
   footer,
 }: {
   title: string;
@@ -703,8 +749,10 @@ function WordSection({
   selected: string[];
   onToggle: (id: string) => void;
   onNext: () => void;
+  onBack?: () => void;
   nextLabel?: string;
   nextDisabled?: boolean;
+  minSelected?: number;
   footer?: React.ReactNode;
 }) {
   const selectedSet = new Set(selected);
@@ -745,11 +793,25 @@ function WordSection({
           ))}
         </div>
       )}
-      <div className="mt-8 flex flex-col items-end gap-2">
-        {footer}
-        <Button type="button" size="lg" disabled={nextDisabled} onClick={onNext}>
-          {nextLabel}
-        </Button>
+      <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {onBack ? (
+          <Button type="button" variant="outline" size="lg" onClick={onBack}>
+            Back
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex flex-col items-end gap-2">
+          {footer}
+          <Button
+            type="button"
+            size="lg"
+            disabled={nextDisabled || selected.length < minSelected}
+            onClick={onNext}
+          >
+            {nextLabel}
+          </Button>
+        </div>
       </div>
     </div>
   );

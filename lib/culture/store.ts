@@ -557,7 +557,9 @@ export async function createInvitation(input: {
 
   if (input.email) {
     const kind =
-      category === "general" ? "culture survey" : "applicant culture survey";
+      category === "general"
+        ? "Work Style Assessment"
+        : "applicant Work Style Assessment";
     const lines = [
       input.message,
       "",

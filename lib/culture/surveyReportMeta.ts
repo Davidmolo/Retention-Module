@@ -25,9 +25,17 @@ export function surveyDisplayId(session: {
 export function redesignSurveyId(displayId: string, completedAt?: string | null): string {
   const d = completedAt ? new Date(completedAt) : new Date();
   const year = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
-  const digits = displayId.replace(/\D/g, "");
-  const tail = (digits.slice(-4) || displayId.slice(-4) || "0000").padStart(4, "0");
-  return `WSA-${year}-${tail}`;
+  const roundTest = displayId.trim().match(/^R(\d+)T(\d+)$/i);
+  if (roundTest) {
+    const suffix = String(Number(roundTest[1]) * 100 + Number(roundTest[2])).padStart(4, "0");
+    return `WSA-${year}-${suffix}`;
+  }
+  const fromLabel = displayId.match(/(\d{4,6})$/);
+  if (fromLabel) return `WSA-${year}-${fromLabel[1]}`;
+  const alnum = displayId.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const tail = (alnum.match(/\d{4,6}$/)?.[0] ?? (alnum.slice(-6) || "0000")).slice(-6);
+  const suffix = /^\d+$/.test(tail) ? tail.padStart(4, "0") : tail;
+  return `WSA-${year}-${suffix}`;
 }
 
 export function surveyTypeFromSession(

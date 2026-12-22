@@ -51,12 +51,12 @@ function pacePara(p: SummaryPayload): string {
   if (p.flatProfile) {
     return "Their preferred pace is adaptable: they can keep a steady rhythm on routine work and can also move quickly when deadlines or changing priorities demand it.";
   }
-  if (tierLow(paceTier)) {
-    return "This person prefers to start and complete tasks in quick succession. They enjoy variety, work well under pressure, and are comfortable with tight timelines. Being placed in a role that demands slow, methodical work is likely to frustrate them and may lead to restlessness or resistance. They perform best when priorities are clear, whether set for them or by them, and they enjoy solving a problem and then moving on to the next one.";
-  }
-  if (tierHigh(paceTier)) {
+  if (isHigh(c.band) || tierHigh(paceTier)) {
     const calm = has(n, "calm", "patient", "steady") ? "Calm and even-tempered, this person" : "This person";
     return `${calm} prefers a steady, consistent pace and is comfortable with routine and predictability. They tend to stay focused on one task until it is finished rather than switching quickly between activities, and they work best when priorities change gradually. Sudden pressure or frequent interruptions can unsettle them, so they do their best work in a stable, well-planned setting.`;
+  }
+  if (isLow(c.band) || tierLow(paceTier)) {
+    return "This person prefers to start and complete tasks in quick succession. They enjoy variety, work well under pressure, and are comfortable with tight timelines. Being placed in a role that demands slow, methodical work is likely to frustrate them and may lead to restlessness or resistance. They perform best when priorities are clear, whether set for them or by them, and they enjoy solving a problem and then moving on to the next one.";
   }
   return "This person's preferred pace is close to their own baseline. They can keep a steady rhythm on routine work and can also speed up when deadlines or changing priorities demand it.";
 }
@@ -163,6 +163,13 @@ function closingPara(p: SummaryPayload): string {
   }
   if (isHigh(c.band) && isLow(a.band)) {
     return "Overall, this person is a steady, reliable contributor who values consistency and cooperation. They do their best work in stable roles with clear expectations, where patience and dependability are assets.";
+  }
+  const key = p.profilePattern?.toLowerCase().replace(/\s+/g, "_") ?? "";
+  if (key === "craftsman") {
+    return "Overall, this person is a patient, thorough craftsperson who values quality, routine, and getting the work right. They perform best where expectations are steady, detail matters, and they can focus without constant disruption.";
+  }
+  if (key === "technical expert" || key === "technical_expert") {
+    return "Overall, this person combines technical depth with careful execution. They are most effective in roles that reward expertise, precision, and sound judgment over speed or broad persuasion.";
   }
   return `Overall, this person's natural profile${p.profilePattern ? ` (${p.profilePattern})` : ""} is best matched to roles that let these tendencies work in their favor. As with any profile, fit depends on how well the pace, structure, and culture of the position suit the way this person naturally operates.`;
 }

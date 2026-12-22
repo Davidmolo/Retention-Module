@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "fs";
 import path from "path";
-import { centileDot } from "./ciCentileDots";
+import { axisDotCentile } from "./ciNormalCentile";
 import { getCiWordForSelection } from "./ciInventory";
 import type { IdealProfile, TraitAxis, TraitScores } from "./types";
 import { TRAIT_AXES } from "./types";
@@ -124,8 +124,12 @@ export function scoreCiSection(
   for (const id of wordIds) {
     const w = getCiWordForSelection(id);
     if (!w) continue;
-    if (w.scale) raw[w.scale] += 1;
-    if (w.eu) euRaw += 1;
+    if (w.scale) {
+      raw[w.scale] += 1;
+      if (w.scale === "A" || w.scale === "B" || w.scale === "C" || w.scale === "D") {
+        euRaw += 1;
+      }
+    }
   }
 
   const dot = {} as Record<TraitAxis, number>;
@@ -134,7 +138,7 @@ export function scoreCiSection(
       dot.L = logicDot(raw.L, section);
       continue;
     }
-    dot[axis] = centileDot(axis, raw[axis], section);
+    dot[axis] = axisDotCentile(axis, raw[axis], section);
   }
 
   const arrow = (dot.A + dot.B + dot.C + dot.D) / 4;

@@ -29,8 +29,8 @@ function flowText(
   x: number,
   y: number,
   w: number,
-  fontSize = 9.5,
-  lineGap = 3,
+  fontSize = 10,
+  lineGap = 4,
 ): number {
   doc.font("Helvetica").fontSize(fontSize).fillColor(COLORS.text);
   let cy = y;
@@ -67,7 +67,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
       y = drawProfileBlock(doc, {
         title: redesignCopy.traitsSectionTitle,
         subtitle: redesignCopy.traitsSectionSubtitle,
-        patternLabel: pattern,
+        patternLabel: null,
         scores: input.traitScores,
         arrow: traitArrow,
         y,
@@ -120,7 +120,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
           section1WordIds: input.section1WordIds ?? [],
           section2WordIds: input.section2WordIds ?? [],
         }).traitsSummary;
-      flowText(doc, traitsBody, LAYOUT.margin, y, pageW, 9.5, 3);
+      flowText(doc, traitsBody, LAYOUT.margin, y, pageW, 10, 4);
     }
     pageFooter(doc, 3);
 
@@ -139,7 +139,7 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
           section1WordIds: input.section1WordIds ?? [],
           section2WordIds: input.section2WordIds ?? [],
         }).jobBehaviorSummary;
-      flowText(doc, jobParas, LAYOUT.margin, y, pageW, 9.5, 3);
+      flowText(doc, jobParas, LAYOUT.margin, y, pageW, 10, 4);
     }
     pageFooter(doc, 4);
 
