@@ -43,6 +43,15 @@ else
   pnpm run db:migrate
 fi
 
+CULTURE_RESCORE_MARKER="$HOME/culture-narrative-rescore-2026-12.done"
+if [[ ! -f "$CULTURE_RESCORE_MARKER" ]]; then
+  if grep -qE '^DATABASE_URL=.+' .env.production 2>/dev/null || grep -qE '^DATABASE_URL=.+' .env 2>/dev/null; then
+    echo "==> Rescoring completed culture surveys (centile + narratives)"
+    pnpm culture:rescore-surveys || echo "WARNING: culture:rescore-surveys failed (check logs)"
+    touch "$CULTURE_RESCORE_MARKER"
+  fi
+fi
+
 CULTURE_IMPORT_MARKER="$HOME/culture-ci-import.done"
 if [[ -n "${CULTURE_IMPORT_DIR:-}" && -d "$CULTURE_IMPORT_DIR" ]]; then
   if [[ "${CULTURE_IMPORT_ON_DEPLOY:-}" == "1" || "${CULTURE_IMPORT_FORCE:-}" == "1" || ! -f "$CULTURE_IMPORT_MARKER" ]]; then
