@@ -2,6 +2,7 @@ import { getPool } from "@/lib/db";
 import { buildSurveyPdf } from "./surveyPdf";
 import { getPosition, getSurvey } from "./store";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
+import { narrativeForSession } from "./wordSummary/narrativeStore";
 
 export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
   const session = await getSurvey(id);
@@ -25,6 +26,9 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
       matchPercent: m.matchPercent,
     });
   }
+
+  const narrative = await narrativeForSession(session);
+
   return buildSurveyPdf({
     name,
     email: session.email,
@@ -42,5 +46,9 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
     hasResume: session.hasResume,
     meta,
     matches,
+    traitsSummaryParagraphs: narrative?.traitsSummary,
+    jobBehaviorSummaryParagraphs: narrative?.jobBehaviorSummary,
+    section1WordIds: session.section1WordIds,
+    section2WordIds: session.section2WordIds,
   });
 }

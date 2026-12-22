@@ -1,12 +1,10 @@
 import PDFDocument from "pdfkit";
-import { buildJobBehaviorSummaryContent, buildTraitsSummaryContent } from "../reportNarrative";
+import { buildWordDrivenNarrativeFallback } from "../wordSummary/generate";
 import { redesignSurveyId } from "../surveyReportMeta";
 import type { SurveyPdfInput } from "../surveyPdf";
 import { drawCharacteristicsTable } from "./characteristicsTable";
 import { drawProfileBlock } from "./divergingProfileChart";
 import { LAYOUT, PAGE1 } from "./reportLayout";
-import { redesignJobBehaviorParagraphs } from "./redesignJobNarrative";
-import { redesignTraitsParagraphs } from "./redesignPatternNarratives";
 import {
   drawBorderedMetaGrid,
   drawPage1BrandHeader,
@@ -112,11 +110,17 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     doc.addPage();
     y = drawRunningPageHeader(doc, input, pageW);
     y = drawTraitsSummaryPageHeader(doc, pageW, y, pattern);
-    if (input.traitScores) {
-      const redesigned =
-        redesignTraitsParagraphs(input.patternKey, pattern) ??
-        buildTraitsSummaryContent(input.traitScores, input.traitArrow, pattern).body;
-      flowText(doc, redesigned, LAYOUT.margin, y, pageW, 9.5, 3);
+    if (input.traitScores && input.jobScores) {
+      const traitsBody =
+        input.traitsSummaryParagraphs ??
+        buildWordDrivenNarrativeFallback({
+          profilePattern: pattern,
+          traitScores: input.traitScores,
+          jobScores: input.jobScores,
+          section1WordIds: input.section1WordIds ?? [],
+          section2WordIds: input.section2WordIds ?? [],
+        }).traitsSummary;
+      flowText(doc, traitsBody, LAYOUT.margin, y, pageW, 9.5, 3);
     }
     pageFooter(doc, 3);
 
@@ -126,21 +130,15 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     doc.fontSize(9).font("Helvetica").fillColor(COLORS.muted).text(redesignCopy.jobPageSubtitle, LAYOUT.margin, y + 18);
     y += 36;
     if (input.traitScores && input.jobScores) {
-      const ta =
-        input.traitArrow ?? (input.traitScores.A + input.traitScores.B + input.traitScores.C + input.traitScores.D) / 4;
-      const ja =
-        input.jobArrow ?? (input.jobScores.A + input.jobScores.B + input.jobScores.C + input.jobScores.D) / 4;
-      const redesigned = redesignJobBehaviorParagraphs(input.traitScores, input.jobScores, ta, ja);
       const jobParas =
-        redesigned.length > 0
-          ? redesigned
-          : buildJobBehaviorSummaryContent(
-              input.traitScores,
-              input.jobScores,
-              input.traitArrow,
-              input.jobArrow,
-              input.jobPatternLabel ?? pattern,
-            ).body;
+        input.jobBehaviorSummaryParagraphs ??
+        buildWordDrivenNarrativeFallback({
+          profilePattern: pattern,
+          traitScores: input.traitScores,
+          jobScores: input.jobScores,
+          section1WordIds: input.section1WordIds ?? [],
+          section2WordIds: input.section2WordIds ?? [],
+        }).jobBehaviorSummary;
       flowText(doc, jobParas, LAYOUT.margin, y, pageW, 9.5, 3);
     }
     pageFooter(doc, 4);

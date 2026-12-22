@@ -18,6 +18,10 @@ export type SurveyPdfInput = {
   hasResume?: boolean;
   meta: SurveyReportMeta;
   matches?: { positionTitle: string; matchPercent: number }[];
+  traitsSummaryParagraphs?: string[];
+  jobBehaviorSummaryParagraphs?: string[];
+  section1WordIds?: string[];
+  section2WordIds?: string[];
 };
 
 export { buildSurveyPdf } from "./pdf/surveyPdfRedesign";

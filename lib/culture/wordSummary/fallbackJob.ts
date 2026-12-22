@@ -1,0 +1,179 @@
+import { nuanceOf } from "./flavors";
+import type { Band, Shift, SummaryPayload, Trait, TraitSignal } from "./types";
+
+const isLow = (b: Band) => b === "strongLow" || b === "moderateLow";
+const up = (s: Shift) => s === "majorUp" || s === "mildUp";
+const down = (s: Shift) => s === "majorDown" || s === "mildDown";
+const major = (s: Shift) => s === "majorUp" || s === "majorDown";
+const has = (tags: string[], ...t: string[]) => t.some((x) => tags.includes(x));
+
+type Change = { key: Trait; size: number; text: string[] };
+const ORDER: Trait[] = ["B", "C", "D", "A"];
+
+function traitChange(p: SummaryPayload, t: Trait): Change | null {
+  const s: TraitSignal = p.traits[t];
+  const sig = s.shift;
+  if (sig === "aligned") return null;
+  const size = major(sig) ? 2 : 1;
+  const big = major(sig) || (t === "D" && isLow(s.band)) ? "considerably " : "";
+  if (t === "A") {
+    return {
+      key: t,
+      size,
+      text: [
+        down(sig)
+          ? "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them."
+          : `This person feels the role calls for them to be ${big}more assertive and self-directed than comes naturally. They appear to believe they must take more initiative, push decisions forward, and accept more personal responsibility at work.`,
+      ],
+    };
+  }
+  if (t === "B") {
+    return {
+      key: t,
+      size,
+      text: [
+        down(sig)
+          ? "Because of the work environment, this person is communicating in a more factual and less persuasive way than comes naturally to them. This shift typically reflects a greater focus on the technical, concrete, and tangible parts of their responsibilities."
+          : `This person feels the role calls for them to be ${big}more outgoing and persuasive than comes naturally. They appear to believe that building relationships and influencing others through conversation is an important part of the job.`,
+      ],
+    };
+  }
+  if (t === "C") {
+    if (up(sig)) {
+      return {
+        key: t,
+        size,
+        text: [
+          "They feel that the job calls for a slower, steadier, and more methodical pace. They may also see many parts of their assignments as repetitive and routine.",
+          "A more methodical approach is seen as necessary in this work culture, and it may feel tiresome over time, given the increased need for repetitive, methodical, and predictable work.",
+        ],
+      };
+    }
+    return {
+      key: t,
+      size,
+      text: [
+        "They feel that the job calls for a faster, more urgent pace than comes naturally to them. They appear to believe they must respond quickly, juggle changing priorities, and work under tighter timelines.",
+      ],
+    };
+  }
+  if (up(sig)) {
+    return {
+      key: t,
+      size,
+      text: [
+        "The work environment is also perceived as requiring stronger attention to detail and more consistent follow-through. The position is seen as calling for a greater degree of structure, procedure, and compliance, which can also point to a stronger need for accuracy and a more cautious, conservative approach to the work.",
+        `This person feels they must be ${big}more detail-oriented and precise in their assignments. This is typical of someone who also has to be very concerned with the accuracy, specificity, and completeness of their work.`,
+      ],
+    };
+  }
+  return {
+    key: t,
+    size,
+    text: [
+      "This person feels the role calls for less emphasis on detail, rules, and procedure than comes naturally to them. They appear to believe they must be more flexible, tolerate more ambiguity, and focus more on the big picture.",
+    ],
+  };
+}
+
+const ALIGNED_FILL = [
+  "Taken together, these adjustments describe how this person believes they must behave to meet the expectations of their current work environment.",
+  "Comparing these perceived demands with their natural style can help explain any stress or friction they may feel in the role.",
+  "For the hiring manager, the key question is whether the position being filled asks for similar adjustments.",
+];
+
+export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
+  if (p.minimalJobShift) {
+    return [
+      "Overall, this person appears to feel that their natural style already fits what the role asks of them. There is little sign that they believe they must change how they lead, communicate, pace their work, or handle detail.",
+      "Their energy at work is close to what is typical for them, which suggests they do not feel stretched or held back by the current work environment.",
+      "Their approach to decisions and problem-solving at work also appears to match their natural style. Where natural tendencies and perceived job demands align this closely, stress from adapting to the role is less likely.",
+      "For the hiring manager, this means the Traits Summary is a good guide to how this person is likely to behave in the position, provided the role itself remains similar to the one they described.",
+      "As always, fit should be judged against the actual duties, pace, and culture of the position being filled.",
+    ];
+  }
+
+  let changes = ORDER.map((t) => traitChange(p, t)).filter((c): c is Change => c !== null);
+  changes.sort((x, y) => y.size - x.size);
+
+  const tail: { key: string; text: string }[] = [];
+  if (p.energy.shift === "lower") {
+    tail.push({
+      key: "EU",
+      text: "They are drawing on less energy at work than is typical for them, and they do not see a need to stretch their energy any further, at least as they view their current work environment.",
+    });
+  } else if (p.energy.shift === "higher") {
+    tail.push({
+      key: "EU",
+      text: "They are drawing on more energy at work than is typical for them, which suggests they feel the need to stretch themselves to meet the demands of the role. If that extra effort continues for a long time, it may become tiring.",
+    });
+  }
+
+  const ish = p.ingenuity.shift;
+  if (down(ish)) {
+    tail.push({
+      key: "I",
+      text: "They are not using their natural level of ingenuity in this work setting. Over time, this can leave them feeling underused and may affect their morale.",
+    });
+  } else if (up(ish)) {
+    tail.push({
+      key: "I",
+      text: "They appear to feel the need to be more inventive and open to new approaches at work than comes naturally. This can be stimulating, but it may also feel uncomfortable if sustained.",
+    });
+  }
+
+  const l = p.logic;
+  if (down(l.shift)) {
+    const friction = has(nuanceOf(l.s2Added), "unsettled", "worried", "feeling", "approvalSeeking")
+      ? " The change may also reflect some emotional friction as they navigate people and expectations at work."
+      : "";
+    tail.push({
+      key: "L",
+      text:
+        (l.tier === "high" ? "Although this person is naturally logical and objective, they feel" : "This person feels") +
+        " the need to respond with more emotion and show greater sensitivity at work, typically because the role involves dealing with a variety of people and their personal situations." +
+        friction,
+    });
+  } else if (up(l.shift)) {
+    tail.push({
+      key: "L",
+      text:
+        (l.tier === "low" ? "Although this person is naturally guided by feelings and empathy, they feel" : "This person feels") +
+        " the need to be more detached and strictly objective at work, setting personal feelings aside to focus on facts and outcomes.",
+    });
+  }
+
+  const build = (cs: Change[]) => [...cs.flatMap((c) => c.text), ...tail.map((x) => x.text)];
+
+  let paras = build(changes);
+  while (paras.length > 8) {
+    const ai = changes.findIndex((c) => c.key === "A");
+    if (ai >= 0) {
+      changes.splice(ai, 1);
+      paras = build(changes);
+      continue;
+    }
+    const split = changes.find((c) => c.text.length >= 2);
+    if (split) {
+      split.text = [split.text.join(" ")];
+      paras = build(changes);
+      continue;
+    }
+    if (changes.length) {
+      changes.pop();
+      paras = build(changes);
+      continue;
+    }
+    paras.pop();
+  }
+  if (paras.length < 5 && p.energy.shift === "steady") {
+    paras.push(
+      "Their energy at work is close to what is typical for them, suggesting their effort level feels sustainable in the current work environment.",
+    );
+  }
+  for (const f of ALIGNED_FILL) {
+    if (paras.length >= 5) break;
+    paras.push(f);
+  }
+  return paras;
+}

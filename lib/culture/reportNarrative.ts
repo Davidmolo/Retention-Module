@@ -13,6 +13,16 @@ function band(d: number): "low" | "mid" | "high" {
   return "mid";
 }
 
+/** CI Traits Summary Pace uses the C dot on the 0–10 graph, not distance from the profile arrow. */
+function traitsAxisBand(
+  axis: (typeof PRIMARY)[number],
+  scores: TraitScores,
+  arrow: number | null | undefined,
+): "low" | "mid" | "high" {
+  if (axis === "C") return level(scores.C);
+  return band(delta(scores, arrow, axis));
+}
+
 function level(v: number): "low" | "mid" | "high" {
   if (v <= 3) return "low";
   if (v >= 7) return "high";
@@ -161,7 +171,7 @@ export function buildTraitsSummaryContent(
   const intro = traitPatternIntro(patternLabel);
   const body: string[] = [];
   for (const axis of PRIMARY) {
-    body.push(TRAIT_AXIS_COPY[axis][band(delta(scores, arrow, axis))]);
+    body.push(TRAIT_AXIS_COPY[axis][traitsAxisBand(axis, scores, arrow)]);
   }
   body.push(L[level(scores.L)]);
   body.push(I[level(scores.I)]);

@@ -39,6 +39,7 @@ import {
   cultureInviteSurveyUrl,
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
+import { buildWordDrivenNarrative } from "./wordSummary/generate";
 import { cultureLogoPath, mapCultureBrand, publicConsentCopy } from "./brand";
 import { writeBrandLogoFile } from "./brandLogoStorage";
 import { mkdir, writeFile } from "fs/promises";
@@ -836,6 +837,22 @@ async function completeSession(
     });
   }
 
+  let traitsSummaryJson: string | null = null;
+  let jobBehaviorSummaryJson: string | null = null;
+  try {
+    const narrative = await buildWordDrivenNarrative({
+      profilePattern: scored.patternLabel,
+      traitScores: scored.traitScores,
+      jobScores: scored.jobScores,
+      section1WordIds,
+      section2WordIds,
+    });
+    traitsSummaryJson = JSON.stringify(narrative.traitsSummary);
+    jobBehaviorSummaryJson = JSON.stringify(narrative.jobBehaviorSummary);
+  } catch (err) {
+    console.error("[culture] word-driven narrative on submit", err);
+  }
+
   await pool.query(
     `UPDATE culture_survey_sessions SET
        status = 'complete',
@@ -850,7 +867,9 @@ async function completeSession(
        trait_arrow = ?,
        job_arrow = ?,
        avoidant = ?,
-       matches_json = ?
+       matches_json = ?,
+       traits_summary_json = ?,
+       job_behavior_summary_json = ?
      WHERE id = ?`,
     [
       JSON.stringify(section1WordIds),
@@ -865,6 +884,8 @@ async function completeSession(
       scored.jobArrow ?? null,
       scored.avoidant ? 1 : 0,
       JSON.stringify(matches),
+      traitsSummaryJson,
+      jobBehaviorSummaryJson,
       sessionId,
     ],
   );
@@ -908,6 +929,10 @@ interface SessionRow extends RowDataPacket {
   position_ids_json: unknown;
   trait_scores_json: unknown;
   job_scores_json: unknown;
+  section1_word_ids_json?: unknown;
+  section2_word_ids_json?: unknown;
+  traits_summary_json?: unknown;
+  job_behavior_summary_json?: unknown;
   pattern_key: string | null;
   pattern_label: string | null;
   job_pattern_key?: string | null;
@@ -952,6 +977,10 @@ function mapSession(
     birthDay: row.birth_day != null ? Number(row.birth_day) : null,
     traitScores: normalizeTraitScores(parseJson(row.trait_scores_json, null)),
     jobScores: normalizeTraitScores(parseJson(row.job_scores_json, null)),
+    section1WordIds: parseJson<string[]>(row.section1_word_ids_json, []),
+    section2WordIds: parseJson<string[]>(row.section2_word_ids_json, []),
+    traitsSummary: parseJson<string[] | null>(row.traits_summary_json, null),
+    jobBehaviorSummary: parseJson<string[] | null>(row.job_behavior_summary_json, null),
     avoidant: Boolean(row.avoidant),
     matches: parseJson<SessionMatch[]>(row.matches_json, []),
     resumeFileKey: row.resume_file_key ?? null,

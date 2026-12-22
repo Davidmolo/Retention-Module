@@ -8,6 +8,7 @@
 import nextEnv from "@next/env";
 import { createMysqlPool, explainConnectionError } from "./mysql-from-env.mjs";
 import { scoreSurveySections, matchPercentForIdeal } from "../lib/culture/scoring.ts";
+import { buildWordDrivenNarrative } from "../lib/culture/wordSummary/generate.ts";
 import { DEFAULT_IDEAL_PROFILE } from "../lib/culture/types.ts";
 import { ciInventoryEnabled } from "../lib/culture/ciInventory.ts";
 
@@ -102,6 +103,22 @@ async function main() {
 
     if (dryRun) continue;
 
+    let traitsSummaryJson = null;
+    let jobBehaviorSummaryJson = null;
+    try {
+      const narrative = await buildWordDrivenNarrative({
+        profilePattern: scored.patternLabel,
+        traitScores: scored.traitScores,
+        jobScores: scored.jobScores,
+        section1WordIds: s1,
+        section2WordIds: Array.isArray(s2) ? s2 : [],
+      });
+      traitsSummaryJson = JSON.stringify(narrative.traitsSummary);
+      jobBehaviorSummaryJson = JSON.stringify(narrative.jobBehaviorSummary);
+    } catch (err) {
+      console.error(`[rescore] narrative ${row.id}:`, err);
+    }
+
     await pool.query(
       `UPDATE culture_survey_sessions SET
          trait_scores_json = ?,
@@ -113,7 +130,9 @@ async function main() {
          trait_arrow = ?,
          job_arrow = ?,
          avoidant = ?,
-         matches_json = ?
+         matches_json = ?,
+         traits_summary_json = ?,
+         job_behavior_summary_json = ?
        WHERE id = ?`,
       [
         JSON.stringify(scored.traitScores),
@@ -126,6 +145,8 @@ async function main() {
         scored.jobArrow ?? null,
         scored.avoidant ? 1 : 0,
         JSON.stringify(matches),
+        traitsSummaryJson,
+        jobBehaviorSummaryJson,
         row.id,
       ],
     );

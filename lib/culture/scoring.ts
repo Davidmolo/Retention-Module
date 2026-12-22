@@ -5,7 +5,7 @@ import {
   type TraitScores,
 } from "./types";
 import { scoreCiSession, matchPercentCi } from "./ciEngine";
-import { ciInventoryEnabled } from "./ciInventory";
+import { ciInventoryEnabled, getCiInventory } from "./ciInventory";
 import { assignCiStylePattern } from "./ciPatterns";
 import { getWordById } from "./wordBank";
 
@@ -94,11 +94,15 @@ export type SurveyScoreResult = {
   jobArrow?: number;
 };
 
+function useCiCentileScoring(): boolean {
+  return getCiInventory() != null;
+}
+
 export function scoreSurveySections(
   section1WordIds: string[],
   section2WordIds: string[],
 ): SurveyScoreResult {
-  if (ciInventoryEnabled()) {
+  if (useCiCentileScoring()) {
     const r = scoreCiSession(section1WordIds, section2WordIds);
     return {
       traitScores: r.trait.scores,
@@ -113,6 +117,11 @@ export function scoreSurveySections(
     };
   }
 
+  if (ciInventoryEnabled()) {
+    throw new Error(
+      "culture: ci-inventory.json is present but failed to load; A–D/I require centile scoring",
+    );
+  }
   const trait = scoreSelectedWords(section1WordIds);
   const job = scoreSelectedWords(section2WordIds);
   const pattern = assignPattern(trait.scores, job.scores, trait.avoidant);
@@ -130,6 +139,6 @@ export function matchPercentForIdeal(
   job: TraitScores,
   ideal: IdealProfile,
 ): number {
-  if (ciInventoryEnabled()) return matchPercentCi(trait, job, ideal);
+  if (useCiCentileScoring()) return matchPercentCi(trait, job, ideal);
   return matchPercent(trait, job, ideal);
 }

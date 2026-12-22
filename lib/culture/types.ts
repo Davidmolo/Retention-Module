@@ -152,6 +152,11 @@ export type CultureSurveySession = {
   jobArrow: number | null;
   traitScores: TraitScores | null;
   jobScores: TraitScores | null;
+  section1WordIds?: string[];
+  section2WordIds?: string[];
+  /** Generated on submit (word-driven + LLM); used for PDF and portal. */
+  traitsSummary?: string[] | null;
+  jobBehaviorSummary?: string[] | null;
   birthMonth: number | null;
   birthDay: number | null;
   avoidant: boolean;
