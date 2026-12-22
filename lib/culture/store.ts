@@ -1255,7 +1255,7 @@ export async function getCultureOverview(): Promise<CultureOverview> {
 export function surveyReportText(session: CultureSurveySession): string {
   const name = [session.firstName, session.lastName].filter(Boolean).join(" ");
   const lines = [
-    "XXII Culture Survey Report",
+    "Work Style Assessment Report",
     "==========================",
     `Name: ${name || "—"}`,
     `Email: ${session.email ?? "—"}`,

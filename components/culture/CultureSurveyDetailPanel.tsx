@@ -64,7 +64,7 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2">
             <CultureStatusBadge status={survey.status === "complete" ? "complete" : survey.status} />
             <a
-              href={`/api/culture/surveys/${id}/report.pdf`}
+              href={`/api/culture/surveys/${id}/report.pdf?t=${encodeURIComponent(survey.completedAt ?? survey.updatedAt ?? id)}`}
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
               Survey report (PDF)

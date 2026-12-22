@@ -21,6 +21,15 @@ export function surveyDisplayId(session: {
   return session.externalId?.trim() || session.id;
 }
 
+/** Report survey ID (general format, e.g. WSA-2026-1102). */
+export function redesignSurveyId(displayId: string, completedAt?: string | null): string {
+  const d = completedAt ? new Date(completedAt) : new Date();
+  const year = Number.isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+  const digits = displayId.replace(/\D/g, "");
+  const tail = (digits.slice(-4) || displayId.slice(-4) || "0000").padStart(4, "0");
+  return `WSA-${year}-${tail}`;
+}
+
 export function surveyTypeFromSession(
   positionIds: string[],
   category?: string | null,
