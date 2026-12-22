@@ -12,6 +12,7 @@ import {
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
+import { publicAppUrl as appBaseUrl } from '@/lib/publicAppUrl';
 
 export type InviteStatus = 'pending' | 'accepted' | 'revoked';
 
@@ -52,7 +53,7 @@ export const MODULE_LABELS: Record<AppModule, string> = {
   'culture-survey': 'Culture / Hiring',
 };
 
-export { publicAppUrl as appBaseUrl } from '@/lib/publicAppUrl';
+export { appBaseUrl };
 
 export function displayNameFromEmail(email: string): string {
   const local = String(email || '').split('@')[0] || '';
