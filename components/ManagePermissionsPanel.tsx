@@ -10,8 +10,12 @@ import {
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  ALL_MODULES,
+  ADMIN_ALL_MODULES_LABEL,
+  defaultStaffFlowModules,
   isSuperAdminRole,
+  resolveModulesForRole,
+  staffModuleSelectionError,
+  STAFF_SELECTABLE_MODULES,
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
@@ -23,14 +27,6 @@ type ManagedUser = {
   modules: AppModule[];
   displayName: string | null;
 };
-
-const FLOW_MODULES: { id: AppModule; label: string }[] = [
-  { id: 'gross-profit', label: 'Gross Profit' },
-  { id: 'retention', label: 'Retention' },
-  { id: 'detention', label: 'Detention' },
-  { id: 'driver-comms', label: 'Driver Comms' },
-  { id: 'culture-survey', label: 'Culture / Hiring' },
-];
 
 function roleLabel(role: UserRole | string): string {
   if (role === 'super_admin') return 'Super Admin';
@@ -171,15 +167,10 @@ export function ManagePermissionsPanel({
         role,
         modules:
           role === 'admin' || role === 'super_admin'
-            ? ([
-                'gross-profit',
-                'retention',
-                'detention',
-                'driver-comms',
-              ] as AppModule[])
+            ? defaultStaffFlowModules()
             : prev[id]?.modules?.length
               ? prev[id].modules
-              : (['retention', 'driver-comms'] as AppModule[]),
+              : defaultStaffFlowModules(),
       },
     }));
   };
@@ -208,15 +199,13 @@ export function ManagePermissionsPanel({
     setMsg('');
     setErr('');
     try {
-      const modules =
-        draft.role === 'admin' || draft.role === 'super_admin'
-          ? ALL_MODULES
-          : (['dashboard', ...draft.modules] as AppModule[]);
-      if (
-        draft.role === 'staff' &&
-        draft.modules.filter((m) => m !== 'dashboard').length === 0
-      ) {
-        setErr('Staff need at least one module');
+      const modules = resolveModulesForRole(draft.role, [
+        'dashboard',
+        ...draft.modules,
+      ]);
+      const moduleErr = staffModuleSelectionError(draft.role, modules);
+      if (moduleErr) {
+        setErr(moduleErr);
         setBusyId(null);
         return;
       }
@@ -397,7 +386,7 @@ export function ManagePermissionsPanel({
                         </p>
                         {picksModules ? (
                           <div className="space-y-1">
-                            {FLOW_MODULES.map((opt) => (
+                            {STAFF_SELECTABLE_MODULES.map((opt) => (
                               <label
                                 key={opt.id}
                                 className="flex items-center gap-2 text-sm text-card-foreground"
@@ -414,7 +403,7 @@ export function ManagePermissionsPanel({
                           </div>
                         ) : (
                           <p className="text-sm text-muted-foreground pt-2">
-                            All modules (GP, Retention, Detention)
+                            All modules ({ADMIN_ALL_MODULES_LABEL})
                           </p>
                         )}
                       </div>

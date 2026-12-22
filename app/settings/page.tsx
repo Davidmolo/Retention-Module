@@ -7,10 +7,14 @@ import { Button } from '@/components/ui/button';
 import { ManagePermissionsPanel } from '@/components/ManagePermissionsPanel';
 import { CompanyUpdatesAdminPanel } from '@/components/CompanyUpdatesAdminPanel';
 import {
-  ALL_MODULES,
+  ADMIN_ALL_MODULES_LABEL,
   canAccessModule,
+  defaultStaffFlowModules,
   isAdminRole,
   isSuperAdminRole,
+  resolveModulesForRole,
+  staffModuleSelectionError,
+  STAFF_SELECTABLE_MODULES,
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
@@ -32,13 +36,6 @@ type PendingInvite = {
   expiresAt: string;
   createdAt: string;
 };
-
-const MODULE_OPTIONS: { id: AppModule; label: string }[] = [
-  { id: 'gross-profit', label: 'Gross Profit' },
-  { id: 'retention', label: 'Retention' },
-  { id: 'detention', label: 'Detention' },
-  { id: 'driver-comms', label: 'Driver Comms' },
-];
 
 function roleLabel(role: UserRole | string): string {
   if (role === 'super_admin') return 'Super Admin';
@@ -73,10 +70,9 @@ export default function SettingsPage() {
 
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<UserRole>('admin');
-  const [inviteModules, setInviteModules] = useState<AppModule[]>([
-    'gross-profit',
-    'retention',
-  ]);
+  const [inviteModules, setInviteModules] = useState<AppModule[]>(
+    defaultStaffFlowModules
+  );
   const [inviteMsg, setInviteMsg] = useState('');
   const [inviteErr, setInviteErr] = useState('');
   const [inviteSaving, setInviteSaving] = useState(false);
@@ -196,18 +192,13 @@ export default function SettingsPage() {
     setInviteErr('');
     setInviteSaving(true);
     try {
-      const modules =
-        inviteRole === 'admin' || inviteRole === 'super_admin'
-          ? ALL_MODULES
-          : (['dashboard', ...inviteModules] as AppModule[]);
-      if (
-        inviteRole !== 'admin' &&
-        inviteRole !== 'super_admin' &&
-        inviteModules.length === 0
-      ) {
-        setInviteErr(
-          'Select at least one module: Gross Profit, Retention, or Detention'
-        );
+      const modules = resolveModulesForRole(inviteRole, [
+        'dashboard',
+        ...inviteModules,
+      ]);
+      const moduleErr = staffModuleSelectionError(inviteRole, modules);
+      if (moduleErr) {
+        setInviteErr(moduleErr);
         setInviteSaving(false);
         return;
       }
@@ -374,10 +365,10 @@ export default function SettingsPage() {
                     Invite users
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    You decide which XXII modules they can use (Gross Profit,
-                    Retention, Detention — one, two, or all). They only open the
-                    email link and set a password; they do not choose access.
-                    Admins always get every module.
+                    You decide which XXII modules they can use. Staff get only
+                    the modules you check below. They open the email link and set
+                    a password; they do not choose access. Admins always get every
+                    module.
                     {isSuper
                       ? ' Super Admins can also invite other Super Admins.'
                       : ''}
@@ -411,7 +402,7 @@ export default function SettingsPage() {
                       className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                       <option value="admin">
-                        Admin — all modules (GP, Retention, Detention)
+                        Admin — all modules
                       </option>
                       <option value="staff">
                         Staff — choose modules below
@@ -430,7 +421,7 @@ export default function SettingsPage() {
                         Modules this user can access
                       </p>
                       <div className="space-y-2">
-                        {MODULE_OPTIONS.map((opt) => {
+                        {STAFF_SELECTABLE_MODULES.map((opt) => {
                           const checked = inviteModules.includes(opt.id);
                           return (
                             <label
@@ -449,14 +440,13 @@ export default function SettingsPage() {
                         })}
                       </div>
                       <p className="mt-2 text-xs text-muted-foreground">
-                        Pick 1, 2, or all three. Dashboard landing is included
-                        automatically.
+                        Pick one or more of the {STAFF_SELECTABLE_MODULES.length}{' '}
+                        modules above. Dashboard landing is included automatically.
                       </p>
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground rounded-md bg-muted px-3 py-2">
-                      This account will see all modules: Gross Profit, Retention,
-                      and Detention.
+                      This account will see all modules: {ADMIN_ALL_MODULES_LABEL}.
                     </p>
                   )}
 

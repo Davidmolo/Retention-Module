@@ -17,6 +17,51 @@ export const ALL_MODULES: AppModule[] = [
   "culture-survey",
 ];
 
+/** Staff checkbox list (invite + manage permissions). Dashboard is always included. */
+export const STAFF_SELECTABLE_MODULES: { id: AppModule; label: string }[] = [
+  { id: "gross-profit", label: "Gross Profit" },
+  { id: "retention", label: "Retention" },
+  { id: "detention", label: "Detention" },
+  { id: "driver-comms", label: "Driver Comms" },
+  { id: "culture-survey", label: "Culture / Hiring" },
+];
+
+export const STAFF_MODULE_REQUIRED_MSG = "Select at least one module.";
+export const ADMIN_ALL_MODULES_LABEL =
+  "Gross Profit, Retention, Detention, Driver Comms, and Culture / Hiring";
+
+const STAFF_SELECTABLE_IDS = new Set<AppModule>(
+  STAFF_SELECTABLE_MODULES.map((m) => m.id)
+);
+
+export function defaultStaffFlowModules(): AppModule[] {
+  return defaultModulesForRole("staff").filter((m) => m !== "dashboard");
+}
+
+/** Persisted module set from role + UI/API selection. */
+export function resolveModulesForRole(
+  role: UserRole,
+  modules: unknown
+): AppModule[] {
+  if (roleHasFullModules(role)) return defaultModulesForRole(role);
+  const raw = Array.isArray(modules) ? modules.map(String) : [];
+  const flows = [
+    ...new Set(
+      raw.filter((m): m is AppModule => STAFF_SELECTABLE_IDS.has(m as AppModule))
+    ),
+  ];
+  return ["dashboard", ...flows];
+}
+
+export function staffModuleSelectionError(
+  role: UserRole,
+  modules: AppModule[]
+): string | null {
+  if (roleHasFullModules(role)) return null;
+  if (modules.some((m) => m !== "dashboard")) return null;
+  return STAFF_MODULE_REQUIRED_MSG;
+}
+
 export function normalizeUserRole(raw: unknown): UserRole {
   const v = String(raw || "")
     .trim()

@@ -2,13 +2,12 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import bcrypt from 'bcryptjs';
 import { getPool } from '@/lib/db';
 import {
-  ALL_MODULES,
-  defaultModulesForRole,
   isAdminRole,
   isSuperAdminRole,
   normalizeUserRole,
   parseModulesJson,
-  roleHasFullModules,
+  resolveModulesForRole,
+  staffModuleSelectionError,
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
@@ -48,22 +47,6 @@ function mapUser(row: UserRow): ManagedUser {
     displayName: row.display_name || null,
     createdAt: toIso(row.created_at),
   };
-}
-
-export function sanitizeManagedModules(
-  role: UserRole,
-  modules: unknown
-): AppModule[] {
-  if (roleHasFullModules(role)) return defaultModulesForRole(role);
-  const allowed = new Set<string>(ALL_MODULES);
-  const raw = Array.isArray(modules) ? modules.map(String) : [];
-  let mods = raw.filter((m): m is AppModule => allowed.has(m));
-  if (!mods.includes('dashboard')) mods = ['dashboard', ...mods];
-  const flows = mods.filter((m) => m !== 'dashboard');
-  if (!flows.length) {
-    return defaultModulesForRole('staff');
-  }
-  return mods;
 }
 
 /**
@@ -197,7 +180,9 @@ export async function updateManagedUser(opts: {
     }
   }
 
-  const modules = sanitizeManagedModules(nextRole, opts.modules);
+  const modules = resolveModulesForRole(nextRole, opts.modules);
+  const moduleErr = staffModuleSelectionError(nextRole, modules);
+  if (moduleErr) return { ok: false, error: moduleErr };
 
   await pool.query<ResultSetHeader>(
     `UPDATE users

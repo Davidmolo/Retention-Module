@@ -4,11 +4,10 @@ import type { ResultSetHeader, RowDataPacket } from 'mysql2';
 import { getPool } from '@/lib/db';
 import { sendAppEmail } from '@/lib/mail';
 import {
-  ALL_MODULES,
-  defaultModulesForRole,
   normalizeUserRole,
   parseModulesJson,
-  roleHasFullModules,
+  resolveModulesForRole,
+  staffModuleSelectionError,
   type AppModule,
   type UserRole,
 } from '@/lib/roles';
@@ -92,18 +91,6 @@ function mapInvite(row: InviteRow): UserInvite {
   };
 }
 
-export function sanitizeInviteModules(
-  modules: unknown,
-  role: UserRole
-): AppModule[] {
-  const allowed = new Set<string>(ALL_MODULES);
-  const raw = Array.isArray(modules) ? modules.map(String) : [];
-  let mods = raw.filter((m): m is AppModule => allowed.has(m));
-  if (!mods.includes('dashboard')) mods = ['dashboard', ...mods];
-  if (!mods.length) return defaultModulesForRole(role);
-  return mods;
-}
-
 export function inviteUrl(token: string): string {
   return `${appBaseUrl()}/invite/${encodeURIComponent(token)}`;
 }
@@ -144,21 +131,9 @@ export async function createAndSendInvite(opts: {
     role = 'admin';
   }
 
-  // Admins / Super Admins always get every module. Staff get
-  // exactly what the inviter selected (1–3 of GP / Retention / Detention).
-  const modules = roleHasFullModules(role)
-    ? defaultModulesForRole(role)
-    : sanitizeInviteModules(opts.modules, role);
-
-  if (!roleHasFullModules(role)) {
-    const flows = modules.filter((m) => m !== 'dashboard');
-    if (!flows.length) {
-      return {
-        ok: false,
-        error: 'Select at least one module: Gross Profit, Retention, or Detention',
-      };
-    }
-  }
+  const modules = resolveModulesForRole(role, opts.modules);
+  const moduleErr = staffModuleSelectionError(role, modules);
+  if (moduleErr) return { ok: false, error: moduleErr };
 
   if (await userExists(email)) {
     return {
