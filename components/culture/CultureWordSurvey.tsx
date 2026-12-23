@@ -832,7 +832,7 @@ function wordBtnClass(on: boolean) {
 
 function ciWordBtnClass(on: boolean) {
   return clsx(
-    "w-full min-w-0 whitespace-nowrap rounded border px-0.5 py-0.5 text-center text-[10px] leading-tight transition sm:px-1 sm:py-1 sm:text-xs",
+    "w-full min-w-0 hyphens-auto break-words rounded border px-0.5 py-0.5 text-center text-[9px] leading-tight transition max-lg:px-0.5 sm:px-1 sm:py-1 sm:text-[10px] lg:text-xs",
     on
       ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
       : "border-border bg-background hover:border-[var(--xxii-blue)]/40",

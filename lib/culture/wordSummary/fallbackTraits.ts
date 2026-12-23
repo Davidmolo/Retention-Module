@@ -36,9 +36,9 @@ function autonomyParas(p: SummaryPayload): string[] {
   }
   if (isLow(a.band)) {
     const assertive = has(n, "authority", "conviction", "confidence", "riskTaking", "selfDirected");
-    if (assertive) {
+    if (assertive && a.centerDelta >= -0.5) {
       return [
-        "This person can speak up and hold their ground when the stakes matter, drawing on self-confidence and determination they selected in describing themselves. They still prefer to work with others rather than dominate every decision, and they do their best work when expectations are clear and the team can align before acting.",
+        "This person can speak up and hold their ground when the stakes matter, bringing quiet self-confidence and determination while still working smoothly with a team. They prefer to work with others rather than dominate every decision, and they do their best work when expectations are clear and the team can align before acting.",
       ];
     }
     return [

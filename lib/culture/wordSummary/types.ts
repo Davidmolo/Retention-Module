@@ -27,6 +27,8 @@ export type SurveyResult = {
 export type TraitSignal = {
   band: Band;
   jobBand: Band;
+  /** Survey traits dot minus profile center (section 1). */
+  centerDelta: number;
   /** Pace (C) traits paragraph: absolute dot tier on the 0–10 graph (CI report page 3). */
   dotTier?: Tier;
   shift: Shift;

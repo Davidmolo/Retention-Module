@@ -111,6 +111,7 @@ export function buildSummaryPayload(r: SurveyResult): SummaryPayload {
     const s2w = r.s2Words[t] ?? [];
     traits[t] = {
       band: bandOf(r.s1[t] - c1),
+      centerDelta: r.s1[t] - c1,
       jobBand: bandOf(r.s2[t] - c2),
       ...(t === "C" ? { dotTier: liTier(r.s1.C) } : {}),
       shift: shiftOf(Math.round(r.s2[t] - r.s1[t])),

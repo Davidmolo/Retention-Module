@@ -1,4 +1,3 @@
-import { nuanceOf } from "./flavors";
 import type { Band, Shift, SummaryPayload, Trait, TraitSignal } from "./types";
 
 const isLow = (b: Band) => b === "strongLow" || b === "moderateLow";
@@ -6,10 +5,8 @@ const isHigh = (b: Band) => b === "strongHigh" || b === "moderateHigh";
 const up = (s: Shift) => s === "majorUp" || s === "mildUp";
 const down = (s: Shift) => s === "majorDown" || s === "mildDown";
 const major = (s: Shift) => s === "majorUp" || s === "majorDown";
-const has = (tags: string[], ...t: string[]) => t.some((x) => tags.includes(x));
-const FRICTION_WORD = /\b(unsettled|anxious|frustrated|worried|nervous)\b/i;
-const addedEmotionalFriction = (words: string[]) =>
-  words.some((w) => FRICTION_WORD.test(w)) || has(nuanceOf(words), "unsettled", "anxious", "frustrated");
+const STRESS_WORD = /\b(anxious|tense|frustrated|impatient|irritated|nervous)\b/i;
+const addedEmotionalFriction = (words: string[]) => words.some((w) => STRESS_WORD.test(w));
 
 type Change = { key: Trait; size: number; text: string[] };
 const ORDER: Trait[] = ["B", "C", "D", "A"];
