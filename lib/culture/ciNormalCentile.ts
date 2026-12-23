@@ -21,7 +21,10 @@ export function normalCdf(z: number): number {
 /** 0–10 dot from raw count using normal CDF and section norms (A, B, C, D, I). */
 export function scoreDotCentile(raw: number, mu: number, sd: number): number {
   if (raw <= 0) return 0;
-  return Math.max(0, Math.min(10, Math.round(10 * normalCdf((raw - mu) / sd))));
+  const p = 10 * normalCdf((raw - mu) / sd);
+  let dot = Math.round(p);
+  if (dot === 0 && p > 0.49) dot = 1;
+  return Math.max(0, Math.min(10, dot));
 }
 
 type NormsFile = {

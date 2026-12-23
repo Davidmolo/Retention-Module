@@ -35,6 +35,12 @@ function autonomyParas(p: SummaryPayload): string[] {
     return isStrong(a.band) ? [first + detail, second] : [first + detail + " " + second];
   }
   if (isLow(a.band)) {
+    const assertive = has(n, "authority", "conviction", "confidence", "riskTaking", "selfDirected");
+    if (assertive) {
+      return [
+        "This person can speak up and hold their ground when the stakes matter, drawing on self-confidence and determination they selected in describing themselves. They still prefer to work with others rather than dominate every decision, and they do their best work when expectations are clear and the team can align before acting.",
+      ];
+    }
     return [
       "This person is naturally cooperative and supportive, and prefers to work with others rather than push a personal agenda. They are comfortable taking direction and sharing ownership of decisions, and they tend to seek agreement before acting. They are unlikely to challenge authority openly, and they do their best work when expectations are clear and the team is aligned.",
     ];
@@ -155,6 +161,10 @@ function closingPara(p: SummaryPayload): string {
       " Because finishing and closing out every detail is not a consistent priority for them, they benefit from working alongside someone with stronger follow-through.";
     return s;
   }
+  const key = p.profilePattern?.toLowerCase().replace(/\s+/g, "_") ?? "";
+  if (key === "technical_expert" || key === "technical expert") {
+    return "Overall, this person brings deep technical mastery, independent problem-solving, and high-precision execution. They are most effective where expertise, sound judgment, and careful work matter more than breadth of persuasion or constant urgency.";
+  }
   if (isHigh(d.band) && (isLow(a.band) || isLow(b.band))) {
     return "Overall, this person is a specialist who takes pride in careful, accurate work and prefers clear expectations. They are dependable on tasks that require precision and follow-through, and they do best in roles where quality matters more than speed or persuasion.";
   }
@@ -164,12 +174,8 @@ function closingPara(p: SummaryPayload): string {
   if (isHigh(c.band) && isLow(a.band)) {
     return "Overall, this person is a steady, reliable contributor who values consistency and cooperation. They do their best work in stable roles with clear expectations, where patience and dependability are assets.";
   }
-  const key = p.profilePattern?.toLowerCase().replace(/\s+/g, "_") ?? "";
   if (key === "craftsman") {
     return "Overall, this person is a patient, thorough craftsperson who values quality, routine, and getting the work right. They perform best where expectations are steady, detail matters, and they can focus without constant disruption.";
-  }
-  if (key === "technical expert" || key === "technical_expert") {
-    return "Overall, this person combines technical depth with careful execution. They are most effective in roles that reward expertise, precision, and sound judgment over speed or broad persuasion.";
   }
   return `Overall, this person's natural profile${p.profilePattern ? ` (${p.profilePattern})` : ""} is best matched to roles that let these tendencies work in their favor. As with any profile, fit depends on how well the pace, structure, and culture of the position suit the way this person naturally operates.`;
 }

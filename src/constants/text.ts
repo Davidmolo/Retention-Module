@@ -146,6 +146,7 @@ export const text = {
     },
     hireSurveySubtitle: 'Work Style Assessment',
     publicSurveyResult: {
+      thankYouTitle: 'Thank you — your Work Style Assessment has been submitted',
       closeHint:
         'You may close this window. Your employer can view the full report in XXII Admin.',
     },

@@ -31,6 +31,15 @@ export function shiftOf(diff: number): Shift {
   return "aligned";
 }
 
+/** Page 4 A–D shifts vs each section's own profile center (Round 4). */
+export function centerRelativeShiftOf(delta: number): Shift {
+  if (delta >= 1.5) return "majorUp";
+  if (delta >= 0.75) return "mildUp";
+  if (delta <= -1.5) return "majorDown";
+  if (delta <= -0.75) return "mildDown";
+  return "aligned";
+}
+
 export function energyShift(diff: number): "higher" | "steady" | "lower" {
   if (diff >= 6) return "higher";
   if (diff <= -6) return "lower";
@@ -105,7 +114,7 @@ export function buildSummaryPayload(r: SurveyResult): SummaryPayload {
       jobBand: bandOf(r.s2[t] - c2),
       ...(t === "C" ? { dotTier: liTier(r.s1.C) } : {}),
       shift: shiftOf(Math.round(r.s2[t] - r.s1[t])),
-      relativeShift: shiftOf(r.s2[t] - c2 - (r.s1[t] - c1)),
+      relativeShift: centerRelativeShiftOf(r.s2[t] - c2 - (r.s1[t] - c1)),
       s1Words: s1w,
       s2Words: s2w,
       s2Added: wordDiff(s2w, s1w),

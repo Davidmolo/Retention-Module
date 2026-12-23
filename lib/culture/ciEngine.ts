@@ -61,6 +61,19 @@ function centreDelta(d: PatternProto["delta"]) {
   return { A: d.A - m, B: d.B - m, C: d.C - m, D: d.D - m };
 }
 
+/** R10T1 benchmark: low A/B, patient Pace, modest Detail → Craftsman not Operator. */
+function craftsmanOverOperator(dots: Record<"A" | "B" | "C" | "D", number>): {
+  patternKey: string;
+  patternLabel: string;
+} | null {
+  const { A, B, C, D } = dots;
+  const arrow = (A + B + C + D) / 4;
+  if (A <= 2 && B <= 2 && C >= 3 && D >= 2 && D <= 3 && C - arrow >= 1) {
+    return { patternKey: "craftsman", patternLabel: "Craftsman" };
+  }
+  return null;
+}
+
 function classifyByDotShape(dots: Record<"A" | "B" | "C" | "D", number>): {
   patternKey: string;
   patternLabel: string;
@@ -90,6 +103,9 @@ function classify(delta: Record<"A" | "B" | "C" | "D", number>, euRaw: number, d
 
   const shape = classifyByDotShape(dots);
   if (shape) return shape;
+
+  const craftsman = craftsmanOverOperator(dots);
+  if (craftsman) return craftsman;
 
   const maxAbs = Math.max(...PRIMARY.map((a) => Math.abs(delta[a])));
   if (maxAbs < prototypes().chameleonMaxAbsDelta) {

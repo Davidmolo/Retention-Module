@@ -2,33 +2,37 @@ import { nuanceOf } from "./flavors";
 import type { Band, Shift, SummaryPayload, Trait, TraitSignal } from "./types";
 
 const isLow = (b: Band) => b === "strongLow" || b === "moderateLow";
+const isHigh = (b: Band) => b === "strongHigh" || b === "moderateHigh";
 const up = (s: Shift) => s === "majorUp" || s === "mildUp";
 const down = (s: Shift) => s === "majorDown" || s === "mildDown";
 const major = (s: Shift) => s === "majorUp" || s === "majorDown";
 const has = (tags: string[], ...t: string[]) => t.some((x) => tags.includes(x));
+const FRICTION_WORD = /\b(unsettled|anxious|frustrated|worried|nervous)\b/i;
+const addedEmotionalFriction = (words: string[]) =>
+  words.some((w) => FRICTION_WORD.test(w)) || has(nuanceOf(words), "unsettled", "anxious", "frustrated");
 
 type Change = { key: Trait; size: number; text: string[] };
 const ORDER: Trait[] = ["B", "C", "D", "A"];
 
 function traitChange(p: SummaryPayload, t: Trait): Change | null {
   const s: TraitSignal = p.traits[t];
-  const sig = s.shift;
+  const sig = s.relativeShift;
   if (sig === "aligned") return null;
   const size = major(sig) ? 2 : 1;
   const big = major(sig) || (t === "D" && isLow(s.band)) ? "considerably " : "";
   if (t === "A") {
     const holdBack =
       "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them.";
-  const stepBack =
-      "Because of the work environment, this person appears to be stepping even further back into a supportive, rule-following role than comes naturally. They feel the culture calls for less initiative and more deference than they would otherwise show.";
+    const stepBack =
+      "Because of the work environment, this person appears to be stepping even further back into a supportive, collaborative role than comes naturally. They feel the culture calls for less initiative and more shared ownership than they would otherwise show.";
     return {
       key: t,
       size,
       text: [
         down(sig)
-          ? isLow(s.band)
-            ? stepBack
-            : holdBack
+          ? isHigh(s.band)
+            ? holdBack
+            : stepBack
           : `This person feels the role calls for them to be ${big}more assertive and self-directed than comes naturally. They appear to believe they must take more initiative, push decisions forward, and accept more personal responsibility at work.`,
       ],
     };
@@ -128,7 +132,7 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
 
   const l = p.logic;
   if (down(l.shift)) {
-    const friction = has(nuanceOf(l.s2Added), "unsettled", "worried", "feeling", "approvalSeeking")
+    const friction = l.s2Added.length > 0 && addedEmotionalFriction(l.s2Added)
       ? " The change may also reflect some emotional friction as they navigate people and expectations at work."
       : "";
     tail.push({

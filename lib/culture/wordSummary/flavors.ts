@@ -82,7 +82,7 @@ const FLAVORS: Record<string, string[]> = {
   perplexed: ["unsettled"],
   forgetful: ["unsettled"],
   "easily distracted": ["unsettled"],
-  anxious: ["worried"],
+  anxious: ["anxious", "worried"],
   nervous: ["worried"],
   fearful: ["worried"],
   sensitive: ["feeling"],

@@ -16,6 +16,21 @@ type ConsentCopy = ReturnType<typeof publicConsentCopy>;
 type Word = { id: string; label: string };
 type Step = "intro" | "consent" | "words1" | "words2" | "done";
 
+type WsaDraft = {
+  step: Step;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  birthMonth: string;
+  birthDay: string;
+  jobTitle: string;
+  positionIds: string[];
+  sessionId: string;
+  s1: string[];
+  s2: string[];
+};
+
 type WordCtx = {
   wordLayout?: "ci-columns";
   wordColumnsTraits?: Word[][];
@@ -162,6 +177,9 @@ export function InviteCultureSurvey({ token }: { token: string }) {
         setStep("done");
       }}
       toggle={toggle}
+      storageKey={`wsa-hire-${token}`}
+      sessionId={sessionId}
+      setSessionId={setSessionId}
     />
   );
 }
@@ -303,6 +321,9 @@ export function ApplyCultureSurvey({
         setStep("done");
       }}
       toggle={toggle}
+      storageKey={`wsa-apply-${companySlug}-${positionSlug ?? mode}`}
+      sessionId={sessionId}
+      setSessionId={setSessionId}
     />
   );
 }
@@ -349,6 +370,9 @@ function WordSurveyBody(props: {
     id: string,
     set: (v: string[]) => void,
   ) => void;
+  storageKey: string;
+  sessionId: string;
+  setSessionId: (id: string) => void;
 }) {
   const {
     step,
@@ -386,9 +410,13 @@ function WordSurveyBody(props: {
     onSubmit,
     toggle,
     setStep,
+    storageKey,
+    sessionId,
+    setSessionId,
   } = props;
 
   const [starting, setStarting] = useState(false);
+  const [draftHydrated, setDraftHydrated] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [introError, setIntroError] = useState("");
   const [consentError, setConsentError] = useState("");
@@ -401,6 +429,82 @@ function WordSurveyBody(props: {
   const date = new Date(2024, m - 1, d);
     return date.getMonth() === m - 1 && date.getDate() === d;
   }
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      if (raw) {
+        const d = JSON.parse(raw) as WsaDraft;
+        if (d.firstName) setFirstName(d.firstName);
+        if (d.lastName) setLastName(d.lastName);
+        if (d.email) setEmail(d.email);
+        if (d.phone) setPhone(d.phone);
+        if (d.birthMonth) setBirthMonth(d.birthMonth);
+        if (d.birthDay) setBirthDay(d.birthDay);
+        if (d.jobTitle) setJobTitle(d.jobTitle);
+        if (d.positionIds?.length) setPositionIds(d.positionIds);
+        if (d.sessionId) setSessionId(d.sessionId);
+        if (d.s1?.length) setS1(d.s1);
+        if (d.s2?.length) setS2(d.s2);
+        if (d.step === "words1" || d.step === "words2") setStep(d.step);
+      }
+    } catch {
+      /* ignore corrupt draft */
+    }
+    setDraftHydrated(true);
+  }, [
+    storageKey,
+    setBirthDay,
+    setBirthMonth,
+    setEmail,
+    setFirstName,
+    setJobTitle,
+    setLastName,
+    setPhone,
+    setPositionIds,
+    setS1,
+    setS2,
+    setSessionId,
+    setStep,
+  ]);
+
+  useEffect(() => {
+    if (!draftHydrated) return;
+    if (step === "done") {
+      sessionStorage.removeItem(storageKey);
+      return;
+    }
+    const draft: WsaDraft = {
+      step,
+      firstName,
+      lastName,
+      email,
+      phone,
+      birthMonth,
+      birthDay,
+      jobTitle,
+      positionIds,
+      sessionId,
+      s1,
+      s2,
+    };
+    sessionStorage.setItem(storageKey, JSON.stringify(draft));
+  }, [
+    draftHydrated,
+    step,
+    storageKey,
+    firstName,
+    lastName,
+    email,
+    phone,
+    birthMonth,
+    birthDay,
+    jobTitle,
+    positionIds,
+    sessionId,
+    s1,
+    s2,
+  ]);
 
   useEffect(() => {
     if (step !== "words2") return;
@@ -654,6 +758,7 @@ function WordSurveyBody(props: {
       )}
       {step === "words1" && (
         <WordSection
+          stepLabel="Step 1 of 2"
           title="Describe Who You Are"
           directions="Read down each column and check every word that describes you."
           layout={wordUi.layout}
@@ -680,6 +785,7 @@ function WordSurveyBody(props: {
       )}
       {step === "words2" && (
         <WordSection
+          stepLabel="Step 2 of 2"
           title="Describe How You Should Behave at Work"
           directions="Read down each column and check those words that describe how you must behave to be successful."
           layout={wordUi.layout}
@@ -701,9 +807,14 @@ function WordSurveyBody(props: {
         />
       )}
       {step === "done" ? (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          {text.culture.publicSurveyResult.closeHint}
-        </p>
+        <div className="mt-6 space-y-2 text-center">
+          <h2 className="text-base font-semibold text-foreground">
+            {text.culture.publicSurveyResult.thankYouTitle}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {text.culture.publicSurveyResult.closeHint}
+          </p>
+        </div>
       ) : null}
       </CultureCard>
     </>
@@ -721,7 +832,7 @@ function wordBtnClass(on: boolean) {
 
 function ciWordBtnClass(on: boolean) {
   return clsx(
-    "w-full min-w-0 rounded border px-0.5 py-0.5 text-center text-[11px] leading-tight [overflow-wrap:anywhere] transition sm:px-1 sm:py-1 sm:text-xs",
+    "w-full min-w-0 whitespace-nowrap rounded border px-0.5 py-0.5 text-center text-[10px] leading-tight transition sm:px-1 sm:py-1 sm:text-xs",
     on
       ? "border-[var(--xxii-blue)] bg-[var(--xxii-blue)] text-white"
       : "border-border bg-background hover:border-[var(--xxii-blue)]/40",
@@ -729,6 +840,7 @@ function ciWordBtnClass(on: boolean) {
 }
 
 function WordSection({
+  stepLabel,
   title,
   directions,
   layout,
@@ -742,6 +854,7 @@ function WordSection({
   minSelected = 0,
   footer,
 }: {
+  stepLabel?: string;
   title: string;
   directions: string;
   layout: "ci-columns" | "wrap";
@@ -760,16 +873,20 @@ function WordSection({
 
   return (
     <div className="mt-6">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      {stepLabel ? (
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{stepLabel}</p>
+      ) : null}
+      <h2 className={clsx("text-sm font-semibold text-foreground", stepLabel && "mt-1")}>{title}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{directions}</p>
       {layout === "ci-columns" && ciCols ? (
-        <div className="mt-2 grid w-full grid-cols-9 gap-x-0.5 gap-y-1 sm:gap-x-1">
+        <div className="mt-2 grid w-full grid-cols-4 gap-x-0.5 gap-y-1 min-[480px]:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 sm:gap-x-1">
           {ciCols.map((col, ci) => (
             <div key={ci} className="flex min-w-0 flex-col gap-0.5 sm:gap-1">
               {col.map((w) => (
                 <button
                   key={w.id}
                   type="button"
+                  aria-pressed={selectedSet.has(w.id)}
                   onClick={() => onToggle(w.id)}
                   className={ciWordBtnClass(selectedSet.has(w.id))}
                 >
@@ -785,6 +902,7 @@ function WordSection({
             <button
               key={w.id}
               type="button"
+              aria-pressed={selectedSet.has(w.id)}
               onClick={() => onToggle(w.id)}
               className={clsx(wordBtnClass(selectedSet.has(w.id)), "rounded-full px-3.5 py-1.5")}
             >
