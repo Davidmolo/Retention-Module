@@ -12,7 +12,10 @@ export const TRAIT_NAMES = {
 export const redesignCopy = {
   brandPrimary: "Work Style",
   brandSecondary: "Assessment",
-  productSubtitle: "WORK STYLE PROFILE",
+  /** Page 1 top-right — distinct from left brand row. */
+  page1TopRight: "CANDIDATE REPORT",
+  /** Pages 2–4 running header, top-right. */
+  runningHeaderLabel: "WORK STYLE ASSESSMENT",
   surveyTraitsLine: "Survey Traits and Job Behaviors",
   footerReportName: "Work Style Assessment Report",
   footerDisclaimer: "For internal hiring and development use only",

@@ -48,7 +48,7 @@ export function drawBrandRow(doc: InstanceType<typeof PDFDocument>, pageW: numbe
   doc.text(redesignCopy.brandSecondary, x + wBrand + 14, y + 3, { lineBreak: false });
 
   doc.fontSize(rightSize).font("Helvetica-Bold").fillColor(SLATE);
-  doc.text(redesignCopy.productSubtitle, LAYOUT.margin, rightBaseline, {
+  doc.text(redesignCopy.page1TopRight, LAYOUT.margin, rightBaseline, {
     width: pageW,
     align: "right",
     lineBreak: false,
@@ -70,7 +70,7 @@ export function drawRunningPageHeader(doc: InstanceType<typeof PDFDocument>, inp
   const h = RUNNING_HEADER;
 
   doc.fontSize(8.6).font("Helvetica-Bold").fillColor(SLATE);
-  doc.text(redesignCopy.productSubtitle, LAYOUT.margin, h.pageTop, { width: pageW, align: "right", lineBreak: false });
+  doc.text(redesignCopy.runningHeaderLabel, LAYOUT.margin, h.pageTop, { width: pageW, align: "right", lineBreak: false });
 
   doc.fontSize(9).font("Helvetica-Bold").fillColor(NAVY).text(input.name || "—", LAYOUT.margin, h.nameY, {
     lineBreak: false,
