@@ -1,4 +1,4 @@
-/** Same calendar month/week buckets as detention summary SQL (EMAIL_DAY in APP_TIMEZONE). */
+/** Month/week buckets — compliance items carry periodMonthKey/periodDayYmd from summary SQL. */
 
 import { toAppCalendarDate } from "@/lib/dates";
 import type { DetentionComplianceItem } from "@/lib/detention/types";
@@ -41,9 +41,26 @@ export function complianceMatchesEmailPool(
   return scored.answered + scored.notAnswered + scored.na === pool;
 }
 
+export function complianceItemMonthKey(
+  item: DetentionComplianceItem
+): string {
+  const key = String(item.periodMonthKey || "").trim();
+  if (key) return key;
+  return detentionPeriodMonthKey(item.emailDate);
+}
+
+export function complianceItemInWeekKey(
+  item: DetentionComplianceItem,
+  weekKey: string
+): boolean {
+  const day = String(item.periodDayYmd || "").trim();
+  if (day) return detentionInWeekKey(`${day}T12:00:00`, weekKey);
+  return detentionInWeekKey(item.emailDate, weekKey);
+}
+
 export function itemInSummaryMonth(
   item: DetentionComplianceItem,
   monthKey: string
 ): boolean {
-  return detentionPeriodMonthKey(item.emailDate) === monthKey;
+  return complianceItemMonthKey(item) === monthKey;
 }

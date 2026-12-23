@@ -12,6 +12,7 @@ import {
   gmailThreadUrl,
   listDetentionMessageIds,
 } from "@/lib/detention/gmailClient";
+import { isIgnoredDetentionCustomer } from "@/lib/detention/ignoredCustomers";
 import {
   isBelowMinBillable,
   parseOpenRoadDetentionEmail,
@@ -32,6 +33,7 @@ export type IntakeRunResult = {
   imported: number;
   skippedDuplicate: number;
   skippedLowAmount: number;
+  skippedIgnoredCustomer: number;
   skippedParse: number;
   errors: number;
   details: {
@@ -195,6 +197,7 @@ export async function runDetentionEmailIntake(opts?: {
     imported: 0,
     skippedDuplicate: 0,
     skippedLowAmount: 0,
+    skippedIgnoredCustomer: 0,
     skippedParse: 0,
     errors: 0,
     details: [],
@@ -288,6 +291,24 @@ export async function runDetentionEmailIntake(opts?: {
           gmailMessageId: item.id,
           result: "skipped_parse",
           detail: msg.subject,
+        });
+        continue;
+      }
+
+      if (isIgnoredDetentionCustomer(parsed.customer)) {
+        await writeLog({
+          gmailMessageId: item.id,
+          gmailThreadId: item.threadId,
+          detentionId: null,
+          subject: msg.subject,
+          result: "skipped_ignored_customer",
+          detail: parsed.customer || "ignored customer",
+        });
+        result.skippedIgnoredCustomer += 1;
+        result.details.push({
+          gmailMessageId: item.id,
+          result: "skipped_ignored_customer",
+          detail: parsed.customer || undefined,
         });
         continue;
       }

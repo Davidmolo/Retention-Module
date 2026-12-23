@@ -24,6 +24,7 @@ import type {
 } from "@/lib/detention/types";
 import { downloadDispatcherComplianceCsv } from "@/lib/detention/exportCompliance";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
+import { complianceItemMonthKey } from "@/lib/detention/periodBuckets";
 
 
 
@@ -59,13 +60,6 @@ function OpenRoadLoadLine({
 }
 
 
-
-function monthKey(iso: string | null | undefined) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
 
 function monthLabel(key: string) {
   const [y, m] = key.split("-").map(Number);
@@ -387,7 +381,7 @@ export function DetentionComplianceView({
   const visibleItems = useMemo(() => {
     if (!selected) return [];
     return selected.items.filter((item) => {
-      if (month !== "all" && monthKey(item.emailDate) !== month) return false;
+      if (month !== "all" && complianceItemMonthKey(item) !== month) return false;
       if (statusFilter === "all") return true;
       const c = (item.dispatcherCompliance || "n/a").toLowerCase();
       return c === statusFilter;
@@ -397,7 +391,7 @@ export function DetentionComplianceView({
   const monthOptions = useMemo(() => {
     const keys = new Set<string>();
     for (const item of selected?.items || []) {
-      const key = monthKey(item.emailDate);
+      const key = complianceItemMonthKey(item);
       if (key) keys.add(key);
     }
     return [...keys].sort((a, b) => b.localeCompare(a));

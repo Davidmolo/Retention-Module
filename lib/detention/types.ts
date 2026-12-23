@@ -169,6 +169,10 @@ export type DetentionComplianceItem = {
   dispatcherRepliedAt: string | null;
   dispatcherCompliance: DispatcherCompliance | string | null;
   source?: string | null;
+  /** Same month bucket as summary SQL (DATE(email_date|created_at)). */
+  periodMonthKey?: string | null;
+  /** Same calendar day as summary SQL — for week/month compliance filters. */
+  periodDayYmd?: string | null;
 };
 
 export type DetentionComplianceWeek = {

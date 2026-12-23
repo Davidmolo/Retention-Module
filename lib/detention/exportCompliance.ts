@@ -51,11 +51,17 @@ function threadUrl(item: DetentionComplianceItem): string {
   );
 }
 
+function itemEmailDay(item: DetentionComplianceItem): string | null {
+  const day = String(item.periodDayYmd || "").trim();
+  if (day) return day;
+  return emailDayYmd(item.emailDate) || null;
+}
+
 function filterItemsForExport(
   items: DetentionComplianceItem[],
   range: ComplianceExportRange
 ): DetentionComplianceItem[] {
-  return items.filter((item) => inExportRange(item.emailDate, range));
+  return items.filter((item) => inExportRange(itemEmailDay(item), range));
 }
 
 function rangeLabel(range: ComplianceExportRange): string {
@@ -81,7 +87,7 @@ function complianceDetailRows(items: DetentionComplianceItem[]): string[][] {
   return items.map((item) => {
     const missed = item.dispatcherCompliance === "missed";
     return [
-      emailDayYmd(item.emailDate),
+      itemEmailDay(item) || "",
       item.customer || "",
       item.loadNumber || item.shipmentNumber || "",
       item.driverName || "",
@@ -159,7 +165,7 @@ export function downloadDispatcherComplianceCsv(
 
   for (const group of groups) {
     const items = group.items.filter((item) =>
-      inExportRange(item.emailDate, range)
+      inExportRange(itemEmailDay(item), range)
     );
     const scored = scoreComplianceItems(items, () => true);
     lines.push([
@@ -179,7 +185,7 @@ export function downloadDispatcherComplianceCsv(
       lines.push([
         group.dispatcher,
         "",
-        emailDayYmd(item.emailDate),
+        itemEmailDay(item) || "",
         item.customer || "",
         item.loadNumber || "",
         item.driverName || "",

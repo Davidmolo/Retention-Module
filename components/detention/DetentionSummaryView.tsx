@@ -39,11 +39,13 @@ import {
 } from "@/components/detention/DetentionComplianceView";
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
 import {
-  emailMonthKey,
-  inWeekKey,
   scoreComplianceItems,
 } from "@/lib/detention/complianceRollup";
-import { detentionEmailPoolCount } from "@/lib/detention/periodBuckets";
+import {
+  complianceItemInWeekKey,
+  complianceItemMonthKey,
+  detentionEmailPoolCount,
+} from "@/lib/detention/periodBuckets";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import {
   downloadOneDispatcherComplianceCsv,
@@ -247,11 +249,11 @@ function SummaryTable({
     if (kind === "month") {
       return scoreComplianceItems(
         complianceItems,
-        (item) => emailMonthKey(item.emailDate) === key
+        (item) => complianceItemMonthKey(item) === key
       );
     }
     return scoreComplianceItems(complianceItems, (item) =>
-      inWeekKey(item.emailDate, key)
+      complianceItemInWeekKey(item, key)
     );
   };
   const [sortKey, setSortKey] = useState<PeriodSortKey>("label");
@@ -1521,7 +1523,7 @@ function MonthWeekBoard({
                   const open = openMonths.has(month.key);
                   const scored = scoreComplianceItems(
                     compliance.flatMap((g) => g.items),
-                    (item) => emailMonthKey(item.emailDate) === month.key
+                    (item) => complianceItemMonthKey(item) === month.key
                   );
                   const monthWeeks = weeksInMonth(weeks, month.key);
                   return (

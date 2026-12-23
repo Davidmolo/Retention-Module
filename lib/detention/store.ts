@@ -391,6 +391,16 @@ export async function getDetention(id: string): Promise<Detention | null> {
   return rows[0] ? mapDetention(rows[0]) : null;
 }
 
+export async function deleteDetention(id: string): Promise<boolean> {
+  const pool = getPool();
+  await pool.query(`DELETE FROM detention_notes WHERE detention_id = ?`, [id]);
+  const [res] = await pool.query<ResultSetHeader>(
+    `DELETE FROM detentions WHERE id = ?`,
+    [id]
+  );
+  return res.affectedRows > 0;
+}
+
 export async function listDetentionNotes(
   detentionId: string
 ): Promise<DetentionNote[]> {

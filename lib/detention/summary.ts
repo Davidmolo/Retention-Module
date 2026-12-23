@@ -577,6 +577,8 @@ export async function getDetentionComplianceByDispatcher(
        dispatcher, dispatcher_email,
        dispatcher_replied_at, dispatcher_compliance,
        settled_amount,
+       DATE_FORMAT(${EMAIL_DAY}, '%Y-%m-%d') AS period_day_ymd,
+       DATE_FORMAT(${EMAIL_DAY}, '%Y-%m') AS period_month_key,
        (SELECT l.id FROM loads l
           WHERE ${openRoadLoadMatchSql("detentions")}
           ORDER BY l.id DESC
@@ -737,6 +739,12 @@ export async function getDetentionComplianceByDispatcher(
       dispatcherRepliedAt: repliedAt ? repliedAt.toISOString() : null,
       dispatcherCompliance: compliance,
       source,
+      periodMonthKey: r.period_month_key
+        ? String(r.period_month_key)
+        : null,
+      periodDayYmd: r.period_day_ymd
+        ? String(r.period_day_ymd).slice(0, 10)
+        : null,
     };
     g.items.push(item);
     g.total += 1;
