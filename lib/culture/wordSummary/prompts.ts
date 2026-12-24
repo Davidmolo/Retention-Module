@@ -1,5 +1,35 @@
 import type { SummaryPayload } from "./types";
 
+function section2Words(s1: string[], added: string[], dropped: string[]): string[] {
+  const drop = new Set(dropped.map((w) => w.trim().toLowerCase()));
+  const kept = s1.filter((w) => !drop.has(w.trim().toLowerCase()));
+  return [...kept, ...added];
+}
+
+/** Section 1/2 word rolls-ups from `buildSummaryPayload` (steering only — never quote in output). */
+export function sectionWordsForPrompt(payload: SummaryPayload): {
+  section1: Record<string, string[]>;
+  section2: Record<string, string[]>;
+} {
+  const section1: Record<string, string[]> = {};
+  const section2: Record<string, string[]> = {};
+  for (const t of ["A", "B", "C", "D"] as const) {
+    section1[t] = payload.traits[t].s1Words;
+    section2[t] = payload.traits[t].s2Words;
+  }
+  section1.L = payload.logic.s1Words;
+  section1.I = payload.ingenuity.s1Words;
+  section1.X = payload.unscored.s1;
+  section2.L = section2Words(payload.logic.s1Words, payload.logic.s2Added, payload.logic.s2Dropped);
+  section2.I = section2Words(
+    payload.ingenuity.s1Words,
+    payload.ingenuity.s2Added,
+    payload.ingenuity.s2Dropped,
+  );
+  section2.X = section2Words(payload.unscored.s1, payload.unscored.s2Added, payload.unscored.s2Dropped);
+  return { section1, section2 };
+}
+
 export const WORD_SUMMARY_SYSTEM_PROMPT = `You write the Traits Summary (report Page 3) and the Job Behavior Summary (report Page 4) of the XXII Century Work Style Assessment report. The reader is a hiring manager deciding whether to hire or decline the candidate.
 
 OUTPUT FORMAT
@@ -32,9 +62,14 @@ EDGE CASES
 - minimalJobShift: natural style fits the role; do not invent friction.`;
 
 export function wordSummaryUserPrompt(profilePattern: string, payload: SummaryPayload): string {
+  const { section1, section2 } = sectionWordsForPrompt(payload);
   return `Write the Traits Summary and Job Behavior Summary for this candidate.
 Natural Profile Pattern: ${profilePattern}
-Candidate payload (bands, shifts, tiers — words for nuance only, never quote them):
+Section 1 — candidate selected words (natural style; nuance only, never quote or list):
+${JSON.stringify(section1)}
+Section 2 — candidate selected words (job context; nuance only, never quote or list):
+${JSON.stringify(section2)}
+Psychometric payload (bands, shifts, tiers, nuance tags):
 ${JSON.stringify(payload)}
 Return only the JSON object with traitsSummary and jobBehaviorSummary arrays.`;
 }
