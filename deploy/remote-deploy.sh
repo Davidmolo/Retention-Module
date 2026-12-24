@@ -6,6 +6,10 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$APP_DIR"
 
+if [[ -x deploy/sync-xai-env.sh ]] && [[ -n "${XAI_API_KEY:-}" ]]; then
+  bash deploy/sync-xai-env.sh
+fi
+
 echo "==> Deploying Retention Module from $APP_DIR"
 
 if [[ ! -f .env.production && ! -f .env ]]; then
@@ -76,6 +80,18 @@ if [[ ! -f "$CULTURE_R5_RESCORE_MARKER" ]]; then
     echo "==> Rescoring completed surveys (Round 5 narrative wording)"
     pnpm culture:rescore-surveys || echo "WARNING: culture:rescore-surveys failed (check logs)"
     touch "$CULTURE_R5_RESCORE_MARKER"
+  fi
+fi
+
+CULTURE_LLM_RESCORE_MARKER="$HOME/culture-llm-grok-2026-12.done"
+if [[ ! -f "$CULTURE_LLM_RESCORE_MARKER" ]]; then
+  if grep -qE '^XAI_API_KEY=.+' .env.production 2>/dev/null && \
+     grep -qE '^DATABASE_URL=.+' .env.production 2>/dev/null; then
+    echo "==> Rescoring native surveys with Grok LLM narratives (one-time)"
+    pnpm culture:rescore-surveys || echo "WARNING: culture:rescore-surveys failed (check logs)"
+    touch "$CULTURE_LLM_RESCORE_MARKER"
+  else
+    echo "WSA Grok rescore skipped (need XAI_API_KEY + DATABASE_URL in .env.production)"
   fi
 fi
 

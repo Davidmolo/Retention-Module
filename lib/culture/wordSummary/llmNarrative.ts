@@ -9,8 +9,10 @@ import { validateNarrativeSummary } from "./validator";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
 
-/** Same xAI credentials as FMS MPG driver coaching (`david-fuel-distribution-v2` → `XAI_*` env). */
-function cultureLlmEnv(): { url: string; key: string; model: string; maxTokens: number } | null {
+type LlmCfg = { url: string; key: string; model: string; maxTokens: number };
+
+/** Paste the same xAI key as FMS (Settings → Grok AI) into `XAI_API_KEY` on this app. */
+function resolveCultureLlmEnv(): LlmCfg | null {
   if (process.env.CULTURE_SUMMARY_SKIP_LLM === "1") return null;
   const modelOverride = process.env.CULTURE_SUMMARY_MODEL?.trim();
   const maxTokens = Math.max(512, Number(process.env.CULTURE_SUMMARY_MAX_TOKENS) || 2048);
@@ -50,9 +52,11 @@ function parseSummaryJson(raw: string): NarrativeSummary | null {
   }
 }
 
-async function chatJson(user: string, system = WORD_SUMMARY_SYSTEM_PROMPT): Promise<string | null> {
-  const cfg = cultureLlmEnv();
-  if (!cfg) return null;
+async function chatJson(
+  user: string,
+  cfg: LlmCfg,
+  system = WORD_SUMMARY_SYSTEM_PROMPT,
+): Promise<string | null> {
 
   const timeoutMs = Math.max(5000, Number(process.env.XAI_REQUEST_TIMEOUT_MS) || 90_000);
   const controller = new AbortController();
@@ -93,9 +97,10 @@ export async function generateNarrativeViaLlm(
   profilePattern: string,
   payload: SummaryPayload,
 ): Promise<NarrativeSummary | null> {
-  if (!cultureLlmEnv()) return null;
+  const cfg = resolveCultureLlmEnv();
+  if (!cfg) return null;
 
-  const firstRaw = await chatJson(wordSummaryUserPrompt(profilePattern, payload));
+  const firstRaw = await chatJson(wordSummaryUserPrompt(profilePattern, payload), cfg);
   if (firstRaw) {
     const first = parseSummaryJson(firstRaw);
     if (first && validateNarrativeSummary(first).ok) return first;
@@ -105,7 +110,7 @@ export async function generateNarrativeViaLlm(
   const errors = firstParsed
     ? validateNarrativeSummary(firstParsed).errors
     : ["No valid JSON response"];
-  const retryRaw = await chatJson(wordSummaryRetryUserPrompt(errors));
+  const retryRaw = await chatJson(wordSummaryRetryUserPrompt(errors), cfg);
   if (!retryRaw) return null;
   const retry = parseSummaryJson(retryRaw);
   if (!retry || !validateNarrativeSummary(retry).ok) return null;
