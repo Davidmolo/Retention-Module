@@ -71,15 +71,38 @@ export function BroadcastPanel() {
           body: JSON.stringify({ text: text.trim() }),
         });
       }
-      const json = await res.json();
+      const raw = await res.text();
+      let json: { ok?: boolean; error?: string; data?: Record<string, unknown> };
+      try {
+        json = JSON.parse(raw) as typeof json;
+      } catch {
+        const hint =
+          res.status === 504 || res.status === 502
+            ? " The server timed out — some texts may still have been sent; check Driver inbox threads."
+            : "";
+        throw new Error(
+          `Server returned an error page (HTTP ${res.status}).${hint}`,
+        );
+      }
       if (!res.ok || !json.ok) throw new Error(json.error || "Broadcast failed");
-      const d = json.data;
-      setResult(
-        `Sent ${d.sent} · skipped (opt-out) ${d.skipped} · failed ${d.failed} (of ${d.totalTargets} with phones)`
-      );
-      if (!d.failed) {
+      const d = json.data ?? {};
+      if (d.started) {
+        setResult(
+          String(
+            d.message ||
+              `Broadcast started for ${d.totalTargets} drivers with phone numbers. Check inbox threads to confirm delivery.`,
+          ),
+        );
         setText("");
         setFiles([]);
+      } else {
+        setResult(
+          `Sent ${d.sent} · skipped (opt-out) ${d.skipped} · failed ${d.failed} (of ${d.totalTargets} with phones)`,
+        );
+        if (!d.failed) {
+          setText("");
+          setFiles([]);
+        }
       }
     } catch (e) {
       setError((e as Error).message);

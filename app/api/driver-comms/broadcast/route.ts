@@ -1,17 +1,18 @@
 import { getAuthUser } from "@/lib/auth";
-import { getGpAdapter } from "@/lib/adapters/gp";
+import {
+  listBroadcastTargets,
+  runFleetBroadcast,
+  type FleetBroadcastJob,
+} from "@/lib/driverComms/fleetBroadcast";
 import { filesFromFormData } from "@/lib/driverComms/smsMedia";
 import { fail, ok } from "@/lib/http";
-import { isRetentionExcludedDriverId } from "@/lib/retention/rosterExclusions";
-import { sendSms } from "@/lib/retention/sms";
-import { retentionStore } from "@/lib/retention/store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * Fleet-wide SMS/MMS (SimpleText replacement) via XXII Century GHL.
- * multipart: text + files[] — or JSON { text, driverIds? }.
+ * Fleet-wide SMS/MMS via XXII Century GHL.
+ * Returns immediately; sends run in-process (PM2) so nginx does not 504 mid-blast.
  */
 export async function POST(req: Request) {
   try {
@@ -62,69 +63,25 @@ export async function POST(req: Request) {
 
     const sentBy =
       (user.displayName || user.username || "Admin").trim() || "Admin";
-    const all = await getGpAdapter().listDrivers({ includeInactive: false });
-    const idFilter = driverIds ? new Set(driverIds) : null;
+    const targets = await listBroadcastTargets(driverIds);
 
-    const targets = all.filter((d) => {
-      if (isRetentionExcludedDriverId(d.id)) return false;
-      if (idFilter && !idFilter.has(String(d.id))) return false;
-      return Boolean(d.phone?.trim());
-    });
-
-    let sent = 0;
-    let skipped = 0;
-    let failed = 0;
-    const errors: { driverId: string; name: string; error: string }[] = [];
-    /** Upload once, reuse public URLs for the rest of the blast. */
-    let sharedAttachmentUrls: string[] | null = null;
-
-    for (const driver of targets) {
-      if (await retentionStore.isOptedOut(driver.phone)) {
-        skipped += 1;
-        continue;
-      }
-
-      const useFiles =
-        files.length > 0 && sharedAttachmentUrls === null ? files : undefined;
-      const useUrls =
-        sharedAttachmentUrls && sharedAttachmentUrls.length
-          ? sharedAttachmentUrls
-          : undefined;
-
-      const sms = await sendSms(driver.phone, text, {
-        contactName: driver.name,
-        driverId: driver.id,
-        source: "broadcast",
-        sentBy,
-        files: useFiles,
-        attachments: useUrls,
+    const job: FleetBroadcastJob = { text, files, driverIds, sentBy };
+    void runFleetBroadcast(job)
+      .then((result) => {
+        console.info(
+          `[fleet-broadcast] done sent=${result.sent} skipped=${result.skipped} failed=${result.failed} targets=${result.totalTargets}`,
+        );
+      })
+      .catch((err) => {
+        console.error("[fleet-broadcast]", err);
       });
-      if (sms.ok) {
-        sent += 1;
-        if (
-          files.length > 0 &&
-          sharedAttachmentUrls === null &&
-          sms.attachmentUrls?.length
-        ) {
-          sharedAttachmentUrls = sms.attachmentUrls;
-        }
-      } else {
-        failed += 1;
-        errors.push({
-          driverId: String(driver.id),
-          name: driver.name,
-          error: sms.error || "send failed",
-        });
-      }
-    }
 
     return ok({
+      started: true,
       totalTargets: targets.length,
-      sent,
-      skipped,
-      failed,
-      errors: errors.slice(0, 25),
       smsProviderHint: "GHL (XXII Century)",
+      message:
+        "Broadcast is sending in the background. Refresh Driver inbox threads over the next few minutes to confirm.",
     });
   } catch (error) {
     return fail(error);
