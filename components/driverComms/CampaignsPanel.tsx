@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { driverCommsHttpErrorMessage } from "@/lib/driverComms/httpErrorMessage";
 import {
   SMS_MEDIA_MAX_BYTES,
   SMS_MEDIA_MAX_FILES,
@@ -118,11 +119,12 @@ export function CampaignsPanel() {
       try {
         json = JSON.parse(raw) as typeof json;
       } catch {
-        throw new Error(
-          res.ok
-            ? "Server returned an invalid response. Run db:migrate if campaigns were never migrated."
-            : `Could not send (${res.status}). The server may need migration 060/061 or returned an error page.`
-        );
+        if (res.ok) {
+          throw new Error(
+            "Server returned an invalid response. Run db:migrate if campaigns were never migrated.",
+          );
+        }
+        throw new Error(driverCommsHttpErrorMessage(res.status, "campaign"));
       }
       if (!json.ok) throw new Error(json.error || "Could not send");
       const r = json.data;

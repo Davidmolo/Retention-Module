@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Paperclip, X } from "lucide-react";
+import { driverCommsHttpErrorMessage } from "@/lib/driverComms/httpErrorMessage";
 import {
   SMS_MEDIA_MAX_BYTES,
   SMS_MEDIA_MAX_FILES,
@@ -76,13 +77,7 @@ export function BroadcastPanel() {
       try {
         json = JSON.parse(raw) as typeof json;
       } catch {
-        const hint =
-          res.status === 504 || res.status === 502
-            ? " The server timed out — some texts may still have been sent; check Driver inbox threads."
-            : "";
-        throw new Error(
-          `Server returned an error page (HTTP ${res.status}).${hint}`,
-        );
+        throw new Error(driverCommsHttpErrorMessage(res.status, "broadcast"));
       }
       if (!res.ok || !json.ok) throw new Error(json.error || "Broadcast failed");
       const d = json.data ?? {};
