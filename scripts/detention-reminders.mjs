@@ -26,34 +26,46 @@ const {
 const { runDetentionFollowUpDigests } = await import(
   "../lib/detention/followUpDigests.ts"
 );
+const { withOutboundMessagingLock } = await import("./outbound-lock.mjs");
 
-const compliance = await runDetentionComplianceDigests();
-console.log("[compliance]", JSON.stringify(compliance, null, 2));
+const result = await withOutboundMessagingLock(
+  "detention:reminders",
+  async () => {
+    const compliance = await runDetentionComplianceDigests();
+    console.log("[compliance]", JSON.stringify(compliance, null, 2));
 
-const followUps = await runDetentionFollowUpDigests();
-console.log("[followUps]", JSON.stringify(followUps, null, 2));
+    const followUps = await runDetentionFollowUpDigests();
+    console.log("[followUps]", JSON.stringify(followUps, null, 2));
 
-const weekly = await runDetentionWeeklySummary();
-console.log("[weekly]", JSON.stringify(weekly, null, 2));
+    const weekly = await runDetentionWeeklySummary();
+    console.log("[weekly]", JSON.stringify(weekly, null, 2));
 
-const customers = await runDetentionCustomerBilledWeekly();
-console.log("[customers]", JSON.stringify(customers, null, 2));
+    const customers = await runDetentionCustomerBilledWeekly();
+    console.log("[customers]", JSON.stringify(customers, null, 2));
 
-const weeklyCompliance = await runDispatcherComplianceWeekly();
-console.log("[weekly-compliance]", JSON.stringify(weeklyCompliance, null, 2));
+    const weeklyCompliance = await runDispatcherComplianceWeekly();
+    console.log("[weekly-compliance]", JSON.stringify(weeklyCompliance, null, 2));
 
-const monthlyCompliance = await runDispatcherComplianceMonthly();
-console.log("[monthly-compliance]", JSON.stringify(monthlyCompliance, null, 2));
+    const monthlyCompliance = await runDispatcherComplianceMonthly();
+    console.log("[monthly-compliance]", JSON.stringify(monthlyCompliance, null, 2));
 
-const dispatcherUnanswered = await runDispatcherUnansweredWeekly();
-console.log("[dispatcher-unanswered]", JSON.stringify(dispatcherUnanswered, null, 2));
+    const dispatcherUnanswered = await runDispatcherUnansweredWeekly();
+    console.log(
+      "[dispatcher-unanswered]",
+      JSON.stringify(dispatcherUnanswered, null, 2)
+    );
 
-const ok =
-  compliance.ok &&
-  followUps.ok &&
-  weekly.ok &&
-  customers.ok &&
-  weeklyCompliance.ok &&
-  monthlyCompliance.ok &&
-  dispatcherUnanswered.ok;
-process.exit(ok ? 0 : 1);
+    return {
+      ok:
+        compliance.ok &&
+        followUps.ok &&
+        weekly.ok &&
+        customers.ok &&
+        weeklyCompliance.ok &&
+        monthlyCompliance.ok &&
+        dispatcherUnanswered.ok,
+    };
+  }
+);
+
+process.exit(result.ok ? 0 : 1);

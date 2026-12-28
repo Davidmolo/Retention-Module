@@ -28,6 +28,7 @@ import {
 } from "./occasions";
 import { retentionStore } from "./store";
 import { sendSurvey } from "./service";
+import { DEFAULT_SEND_STAGGER_MS } from "./constants";
 import { retentionRosterActiveSql } from "./rosterExclusions";
 
 export type OccasionSendResult = {
@@ -105,9 +106,12 @@ async function sendBirthdayWish(opts: {
   phone: string | null;
 }): Promise<OccasionSendResult> {
   const occasionKey = `birthday-${todayYear()}`;
-  if (
-    await retentionStore.hasOccasionSend(opts.driverId, "birthday", occasionKey)
-  ) {
+  const claim = await retentionStore.tryClaimOccasionSend({
+    driverId: opts.driverId,
+    occasionType: "birthday",
+    occasionKey,
+  });
+  if (!claim.claimed) {
     return {
       driverId: opts.driverId,
       name: opts.driverName,
@@ -118,6 +122,7 @@ async function sendBirthdayWish(opts: {
   }
 
   if (!opts.phone) {
+    await retentionStore.releaseOccasionClaim(claim.claimId);
     return {
       driverId: opts.driverId,
       name: opts.driverName,
@@ -127,6 +132,7 @@ async function sendBirthdayWish(opts: {
     };
   }
   if (await retentionStore.isOptedOut(opts.phone)) {
+    await retentionStore.releaseOccasionClaim(claim.claimId);
     return {
       driverId: opts.driverId,
       name: opts.driverName,
@@ -145,6 +151,7 @@ async function sendBirthdayWish(opts: {
     sentBy: "System",
   });
   if (!sms.ok) {
+    await retentionStore.releaseOccasionClaim(claim.claimId);
     return {
       driverId: opts.driverId,
       name: opts.driverName,
@@ -184,12 +191,9 @@ async function sendBirthdayWish(opts: {
     });
   }
 
-  await retentionStore.recordOccasionSend({
-    driverId: opts.driverId,
-    occasionType: "birthday",
-    occasionKey,
-    surveyOccurrenceId: null,
+  await retentionStore.finalizeOccasionClaim(claim.claimId, {
     messageBody: smsBody,
+    surveyOccurrenceId: null,
   });
 
   return {
@@ -211,13 +215,13 @@ async function sendSurveyOccasion(opts: {
   holidayName?: string;
   milestone?: import("./occasions").AnniversaryMilestone;
 }): Promise<OccasionSendResult> {
-  if (
-    await retentionStore.hasOccasionSend(
-      opts.driverId,
-      opts.occasionType,
-      opts.occasionKey
-    )
-  ) {
+  const claim = await retentionStore.tryClaimOccasionSend({
+    driverId: opts.driverId,
+    occasionType: opts.occasionType,
+    occasionKey: opts.occasionKey,
+    holidayName: opts.holidayName,
+  });
+  if (!claim.claimed) {
     return {
       driverId: opts.driverId,
       name: opts.driverName,
@@ -238,6 +242,7 @@ async function sendSurveyOccasion(opts: {
   if (wantsSurvey) {
     const gp = await getGpAdapter().getDriver(opts.driverId);
     if (!gp || !isSurveyEligible(gp)) {
+      await retentionStore.releaseOccasionClaim(claim.claimId);
       return {
         driverId: opts.driverId,
         name: opts.driverName,
@@ -306,6 +311,7 @@ async function sendSurveyOccasion(opts: {
       .trim();
     const phone = opts.phone?.trim();
     if (!phone) {
+      await retentionStore.releaseOccasionClaim(claim.claimId);
       return {
         driverId: opts.driverId,
         name: opts.driverName,
@@ -316,6 +322,7 @@ async function sendSurveyOccasion(opts: {
       };
     }
     if (await retentionStore.isOptedOut(phone)) {
+      await retentionStore.releaseOccasionClaim(claim.claimId);
       return {
         driverId: opts.driverId,
         name: opts.driverName,
@@ -332,15 +339,12 @@ async function sendSurveyOccasion(opts: {
       sentBy: "System",
     });
     if (!sms.ok) {
+      await retentionStore.releaseOccasionClaim(claim.claimId);
       throw new Error(sms.error || "SMS send failed");
     }
-    await retentionStore.recordOccasionSend({
-      driverId: opts.driverId,
-      occasionType: opts.occasionType,
-      occasionKey: opts.occasionKey,
-      holidayName: opts.holidayName ?? null,
-      surveyOccurrenceId: null,
+    await retentionStore.finalizeOccasionClaim(claim.claimId, {
       messageBody: smsBody,
+      surveyOccurrenceId: null,
     });
     return {
       driverId: opts.driverId,
@@ -359,15 +363,17 @@ async function sendSurveyOccasion(opts: {
     holidayName: opts.holidayName,
   });
 
-  const sent = await sendSurvey(opts.driverId, "system", { smsBodyTemplate });
+  let sent;
+  try {
+    sent = await sendSurvey(opts.driverId, "system", { smsBodyTemplate });
+  } catch (e) {
+    await retentionStore.releaseOccasionClaim(claim.claimId);
+    throw e;
+  }
 
-  await retentionStore.recordOccasionSend({
-    driverId: opts.driverId,
-    occasionType: opts.occasionType,
-    occasionKey: opts.occasionKey,
-    holidayName: opts.holidayName ?? null,
-    surveyOccurrenceId: sent.occurrence.id,
+  await retentionStore.finalizeOccasionClaim(claim.claimId, {
     messageBody: sent.smsBody,
+    surveyOccurrenceId: sent.occurrence.id,
   });
 
   return {
@@ -379,6 +385,26 @@ async function sendSurveyOccasion(opts: {
     surveyUrl: sent.surveyUrl,
     smsBody: sent.smsBody,
   };
+}
+
+function occasionStaggerMs(): number {
+  const raw = Number(process.env.RETENTION_SEND_STAGGER_MS);
+  if (Number.isFinite(raw) && raw >= 0) return raw;
+  return DEFAULT_SEND_STAGGER_MS;
+}
+
+function sleep(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+async function paceAfterDriverSend(sent: boolean, first: { value: boolean }) {
+  if (!sent) return;
+  if (first.value) {
+    first.value = false;
+    return;
+  }
+  const gap = occasionStaggerMs();
+  if (gap > 0) await sleep(gap);
 }
 
 export async function runDailyOccasionSends(now = new Date()): Promise<{
@@ -393,6 +419,7 @@ export async function runDailyOccasionSends(now = new Date()): Promise<{
   const drivers = await listActiveDriversForOccasions();
   const adapter = getGpAdapter();
   const results: OccasionSendResult[] = [];
+  const firstSend = { value: true };
 
   for (const row of drivers) {
     const gp = await adapter.getDriver(String(row.id));
@@ -401,60 +428,67 @@ export async function runDailyOccasionSends(now = new Date()): Promise<{
     // Birthday: wish only (no survey eligibility required beyond active roster)
     const birthMd = monthDayFromIso(row.birthDate);
     if (birthMd && sameMonthDay(birthMd, md)) {
-      results.push(
-        await sendBirthdayWish({
-          driverId: String(row.id),
-          driverName: row.name || gp.name,
-          phone: row.phone || gp.phone || null,
-        }).catch((e) => ({
-          driverId: String(row.id),
-          name: row.name,
-          occasionType: "birthday" as const,
-          occasionKey: `birthday-${year}`,
-          skipped: (e as Error).message,
-        }))
-      );
+      const birthday = await sendBirthdayWish({
+        driverId: String(row.id),
+        driverName: row.name || gp.name,
+        phone: row.phone || gp.phone || null,
+      }).catch((e) => ({
+        driverId: String(row.id),
+        name: row.name,
+        occasionType: "birthday" as const,
+        occasionKey: `birthday-${year}`,
+        skipped: (e as Error).message,
+      }));
+      results.push(birthday);
+      await paceAfterDriverSend(!birthday.skipped && Boolean(birthday.smsBody), firstSend);
     }
 
     if (row.hireDate) {
       const milestone = anniversaryMilestoneOn(row.hireDate, todayIso);
       if (milestone) {
-        results.push(
-          await sendSurveyOccasion({
-            driverId: String(row.id),
-            driverName: row.name || gp.name,
-            phone: row.phone || gp.phone || null,
-            occasionType: "anniversary",
-            occasionKey: milestone.occasionKey,
-            milestone,
-          }).catch((e) => ({
-            driverId: String(row.id),
-            name: row.name,
-            occasionType: "anniversary" as const,
-            occasionKey: milestone.occasionKey,
-            skipped: (e as Error).message,
-          }))
+        const anniversary = await sendSurveyOccasion({
+          driverId: String(row.id),
+          driverName: row.name || gp.name,
+          phone: row.phone || gp.phone || null,
+          occasionType: "anniversary",
+          occasionKey: milestone.occasionKey,
+          milestone,
+        }).catch((e) => ({
+          driverId: String(row.id),
+          name: row.name,
+          occasionType: "anniversary" as const,
+          occasionKey: milestone.occasionKey,
+          skipped: (e as Error).message,
+        }));
+        results.push(anniversary);
+        await paceAfterDriverSend(
+          !anniversary.skipped &&
+            Boolean(anniversary.smsBody || anniversary.surveyUrl),
+          firstSend
         );
       }
     }
 
     for (const h of todaysHolidays) {
-      results.push(
-        await sendSurveyOccasion({
-          driverId: String(row.id),
-          driverName: row.name || gp.name,
-          phone: row.phone || gp.phone || null,
-          occasionType: "holiday",
-          occasionKey: `holiday-${h.key}-${year}`,
-          holidayName: h.name,
-        }).catch((e) => ({
-          driverId: String(row.id),
-          name: row.name,
-          occasionType: "holiday" as const,
-          occasionKey: `holiday-${h.key}-${year}`,
-          holidayName: h.name,
-          skipped: (e as Error).message,
-        }))
+      const holiday = await sendSurveyOccasion({
+        driverId: String(row.id),
+        driverName: row.name || gp.name,
+        phone: row.phone || gp.phone || null,
+        occasionType: "holiday",
+        occasionKey: `holiday-${h.key}-${year}`,
+        holidayName: h.name,
+      }).catch((e) => ({
+        driverId: String(row.id),
+        name: row.name,
+        occasionType: "holiday" as const,
+        occasionKey: `holiday-${h.key}-${year}`,
+        holidayName: h.name,
+        skipped: (e as Error).message,
+      }));
+      results.push(holiday);
+      await paceAfterDriverSend(
+        !holiday.skipped && Boolean(holiday.smsBody || holiday.surveyUrl),
+        firstSend
       );
     }
   }

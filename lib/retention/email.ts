@@ -12,6 +12,7 @@
 import fs from "fs";
 import path from "path";
 import nodemailer from "nodemailer";
+import { withOutboundSendSlot } from "@/lib/cron/outboundSendSlot";
 import { isRetentionTestDriverId } from "./rosterExclusions";
 
 export type EmailSendResult = {
@@ -407,44 +408,46 @@ export async function sendRetentionEmail(opts: {
   }
 
   try {
-    const port = Number(env("SMTP_PORT", "587")) || 587;
-    const secure =
-      env("SMTP_SECURE", port === 465 ? "true" : "false").toLowerCase() ===
-      "true";
-    const transporter = nodemailer.createTransport({
-      host: env("SMTP_HOST"),
-      port,
-      secure,
-      requireTLS: !secure && port === 587,
-      auth: {
-        user: env("SMTP_USER"),
-        pass: env("SMTP_PASS"),
-      },
-    });
+    const info = await withOutboundSendSlot(async () => {
+      const port = Number(env("SMTP_PORT", "587")) || 587;
+      const secure =
+        env("SMTP_SECURE", port === 465 ? "true" : "false").toLowerCase() ===
+        "true";
+      const transporter = nodemailer.createTransport({
+        host: env("SMTP_HOST"),
+        port,
+        secure,
+        requireTLS: !secure && port === 587,
+        auth: {
+          user: env("SMTP_USER"),
+          pass: env("SMTP_PASS"),
+        },
+      });
 
-    const logoPath =
-      !env("EMAIL_BRAND_LOGO_URL") && html ? resolveLogoFilePath() : null;
-    const attachments = logoPath
-      ? [
-          {
-            filename: "logo.png",
-            path: logoPath,
-            cid: "xxii-logo@goxxii",
-            contentDisposition: "inline" as const,
-            contentType: "image/png",
-          },
-        ]
-      : undefined;
+      const logoPath =
+        !env("EMAIL_BRAND_LOGO_URL") && html ? resolveLogoFilePath() : null;
+      const attachments = logoPath
+        ? [
+            {
+              filename: "logo.png",
+              path: logoPath,
+              cid: "xxii-logo@goxxii",
+              contentDisposition: "inline" as const,
+              contentType: "image/png",
+            },
+          ]
+        : undefined;
 
-    const info = await transporter.sendMail({
-      from: `"${mailFromName()}" <${mailFromAddress()}>`,
-      replyTo: mailReplyTo(),
-      to: to.join(", "),
-      cc: cc.length ? cc.join(", ") : undefined,
-      subject,
-      text,
-      html: html || undefined,
-      attachments,
+      return transporter.sendMail({
+        from: `"${mailFromName()}" <${mailFromAddress()}>`,
+        replyTo: mailReplyTo(),
+        to: to.join(", "),
+        cc: cc.length ? cc.join(", ") : undefined,
+        subject,
+        text,
+        html: html || undefined,
+        attachments,
+      });
     });
 
     console.log("[email:sent]", {

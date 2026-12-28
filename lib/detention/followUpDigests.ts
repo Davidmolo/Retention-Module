@@ -8,6 +8,7 @@
  */
 import type { RowDataPacket } from "mysql2";
 import { getPool } from "@/lib/db";
+import { tryClaimCronSend } from "@/lib/cron/cronSendDedup";
 import { sendAppEmail } from "@/lib/mail";
 import { canonicalDispatcherName } from "@/lib/detention/dispatcherNames";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
@@ -485,7 +486,29 @@ export async function artFollowUpReportParts(): Promise<{ text: string; html: st
   return { text: text.join("\n"), html };
 }
 
+function todayYmdChicago(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: process.env.APP_TIMEZONE || "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 export async function runDetentionFollowUpDigests(): Promise<FollowUpDigestResult> {
+  const today = todayYmdChicago();
+  if (!(await tryClaimCronSend(`detention:followup-digest:${today}`))) {
+    console.log("[detention] skip duplicate follow-up digest", today);
+    return {
+      ok: true,
+      dueCount: 0,
+      dispatcherEmails: 0,
+      arEmailed: false,
+      emailed: 0,
+      mocked: false,
+    };
+  }
+
   const arTo = parseEmails(
     env(
       "DETENTION_FOLLOWUP_AR_TO",

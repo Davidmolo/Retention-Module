@@ -6,10 +6,13 @@ import nextEnv from '@next/env';
 nextEnv.loadEnvConfig(process.cwd());
 
 const { runScheduledSurveys } = await import('../lib/retention/schedule.ts');
+const { withOutboundMessagingLock } = await import('./outbound-lock.mjs');
 
 const startedAt = new Date().toISOString();
 try {
-  const out = await runScheduledSurveys();
+  const out = await withOutboundMessagingLock('retention:schedule-surveys', () =>
+    runScheduledSurveys()
+  );
   console.log(
     `[${startedAt}] retention schedule-surveys sent=${out.sent} skipped=${out.skipped}`
   );

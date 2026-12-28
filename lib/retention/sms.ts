@@ -14,6 +14,8 @@
  * Twilio (optional): TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_PHONE
  */
 
+import { hasRecentAutomatedDriverSms } from "@/lib/cron/cronSendDedup";
+import { withOutboundSendSlot } from "@/lib/cron/outboundSendSlot";
 import {
   isGhlSmsConfigured,
   sendGhlSms,
@@ -302,6 +304,26 @@ export async function sendSms(
     };
   }
 
+  if (
+    opts?.driverId &&
+    (await hasRecentAutomatedDriverSms({
+      driverId: opts.driverId,
+      body: text,
+      source: opts.source,
+    }))
+  ) {
+    console.log("[sms:dedupe] skip duplicate automated SMS", {
+      driverId: opts.driverId,
+      source: opts.source || "manual",
+    });
+    return {
+      ok: true,
+      mocked: true,
+      provider,
+      providerMessageId: null,
+    };
+  }
+
   if (provider === "twilio" && opts?.files?.length) {
     return {
       ok: false,
@@ -313,10 +335,11 @@ export async function sendSms(
     };
   }
 
-  const result =
+  const result = await withOutboundSendSlot(() =>
     provider === "ghl"
-      ? await sendViaGhl(dest, text, opts)
-      : await sendViaTwilio(dest, text, opts?.attachments || []);
+      ? sendViaGhl(dest, text, opts)
+      : sendViaTwilio(dest, text, opts?.attachments || [])
+  );
   await maybeLogOutbound(result, dest, text, opts);
   return result;
 }

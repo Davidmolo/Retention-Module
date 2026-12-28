@@ -709,6 +709,72 @@ export const retentionStore = {
     return Boolean(rows[0]);
   },
 
+  /**
+   * Reserve an occasion send before SMS goes out so parallel cron runs cannot
+   * double-text the same driver (unique uq_ret_occasion).
+   */
+  async tryClaimOccasionSend(data: {
+    driverId: string;
+    occasionType: "birthday" | "anniversary" | "holiday";
+    occasionKey: string;
+    holidayName?: string | null;
+  }): Promise<{ claimed: boolean; claimId: string }> {
+    const claimId = nanoid();
+    try {
+      await getPool().query(
+        `INSERT INTO retention_occasion_sends
+          (id, driver_id, occasion_type, occasion_key, holiday_name,
+           survey_occurrence_id, message_body, sent_at)
+         VALUES (?, ?, ?, ?, ?, NULL, '', UTC_TIMESTAMP(3))`,
+        [
+          claimId,
+          toDriverDbId(data.driverId),
+          data.occasionType,
+          data.occasionKey,
+          data.holidayName ?? null,
+        ]
+      );
+      return { claimed: true, claimId };
+    } catch (e) {
+      const err = e as { code?: string; errno?: number };
+      if (err?.code === "ER_DUP_ENTRY" || err?.errno === 1062) {
+        return { claimed: false, claimId: "" };
+      }
+      throw e;
+    }
+  },
+
+  async finalizeOccasionClaim(
+    claimId: string,
+    data: {
+      messageBody: string;
+      surveyOccurrenceId?: string | null;
+      sentAt?: string;
+    }
+  ) {
+    const sentAt = data.sentAt || new Date().toISOString();
+    await getPool().query(
+      `UPDATE retention_occasion_sends
+          SET message_body = ?, survey_occurrence_id = ?, sent_at = ?
+        WHERE id = ?`,
+      [
+        data.messageBody,
+        data.surveyOccurrenceId ?? null,
+        toDateTime(sentAt),
+        claimId,
+      ]
+    );
+  },
+
+  async releaseOccasionClaim(claimId: string) {
+    if (!claimId) return;
+    await getPool().query(
+      `DELETE FROM retention_occasion_sends
+        WHERE id = ? AND (message_body IS NULL OR message_body = '')`,
+      [claimId]
+    );
+  },
+
   async recordOccasionSend(data: {
     driverId: string;
     occasionType: "birthday" | "anniversary" | "holiday";

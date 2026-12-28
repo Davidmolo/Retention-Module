@@ -13,6 +13,7 @@
  * - Art’s reply on a thread counts as dispatcher compliance (see replyScan).
  */
 import type { RowDataPacket } from "mysql2";
+import { tryClaimCronSend } from "@/lib/cron/cronSendDedup";
 import { getPool } from "@/lib/db";
 import { sendAppEmail } from "@/lib/mail";
 import { isArMailbox, resolveArCompliance, DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
@@ -787,6 +788,19 @@ export async function runDetentionComplianceDigests(): Promise<ReminderRunResult
   const targetDate =
     env("DETENTION_REMINDER_TARGET_DATE") || addDaysYmd(today, -2);
 
+  if (!(await tryClaimCronSend(`detention:compliance-digest:${targetDate}`))) {
+    console.log("[detention] skip duplicate compliance digest", targetDate);
+    return {
+      ok: true,
+      targetDate,
+      dueCount: 0,
+      dispatcherEmails: 0,
+      artEmailed: false,
+      emailed: 0,
+      mocked: false,
+    };
+  }
+
   // Refresh replies for the target day + aging open unanswered before that day.
   const scanDay = await runDetentionComplianceScan({ emailDay: targetDate });
   const scanAging = await runDetentionComplianceScan({
@@ -938,6 +952,14 @@ export async function runDetentionWeeklySummary(): Promise<{
     mocked: false,
   };
   if (!force && weekdayInTz(new Date()) !== "Wednesday") return empty;
+
+  if (
+    !force &&
+    !(await tryClaimCronSend(`detention:weekly-summary:${weekStart}`))
+  ) {
+    console.log("[detention] skip duplicate weekly summary", weekStart);
+    return empty;
+  }
 
   const to = withoutArt(
     parseEmails(env("DETENTION_WEEKLY_SUMMARY_TO", "david@goxxii.com"))
@@ -1183,6 +1205,14 @@ export async function runDetentionCustomerBilledWeekly(): Promise<{
     mocked: false,
   };
   if (!force && weekdayInTz(new Date()) !== "Monday") return empty;
+
+  if (
+    !force &&
+    !(await tryClaimCronSend(`detention:art-monday:${weekStart}`))
+  ) {
+    console.log("[detention] skip duplicate Art Monday report", weekStart);
+    return empty;
+  }
 
   const to = parseEmails(
     env("DETENTION_CUSTOMER_BILLED_TO", env("DETENTION_REMINDER_ART_TO", "Art@goxxii.com"))
@@ -1457,6 +1487,16 @@ export async function runDispatcherComplianceWeekly(): Promise<{
     return { ok: true, skipped: true, emailed: 0 };
   }
 
+  const today = ymdInTz(new Date());
+  const { start: weekStart } = previousMondaySunday(today);
+  if (
+    !force &&
+    !(await tryClaimCronSend(`detention:compliance-fines-weekly:${weekStart}`))
+  ) {
+    console.log("[detention] skip duplicate weekly compliance fines", weekStart);
+    return { ok: true, skipped: true, emailed: 0 };
+  }
+
   const accounting = weeklyComplianceAccountingEmails();
   const leadership = parseEmails(
     env("DETENTION_COMPLIANCE_WEEKLY_TO", "david@goxxii.com,art@goxxii.com")
@@ -1535,6 +1575,15 @@ export async function runDispatcherComplianceMonthly(): Promise<{
   const force = env("DETENTION_COMPLIANCE_MONTHLY_FORCE") === "1";
   if (!force && day !== 1) return { ok: true, skipped: true, emailed: 0 };
 
+  const month = ymdInTz(new Date()).slice(0, 7);
+  if (
+    !force &&
+    !(await tryClaimCronSend(`detention:compliance-monthly:${month}`))
+  ) {
+    console.log("[detention] skip duplicate monthly compliance", month);
+    return { ok: true, skipped: true, emailed: 0 };
+  }
+
   const to = parseEmails(env("ACCOUNTING_EMAIL", "accounting@goxxii.com"));
   if (!to.length) return { ok: false, skipped: false, emailed: 0, error: "No accounting recipient" };
 
@@ -1554,7 +1603,6 @@ export async function runDispatcherComplianceMonthly(): Promise<{
         DISPATCHER_UNANSWERED_FINE,
     0
   );
-  const month = ymdInTz(new Date()).slice(0, 7);
   const text = [
     "Monthly dispatcher compliance report.",
     "",
@@ -1605,6 +1653,13 @@ export async function runDispatcherUnansweredWeekly(): Promise<{
   const { start: weekStart, end: weekEnd } = previousMondaySunday(today);
   const empty = { ok: true, skipped: true, weekStart, weekEnd, emailed: 0 };
   if (!force && weekdayInTz(new Date()) !== "Monday") {
+    return empty;
+  }
+  if (
+    !force &&
+    !(await tryClaimCronSend(`detention:dispatcher-unanswered:${weekStart}`))
+  ) {
+    console.log("[detention] skip duplicate dispatcher unanswered", weekStart);
     return empty;
   }
   const groups = await getDetentionComplianceByDispatcher({

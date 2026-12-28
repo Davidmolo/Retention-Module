@@ -9,10 +9,13 @@ nextEnv.loadEnvConfig(process.cwd());
 const { runDailyOccasionSends } = await import(
   '../lib/retention/occasionSends.ts'
 );
+const { withOutboundMessagingLock } = await import('./outbound-lock.mjs');
 
 const startedAt = new Date().toISOString();
 try {
-  const out = await runDailyOccasionSends();
+  const out = await withOutboundMessagingLock('retention:occasions', () =>
+    runDailyOccasionSends()
+  );
   const sent = out.results.filter((r) => !r.skipped);
   const skipped = out.results.filter((r) => r.skipped);
   console.log(

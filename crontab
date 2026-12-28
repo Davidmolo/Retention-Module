@@ -4,6 +4,8 @@
 # Design:
 # - Few pipeline entries (not dozens of staggered jobs) → no mid-chain races
 # - Each pipeline uses flock → overlapping runs are skipped, not crashed
+# - Outbound SMS/email crons share MySQL locks (see scripts/cron/README.md) so drivers,
+#   David, dispatchers, etc. do not get parallel duplicate sends from overlapping jobs.
 # - Soft steps continue after failure; weekly report is critical
 # - Logs: /app/logs/<pipeline>.log
 #

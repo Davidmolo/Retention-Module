@@ -3,6 +3,7 @@
  * Uses SMTP_* — does NOT apply Retention TEST redirect so invitees get real mail.
  */
 import nodemailer from 'nodemailer';
+import { withOutboundSendSlot } from '@/lib/cron/outboundSendSlot';
 
 function env(name: string, fallback = ''): string {
   return process.env[name]?.trim() || fallback;
@@ -75,29 +76,31 @@ export async function sendAppEmail(opts: {
   }
 
   try {
-    const port = Number(env('SMTP_PORT', '587')) || 587;
-    const secure =
-      env('SMTP_SECURE', port === 465 ? 'true' : 'false').toLowerCase() ===
-      'true';
-    const transporter = nodemailer.createTransport({
-      host: env('SMTP_HOST'),
-      port,
-      secure,
-      requireTLS: !secure && port === 587,
-      auth: {
-        user: env('SMTP_USER'),
-        pass: env('SMTP_PASS'),
-      },
-    });
+    const info = await withOutboundSendSlot(async () => {
+      const port = Number(env('SMTP_PORT', '587')) || 587;
+      const secure =
+        env('SMTP_SECURE', port === 465 ? 'true' : 'false').toLowerCase() ===
+        'true';
+      const transporter = nodemailer.createTransport({
+        host: env('SMTP_HOST'),
+        port,
+        secure,
+        requireTLS: !secure && port === 587,
+        auth: {
+          user: env('SMTP_USER'),
+          pass: env('SMTP_PASS'),
+        },
+      });
 
-    const info = await transporter.sendMail({
-      from: `"${fromName()}" <${fromAddress()}>`,
-      to: to.join(', '),
-      cc: cc.length ? cc.join(', ') : undefined,
-      replyTo: opts.replyTo || undefined,
-      subject: opts.subject,
-      text: opts.text,
-      html: opts.html,
+      return transporter.sendMail({
+        from: `"${fromName()}" <${fromAddress()}>`,
+        to: to.join(', '),
+        cc: cc.length ? cc.join(', ') : undefined,
+        replyTo: opts.replyTo || undefined,
+        subject: opts.subject,
+        text: opts.text,
+        html: opts.html,
+      });
     });
 
     console.log('[app-email:sent]', {

@@ -9,7 +9,17 @@
 #   crontab                          supercronic schedule
 #
 # Guarantees
-# - flock: overlapping runs are skipped (exit 0), never double-run
+# - flock: overlapping pipeline runs are skipped (exit 0), never double-run
+# - MySQL job lock (gp_outbound_messaging_job_v1): one outbound cron at a time
+#   — retention occasions / surveys / reminders, detention:reminders, fleet campaigns.
+#   Overlapping cron exits 0 (skip). Set GP_OUTBOUND_JOB_LOCK=false only for local debug.
+# - MySQL send slot (gp_outbound_send_slot_v1): one live SMS or email at a time; others
+#   wait in queue (GP_OUTBOUND_SEND_WAIT_SEC, default 300). GP_OUTBOUND_SEND_SLOT=false
+#   disables the slot (not for production).
+# - Do not add standalone crontab lines for retention:occasions / detention:reminders
+#   outside the pipelines in crontab (duplicates driver/David emails).
+# - cron_send_claims table (migration 073): each digest / cadence bucket sends once
+#   even if cron fires twice; run pnpm db:migrate after deploy.
 # - ordered steps inside each pipeline
 # - soft-fail: one bad OpenRoad endpoint continues the rest
 # - weekly generate:report is critical (pipeline fails if it fails)

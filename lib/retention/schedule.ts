@@ -18,6 +18,11 @@ import {
 } from "./constants";
 import { isSurveyEligible, surveyFrequencyLabel } from "./rules";
 import { isRetentionExcludedDriverId } from "./rosterExclusions";
+import {
+  releaseCronSendClaim,
+  tryClaimCronSend,
+} from "@/lib/cron/cronSendDedup";
+import { todayIsoDate } from "./occasions";
 import { retentionStore } from "./store";
 import { resendSurveyOccurrence, sendSurvey } from "./service";
 
@@ -153,6 +158,18 @@ export async function runScheduledSurveys(): Promise<{
       }
     }
 
+    const cadenceClaim = `retention:cadence:${driver.id}:${todayIsoDate()}`;
+    if (!(await tryClaimCronSend(cadenceClaim))) {
+      results.push({
+        driverId: driver.id,
+        name: driver.name,
+        action: "skipped",
+        reason: "already_sent_today",
+      });
+      skipped += 1;
+      continue;
+    }
+
     if (!firstSend && gap > 0) {
       await sleep(gap);
     }
@@ -168,6 +185,7 @@ export async function runScheduledSurveys(): Promise<{
       sent += 1;
       firstSend = false;
     } catch (e) {
+      await releaseCronSendClaim(cadenceClaim);
       results.push({
         driverId: driver.id,
         name: driver.name,
@@ -281,11 +299,18 @@ export async function runSurveyReminders(opts?: {
       continue;
     }
 
+    const reminderClaim = `retention:reminder:${occ.id}:r${(occ.reminderCount || 0) + 1}`;
+    if (!(await tryClaimCronSend(reminderClaim))) {
+      skipped += 1;
+      continue;
+    }
+
     try {
       await resendSurveyOccurrence(occ, { reminderCopy: true });
       reminded += 1;
       firstTouch = false;
     } catch {
+      await releaseCronSendClaim(reminderClaim);
       skipped += 1;
     }
   }

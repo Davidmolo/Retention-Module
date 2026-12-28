@@ -72,6 +72,19 @@ export async function logDriverSms(input: {
     : new Date();
 
   const pool = getPool();
+  const providerMessageId = input.providerMessageId
+    ? String(input.providerMessageId).trim()
+    : "";
+  if (providerMessageId) {
+    const [existing] = await pool.query<RowDataPacket[]>(
+      `SELECT * FROM driver_sms_messages
+       WHERE provider_message_id = ?
+       LIMIT 1`,
+      [providerMessageId]
+    );
+    if (existing.length) return mapLogged(existing[0]);
+  }
+
   await pool.query<ResultSetHeader>(
     `INSERT INTO driver_sms_messages
       (id, driver_id, direction, body, phone, provider, provider_message_id, source, sent_by, created_at)
@@ -83,7 +96,7 @@ export async function logDriverSms(input: {
       body,
       phone,
       input.provider || null,
-      input.providerMessageId || null,
+      providerMessageId || null,
       source,
       input.sentBy || null,
       createdAt,
@@ -173,6 +186,9 @@ export async function listDriverSmsThread(
   const loggedBodiesAt = new Set(
     out.map((m) => `${m.createdAt.slice(0, 16)}|${m.body.slice(0, 80)}`)
   );
+  const loggedBodySnippets = new Set(
+    out.map((m) => m.body.trim().slice(0, 240))
+  );
 
   const [occasions] = await pool.query<RowDataPacket[]>(
     `SELECT id, message_body, sent_at, occasion_type, holiday_name
@@ -191,7 +207,12 @@ export async function listDriverSmsThread(
           : "Anniversary greeting");
     const createdAt = new Date(row.sent_at).toISOString();
     const key = `${createdAt.slice(0, 16)}|${body.slice(0, 80)}`;
-    if (loggedBodiesAt.has(key)) continue;
+    if (
+      loggedBodiesAt.has(key) ||
+      loggedBodySnippets.has(body.trim().slice(0, 240))
+    ) {
+      continue;
+    }
     out.push({
       id: `legacy-occ-${row.id}`,
       driverId: id,

@@ -40,11 +40,6 @@ function notifyEmail(username: string): string | null {
 }
 
 export async function listCampaigns(): Promise<CampaignSummary[]> {
-  try {
-    await sendDueCampaigns();
-  } catch (error) {
-    console.error("[campaigns] due send", (error as Error).message);
-  }
   const pool = getPool();
   const replyCounts = `(SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id) AS reply_count,
             (SELECT COUNT(*) FROM driver_comms_campaign_replies r WHERE r.campaign_id = c.id AND r.seen_at IS NULL) AS unseen_count`;

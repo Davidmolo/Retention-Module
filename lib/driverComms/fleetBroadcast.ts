@@ -1,3 +1,4 @@
+import { withOutboundMessagingLock } from "@/lib/cron/mysqlJobLock";
 import { getGpAdapter } from "@/lib/adapters/gp";
 import type { SmsMediaUpload } from "@/lib/retention/sms";
 import { sendSms } from "@/lib/retention/sms";
@@ -31,6 +32,22 @@ export async function listBroadcastTargets(driverIds: string[] | null) {
 
 /** Sends sequentially; safe to run after HTTP response (avoids nginx 120s timeout). */
 export async function runFleetBroadcast(job: FleetBroadcastJob): Promise<FleetBroadcastResult> {
+  const locked = await withOutboundMessagingLock("fleet:broadcast", async () =>
+    deliverFleetBroadcast(job)
+  );
+  if (locked.ran) return locked.result;
+  return {
+    totalTargets: 0,
+    sent: 0,
+    skipped: 0,
+    failed: 0,
+    errors: [{ driverId: "", name: "", error: "Another outbound job is running" }],
+  };
+}
+
+async function deliverFleetBroadcast(
+  job: FleetBroadcastJob
+): Promise<FleetBroadcastResult> {
   const targets = await listBroadcastTargets(job.driverIds);
   let sent = 0;
   let skipped = 0;
