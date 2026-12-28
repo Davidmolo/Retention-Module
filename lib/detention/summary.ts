@@ -18,6 +18,12 @@ import {
 import { openRoadLoadHref } from "@/lib/detention/parseOpenRoadEmail";
 import { appendEmailDayFilters } from "@/lib/detention/dateFilters";
 import { weekOf, weekRange } from "@/lib/week";
+import {
+  complianceItemInWeekKey,
+  complianceItemMonthKey,
+} from "@/lib/detention/periodBuckets";
+import { scoreComplianceItems } from "@/lib/detention/complianceRollup";
+import { isManualDetentionSource } from "@/lib/detention/manualSource";
 import type {
   DetentionComplianceGroup,
   DetentionComplianceItem,
@@ -156,6 +162,7 @@ export async function getDetentionWeeklySummary(
     openAmount: number;
     manual: number;
     manualAmount: number;
+    email: number;
   };
   const map = new Map<string, Acc>();
 
@@ -179,20 +186,25 @@ export async function getDetentionWeeklySummary(
         openAmount: 0,
         manual: 0,
         manualAmount: 0,
+        email: 0,
       };
       map.set(key, acc);
     }
     const amt = money(r.amount);
-    if (String(r.source || "") === "manual") {
+    const status = String(r.status || "");
+    const source = String(r.source || "");
+    if (isManualDetentionSource(source) && status !== "Denied") {
       acc.manual += 1;
       acc.manualAmount += amt;
     }
     acc.submitted += 1;
     acc.submittedAmount += amt;
-    const status = String(r.status || "");
     if (status !== "Denied") {
       acc.approved += 1;
       acc.approvedAmount += amt;
+      if (!isManualDetentionSource(source)) {
+        acc.email += 1;
+      }
     }
     if (status === "Paid") {
       acc.paid += 1;
@@ -228,6 +240,7 @@ export async function getDetentionWeeklySummary(
         openAmount: Math.round(a.openAmount * 100) / 100,
         manual: a.manual,
         manualAmount: Math.round(a.manualAmount * 100) / 100,
+        email: a.email,
       };
     });
 }
@@ -249,8 +262,9 @@ export async function getDetentionMonthlySummary(
        COALESCE(SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END), 0) AS collected_amount,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS open_count,
        COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount,
-       SUM(CASE WHEN source = 'manual' THEN 1 ELSE 0 END) AS manual_count,
-       COALESCE(SUM(CASE WHEN source = 'manual' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount
+       SUM(CASE WHEN source = 'manual' AND COALESCE(status, '') <> 'Denied' THEN 1 ELSE 0 END) AS manual_count,
+       COALESCE(SUM(CASE WHEN source = 'manual' AND COALESCE(status, '') <> 'Denied' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount,
+       SUM(CASE WHEN COALESCE(status, '') <> 'Denied' AND COALESCE(source, '') <> 'manual' THEN 1 ELSE 0 END) AS email_count
      FROM detentions
      WHERE ${whereSql}
      GROUP BY DATE_FORMAT(${EMAIL_DAY}, '%Y-%m')
@@ -296,6 +310,7 @@ export async function getDetentionMonthlySummary(
       openAmount: money(r.open_amount),
       manual: Number(r.manual_count || 0),
       manualAmount: money(r.manual_amount),
+      email: Number(r.email_count || 0),
     };
   });
 }
@@ -316,8 +331,9 @@ export async function getDetentionDispatcherSummary(
        COALESCE(SUM(CASE WHEN status = 'Paid' THEN COALESCE(settled_amount, amount, 0) ELSE 0 END), 0) AS collected_amount,
        SUM(CASE WHEN status IN ('Submitted','Approved') THEN 1 ELSE 0 END) AS open_count,
        COALESCE(SUM(CASE WHEN status IN ('Submitted','Approved') THEN COALESCE(amount, 0) ELSE 0 END), 0) AS open_amount,
-       SUM(CASE WHEN source = 'manual' THEN 1 ELSE 0 END) AS manual_count,
-       COALESCE(SUM(CASE WHEN source = 'manual' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount
+       SUM(CASE WHEN source = 'manual' AND COALESCE(status, '') <> 'Denied' THEN 1 ELSE 0 END) AS manual_count,
+       COALESCE(SUM(CASE WHEN source = 'manual' AND COALESCE(status, '') <> 'Denied' THEN COALESCE(amount, 0) ELSE 0 END), 0) AS manual_amount,
+       SUM(CASE WHEN COALESCE(status, '') <> 'Denied' AND COALESCE(source, '') <> 'manual' THEN 1 ELSE 0 END) AS email_count
      FROM detentions
      WHERE ${whereSql}
      GROUP BY COALESCE(NULLIF(TRIM(dispatcher), ''), 'Unassigned')
@@ -350,6 +366,7 @@ export async function getDetentionDispatcherSummary(
         collectionRate: 0,
         manual: Number(r.manual_count || 0),
         manualAmount: money(r.manual_amount),
+        email: Number(r.email_count || 0),
       });
     } else {
       prev.submitted += Number(r.submitted || 0);
@@ -362,6 +379,7 @@ export async function getDetentionDispatcherSummary(
       prev.openAmount += money(r.open_amount);
       prev.manual += Number(r.manual_count || 0);
       prev.manualAmount += money(r.manual_amount);
+      prev.email += Number(r.email_count || 0);
     }
   }
 
@@ -569,7 +587,10 @@ export async function getDetentionComplianceByDispatcher(
 ): Promise<DetentionComplianceGroup[]> {
   const pool = getPool();
   const windowSql = filters ? buildSummaryWhere(filters) : null;
-  const whereSql = [windowSql?.whereSql].filter(Boolean).join(" AND ") || "1=1";
+  const whereSql = [
+    windowSql?.whereSql ?? "1=1",
+    `COALESCE(status, '') <> 'Denied'`,
+  ].join(" AND ");
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT
        id, customer, load_number, shipment_number, driver_name, amount, status,
@@ -973,4 +994,29 @@ export async function getArComplianceGroup(): Promise<DetentionComplianceGroup> 
   }
 
   return group;
+}
+
+/** Same filters + period key as summary SQL — keeps compliance columns aligned with Email detentions. */
+export function attachComplianceToPeriods(
+  periods: DetentionPeriodSummary[],
+  items: DetentionComplianceItem[],
+  kind: "month" | "week"
+): DetentionPeriodSummary[] {
+  return periods.map((p) => {
+    const periodMatch =
+      kind === "month"
+        ? (item: DetentionComplianceItem) =>
+            complianceItemMonthKey(item) === p.key
+        : (item: DetentionComplianceItem) =>
+            complianceItemInWeekKey(item, p.key);
+    const scored = scoreComplianceItems(items, periodMatch);
+    return {
+      ...p,
+      complianceAnswered: scored.answered,
+      complianceNotAnswered: scored.notAnswered,
+      complianceNa: scored.na,
+      complianceRate: scored.rate,
+      complianceFine: scored.fine,
+    };
+  });
 }

@@ -106,6 +106,13 @@ export type DetentionPeriodSummary = {
   openAmount: number;
   manual: number;
   manualAmount: number;
+  /** Not denied and not hand-entered — same pool as Answered + Not answered + N/A. */
+  email: number;
+  complianceAnswered?: number;
+  complianceNotAnswered?: number;
+  complianceNa?: number;
+  complianceRate?: number;
+  complianceFine?: number;
 };
 
 export type DetentionPeriodClaim = {
@@ -150,6 +157,7 @@ export type DetentionDispatcherSummary = {
   collectionRate: number;
   manual: number;
   manualAmount: number;
+  email: number;
 };
 
 export type DetentionComplianceItem = {

@@ -589,7 +589,7 @@ function SummaryTable({
                     {r.submitted - r.approved}
                   </td>
                   <td className="px-4 py-3 tabular-nums font-medium text-slate-800">
-                    {detentionEmailPoolCount(r.approved, r.manual)}
+                    {detentionEmailPoolCount(r.approved, r.manual, r.email)}
                   </td>
                   <td className="px-4 py-3 tabular-nums">
                     {countMoney(r.manual, r.manualAmount)}
@@ -604,8 +604,18 @@ function SummaryTable({
                   <td className="px-4 py-3 tabular-nums">{r.collectionRate}%</td>
                   <td className="px-4 py-3 tabular-nums">{r.open}</td>
                   <td className="px-4 py-3 tabular-nums">{money(r.openAmount)}</td>
-                  {compliance?.length ? (() => {
-                    const scored = periodScore(r.key);
+                  {compliance?.length || r.complianceAnswered != null ? (() => {
+                    const scored =
+                      r.complianceAnswered != null ||
+                      r.complianceNotAnswered != null
+                        ? {
+                            answered: r.complianceAnswered ?? 0,
+                            notAnswered: r.complianceNotAnswered ?? 0,
+                            rate: r.complianceRate ?? 0,
+                            fine: r.complianceFine ?? 0,
+                            na: r.complianceNa ?? 0,
+                          }
+                        : periodScore(r.key);
                     return (
                       <>
                         <td className="px-3 py-3 tabular-nums text-emerald-700">{scored.answered}</td>
@@ -1488,7 +1498,8 @@ function MonthWeekBoard({
           <p className="mt-0.5 text-xs text-muted-foreground">
             One date per claim (email received, or created if no email).
             Submitted = Not denied + Denied. Email detentions = Not denied −
-            Manually added. Answered + Not answered + N/A = Email detentions.
+            Manually added (not denied). Answered + Not answered + N/A =
+            Email detentions. Denied hand-entered claims count in Denied only.
             No $25 fine when OpenRoad has detention on that load (even with no
             email reply). Hand-entered is
             not scored or fined.
@@ -1521,11 +1532,17 @@ function MonthWeekBoard({
               <tbody className="divide-y divide-border">
                 {months.map((month) => {
                   const open = openMonths.has(month.key);
-                  const scored = scoreComplianceItems(
-                    compliance.flatMap((g) => g.items),
-                    (item) => complianceItemMonthKey(item) === month.key
-                  );
                   const monthWeeks = weeksInMonth(weeks, month.key);
+                  const emailCount = detentionEmailPoolCount(
+                    month.approved,
+                    month.manual,
+                    month.email
+                  );
+                  const answered = month.complianceAnswered ?? 0;
+                  const notAnswered = month.complianceNotAnswered ?? 0;
+                  const na = month.complianceNa ?? 0;
+                  const rate = month.complianceRate ?? 0;
+                  const fine = month.complianceFine ?? 0;
                   return (
                     <Fragment key={month.key}>
                       <tr className={clsx(month.isCurrent && "bg-sky-50")}>
@@ -1550,7 +1567,7 @@ function MonthWeekBoard({
                           {month.submitted - month.approved}
                         </td>
                         <td className="px-3 py-3 tabular-nums font-semibold text-slate-800">
-                          {detentionEmailPoolCount(month.approved, month.manual)}
+                          {emailCount}
                         </td>
                         <td className="px-3 py-3 tabular-nums text-slate-700">
                           {countMoney(month.manual, month.manualAmount)}
@@ -1561,11 +1578,11 @@ function MonthWeekBoard({
                         <td className="px-3 py-3 tabular-nums">{month.collectionRate}%</td>
                         <td className="px-3 py-3 tabular-nums">{month.open}</td>
                         <td className="px-3 py-3 tabular-nums">{money(month.openAmount)}</td>
-                        <td className="px-3 py-3 tabular-nums text-emerald-700">{scored.answered}</td>
-                        <td className="px-3 py-3 tabular-nums text-rose-700">{scored.notAnswered}</td>
-                        <td className="px-3 py-3 tabular-nums">{scored.rate}%</td>
-                        <td className="px-3 py-3 tabular-nums text-rose-700">{money(scored.fine)}</td>
-                        <td className="px-3 py-3 tabular-nums">{scored.na}</td>
+                        <td className="px-3 py-3 tabular-nums text-emerald-700">{answered}</td>
+                        <td className="px-3 py-3 tabular-nums text-rose-700">{notAnswered}</td>
+                        <td className="px-3 py-3 tabular-nums">{rate}%</td>
+                        <td className="px-3 py-3 tabular-nums text-rose-700">{money(fine)}</td>
+                        <td className="px-3 py-3 tabular-nums">{na}</td>
                       </tr>
                       {open ? (
                         <tr className="bg-slate-50/80">

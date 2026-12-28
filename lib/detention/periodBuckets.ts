@@ -27,26 +27,30 @@ export function detentionInWeekKey(
   return `${w.year}-W${w.week}` === weekKey;
 }
 
-/** Not denied minus hand-entered — denominator for answered / not answered / N/A. */
-export function detentionEmailPoolCount(approved: number, manual: number): number {
+/** Not denied minus hand-entered (not denied) — denominator for answered / not answered / N/A. */
+export function detentionEmailPoolCount(
+  approved: number,
+  manual: number,
+  email?: number
+): number {
+  if (typeof email === "number" && Number.isFinite(email)) return email;
   return Math.max(0, approved - manual);
 }
 
 export function complianceMatchesEmailPool(
   scored: { answered: number; notAnswered: number; na: number },
   approved: number,
-  manual: number
+  manual: number,
+  email?: number
 ): boolean {
-  const pool = detentionEmailPoolCount(approved, manual);
+  const pool = detentionEmailPoolCount(approved, manual, email);
   return scored.answered + scored.notAnswered + scored.na === pool;
 }
 
 export function complianceItemMonthKey(
   item: DetentionComplianceItem
 ): string {
-  const key = String(item.periodMonthKey || "").trim();
-  if (key) return key;
-  return detentionPeriodMonthKey(item.emailDate);
+  return String(item.periodMonthKey || "").trim();
 }
 
 export function complianceItemInWeekKey(

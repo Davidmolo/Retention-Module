@@ -1,4 +1,5 @@
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
+import { isManualDetentionSource } from "@/lib/detention/manualSource";
 import {
   detentionInWeekKey,
   detentionPeriodDayYmd,
@@ -45,7 +46,7 @@ export function scoreComplianceItems(
   let na = 0;
   for (const item of items) {
     if (!match(item)) continue;
-    if (item.source === "manual") {
+    if (isManualDetentionSource(item.source)) {
       manual += 1;
       continue;
     }

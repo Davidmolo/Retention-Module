@@ -1,5 +1,7 @@
 import { fail, ok } from "@/lib/http";
 import {
+  attachComplianceToPeriods,
+  getDetentionComplianceByDispatcher,
   getDetentionCustomersBilled,
   getDetentionDispatcherSummary,
   getDetentionMonthlySummary,
@@ -64,15 +66,19 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const filters = parseFilters(searchParams);
-    const [weeks, months, dispatchers, customers, dispatcherOptions, customerOptions] =
+    const [weeksRaw, monthsRaw, groups, dispatchers, customers, dispatcherOptions, customerOptions] =
       await Promise.all([
       getDetentionWeeklySummary(26, filters),
       getDetentionMonthlySummary(18, filters),
+      getDetentionComplianceByDispatcher(filters),
       getDetentionDispatcherSummary(filters),
       getDetentionCustomersBilled(filters),
       listDetentionSummaryDispatchers(),
       listDetentionSummaryCustomers(),
     ]);
+    const items = groups.flatMap((g) => g.items);
+    const weeks = attachComplianceToPeriods(weeksRaw, items, "week");
+    const months = attachComplianceToPeriods(monthsRaw, items, "month");
     return ok({
       weeks,
       months,
