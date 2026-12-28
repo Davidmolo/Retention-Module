@@ -7,11 +7,9 @@ export const metadata: Metadata = {
   description: 'XXII Century — fleet and gross profit management',
   generator: 'v0.app',
   icons: {
-    icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/logo.png', type: 'image/png', sizes: '32x32' },
-    ],
+    icon: [{ url: '/logo.png', type: 'image/png' }],
     apple: '/logo.png',
+    shortcut: '/logo.png',
   },
 }
 
