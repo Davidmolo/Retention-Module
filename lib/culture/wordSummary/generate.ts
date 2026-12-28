@@ -2,7 +2,7 @@ import type { TraitScores } from "../types";
 import { fallbackSummary } from "./fallback";
 import { generateNarrativeViaLlm } from "./llmNarrative";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
-import { validateNarrativeSummary } from "./validator";
+import { validateNarrativeForSurvey, validateNarrativeSummary } from "./validator";
 import type { NarrativeSummary } from "./types";
 
 export type WordDrivenNarrativeInput = {
@@ -18,11 +18,11 @@ export async function buildWordDrivenNarrative(input: WordDrivenNarrativeInput):
   const result = surveyResultFrom(input);
   const payload = buildSummaryPayload(result);
 
-  const fromLlm = await generateNarrativeViaLlm(input.profilePattern, payload);
+  const fromLlm = await generateNarrativeViaLlm(input.profilePattern, payload, result);
   if (fromLlm) return fromLlm;
 
   const summary = fallbackSummary(payload);
-  const check = validateNarrativeSummary(summary);
+  const check = validateNarrativeForSurvey(summary, payload, result);
   if (!check.ok) {
     console.warn("[wordSummary] fallback validation:", check.errors.join("; "));
   }

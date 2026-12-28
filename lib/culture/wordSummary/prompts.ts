@@ -1,3 +1,4 @@
+import type { PsychometricGuide } from "./shiftFacts";
 import type { SummaryPayload } from "./types";
 
 function section2Words(s1: string[], added: string[], dropped: string[]): string[] {
@@ -36,46 +37,89 @@ OUTPUT FORMAT
 - Return strict JSON only: {"traitsSummary":["..."], "jobBehaviorSummary":["..."]}
 - traitsSummary: 7 to 9 paragraphs, third person (This person…, They…)
 - jobBehaviorSummary: 5 to 8 paragraphs, same voice
-- Each paragraph is 2 to 4 fluent sentences. Traits order: autonomy → pace → social → detail/structure → energy → logic vs emotion → ingenuity → synthesis. Job order: largest perceived changes in communication, pace, detail first → energy → ingenuity → logic vs emotion.
+- Each paragraph is 2 to 4 fluent sentences. Traits order: autonomy → pace → social → detail/structure → energy → logic vs emotion → ingenuity → synthesis. Job order: largest perceived job shifts first (communication, pace, detail) → energy → ingenuity → logic vs emotion.
 
 HARD GUARDRAILS
 - No digits, numbers, percentages, or scores.
 - No trait letters/codes (A,B,C,D,L,I,EU) or labels like "Autonomy:".
-- Never quote or list the candidate's selected words; never "words like".
+- Never quote or list the candidate's selected words; never say they "selected" words.
 - Only the natural profilePattern may be named; never a job pattern.
 - No pass/fail or clinical/diagnostic language. No "you". Original prose only.
 
-PSYCHOMETRIC MEANING
-- A–D are relative to the person's profile center. strongHigh/moderateHigh = above center; strongLow/moderateLow = below; balanced = near center.
-- Traits Summary Pace (C only): use traits.C.dotTier on the 0–10 graph — low dot = urgent/fast, high dot = patient/steady/methodical. Other traits use band vs profile center.
-- Job Behavior Pace shifts still use relative band/shift fields.
-- Energy tier: high/moderate/low flexibility per payload. Job energy shift higher/lower/steady per payload.
-- Logic and Ingenuity tiers and shifts per payload.
-- Job Behavior: describe perceived adaptation ("feels the need to"), using shift fields. C up at work = slower steadier pace; C down = faster urgency.
+PAGE 3 (natural style) — center-relative positions
+- For Autonomy, Social Ability, Pace, and Detail/Structure: each trait score minus that person's Section 1 profile center (A–D average).
+- Positive centerRelativeDelta = higher vs their own center; negative = lower vs their own center.
+- Pace (C): positive delta = steadier, more patient, methodical natural tempo; negative delta = quicker, more urgent natural tempo. Never invert this.
+- Describe natural style using page3CenterRelative directions and bands; Logic (L) and Ingenuity (I) use absolute tiers from zero.
+
+PAGE 4 (job behavior) — center-relative shifts for A–D
+- Job shift delta = (Section2 trait − Section2 center) − (Section1 trait − Section1 center). Logic and Ingenuity use raw Section2 minus Section1 (from zero).
+- Only describe a perceived job shift when mentionInJobSummary is true (|delta| ≥ about 0.75). Ignore smaller shifts entirely.
+- Use the provided direction verbatim in meaning:
+  - Autonomy down → holding back / stepping further back into a supportive, cooperative role.
+  - Autonomy up → more assertive, self-directed, taking initiative at work.
+  - Social down → more factual, less persuasive communication at work.
+  - Social up → more outgoing and persuasive at work.
+  - Pace up (relative) → slower, steadier, more methodical job pace.
+  - Pace down → faster, more urgent job pace.
+  - Detail up → more structure, accuracy, procedure at work.
+  - Detail down → less emphasis on detail/rules; more flexibility and big-picture focus.
+- Do not invent shifts that are not marked mentionInJobSummary.
 
 WORD STEERING
-- Use nuance tags and word lists in the payload only to pick adjectives; never print words or tags.
+- Section 1 and Section 2 word lists steer tone and adjectives only. Reflect nuance tags and distinct word flavors across paragraphs; never print words as a list or in quotation marks.
 
 EDGE CASES
 - sparseWords: general language from bands/pattern only.
 - flatProfile: situational adaptability, no exaggerated highs/lows.
 - minimalJobShift: natural style fits the role; do not invent friction.`;
 
-export function wordSummaryUserPrompt(profilePattern: string, payload: SummaryPayload): string {
+export function wordSummaryUserPrompt(
+  profilePattern: string,
+  payload: SummaryPayload,
+  guide: PsychometricGuide,
+): string {
   const { section1, section2 } = sectionWordsForPrompt(payload);
   return `Write the Traits Summary and Job Behavior Summary for this candidate.
 Natural Profile Pattern: ${profilePattern}
-Section 1 — candidate selected words (natural style; nuance only, never quote or list):
+
+AUTHORITATIVE PSYCHOMETRICS (follow exactly; do not contradict):
+${JSON.stringify({
+  page3CenterRelative: guide.page3CenterRelative,
+  page4JobShifts: guide.page4JobShifts,
+})}
+
+Section 1 — candidate words (natural style; nuance only, never quote or list):
 ${JSON.stringify(section1)}
-Section 2 — candidate selected words (job context; nuance only, never quote or list):
+Section 2 — candidate words (job context; nuance only, never quote or list):
 ${JSON.stringify(section2)}
-Psychometric payload (bands, shifts, tiers, nuance tags):
-${JSON.stringify(payload)}
+
+Nuance tags and bands (steering only):
+${JSON.stringify({
+  profilePattern: payload.profilePattern,
+  flatProfile: payload.flatProfile,
+  sparseWords: payload.sparseWords,
+  minimalJobShift: payload.minimalJobShift,
+  traits: Object.fromEntries(
+    (["A", "B", "C", "D"] as const).map((t) => [
+      t,
+      {
+        band: payload.traits[t].band,
+        nuance: payload.traits[t].nuance,
+        dotTier: payload.traits[t].dotTier,
+      },
+    ]),
+  ),
+  logic: { tier: payload.logic.tier, shift: payload.logic.shift },
+  ingenuity: { tier: payload.ingenuity.tier, shift: payload.ingenuity.shift },
+  energy: payload.energy,
+})}
+
 Return only the JSON object with traitsSummary and jobBehaviorSummary arrays.`;
 }
 
 export function wordSummaryRetryUserPrompt(errors: string[]): string {
   return `Your previous JSON failed validation:
 ${errors.map((e) => `- ${e}`).join("\n")}
-Rewrite the full JSON. Keep psychometric meaning; remove every digit, trait code, quotation mark, word list, and job pattern mention. Use 7–9 traits paragraphs and 5–8 job paragraphs, third person.`;
+Rewrite the full JSON. Fix every psychometric direction error on Page 3 Pace and Page 4 job shifts. Remove invented shifts below threshold. Keep number-free third-person prose; never quote selected words. Use 7–9 traits paragraphs and 5–8 job paragraphs.`;
 }

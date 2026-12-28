@@ -1,4 +1,6 @@
-import type { NarrativeSummary } from "./types";
+import { buildPsychometricGuide } from "./shiftFacts";
+import type { NarrativeSummary, SummaryPayload, SurveyResult } from "./types";
+import { validateNarrativePsychometrics } from "./validatePsychometrics";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
 
@@ -43,4 +45,18 @@ export function validateNarrativeSummary(o: unknown): ValidationResult {
   scan("traitsSummary", t);
   scan("jobBehaviorSummary", j);
   return { ok: errors.length === 0, errors };
+}
+
+export function validateNarrativeForSurvey(
+  summary: NarrativeSummary,
+  payload: SummaryPayload,
+  survey: SurveyResult,
+): ValidationResult {
+  const base = validateNarrativeSummary(summary);
+  const guide = buildPsychometricGuide(survey);
+  const psych = validateNarrativePsychometrics(summary, guide, payload);
+  return {
+    ok: base.ok && psych.ok,
+    errors: [...base.errors, ...psych.errors],
+  };
 }

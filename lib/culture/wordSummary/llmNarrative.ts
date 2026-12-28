@@ -5,7 +5,9 @@ import {
   wordSummaryRetryUserPrompt,
   wordSummaryUserPrompt,
 } from "./prompts";
-import { validateNarrativeSummary } from "./validator";
+import { buildPsychometricGuide } from "./shiftFacts";
+import type { SurveyResult } from "./types";
+import { validateNarrativeForSurvey, validateNarrativeSummary } from "./validator";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
 
@@ -190,12 +192,15 @@ function isXaiCfg(cfg: LlmCfg): boolean {
 export async function generateNarrativeViaLlm(
   profilePattern: string,
   payload: SummaryPayload,
+  survey: SurveyResult,
 ): Promise<NarrativeSummary | null> {
   const cfg = resolveCultureLlmEnv();
   if (!cfg) return null;
 
-  const userPrompt = wordSummaryUserPrompt(profilePattern, payload);
-  const validate = (out: NarrativeSummary) => validateNarrativeSummary(out).errors;
+  const guide = buildPsychometricGuide(survey);
+  const userPrompt = wordSummaryUserPrompt(profilePattern, payload, guide);
+  const validate = (out: NarrativeSummary) =>
+    validateNarrativeForSurvey(out, payload, survey).errors;
 
   if (isXaiCfg(cfg)) {
     return callGrokChat(WORD_SUMMARY_SYSTEM_PROMPT, userPrompt, validate);
@@ -204,16 +209,16 @@ export async function generateNarrativeViaLlm(
   const firstRaw = await chatJsonOpenAi(userPrompt, cfg);
   if (firstRaw) {
     const first = parseSummaryJson(firstRaw);
-    if (first && validateNarrativeSummary(first).ok) return first;
+    if (first && validateNarrativeForSurvey(first, payload, survey).ok) return first;
   }
 
   const firstParsed = firstRaw ? parseSummaryJson(firstRaw) : null;
   const errors = firstParsed
-    ? validateNarrativeSummary(firstParsed).errors
+    ? validateNarrativeForSurvey(firstParsed, payload, survey).errors
     : ["No valid JSON response"];
   const retryRaw = await chatJsonOpenAi(wordSummaryRetryUserPrompt(errors), cfg);
   if (!retryRaw) return null;
   const retry = parseSummaryJson(retryRaw);
-  if (!retry || !validateNarrativeSummary(retry).ok) return null;
+  if (!retry || !validateNarrativeForSurvey(retry, payload, survey).ok) return null;
   return retry;
 }
