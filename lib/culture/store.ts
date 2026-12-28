@@ -39,7 +39,7 @@ import {
   cultureInviteSurveyUrl,
 } from "./publicLinks";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
-import { buildWordDrivenNarrative } from "./wordSummary/generate";
+import { generateAndPersistNarrative } from "./wordSummary/narrativeStore";
 import { cultureLogoPath, mapCultureBrand, publicConsentCopy } from "./brand";
 import { writeBrandLogoFile } from "./brandLogoStorage";
 import { mkdir, writeFile } from "fs/promises";
@@ -839,21 +839,13 @@ async function completeSession(
     });
   }
 
-  let traitsSummaryJson: string | null = null;
-  let jobBehaviorSummaryJson: string | null = null;
-  try {
-    const narrative = await buildWordDrivenNarrative({
-      profilePattern: scored.patternLabel,
-      traitScores: scored.traitScores,
-      jobScores: scored.jobScores,
-      section1WordIds,
-      section2WordIds,
-    });
-    traitsSummaryJson = JSON.stringify(narrative.traitsSummary);
-    jobBehaviorSummaryJson = JSON.stringify(narrative.jobBehaviorSummary);
-  } catch (err) {
-    console.error("[culture] word-driven narrative on submit", err);
-  }
+  const narrativeInput = {
+    profilePattern: scored.patternLabel,
+    traitScores: scored.traitScores,
+    jobScores: scored.jobScores,
+    section1WordIds,
+    section2WordIds,
+  };
 
   await pool.query(
     `UPDATE culture_survey_sessions SET
@@ -886,11 +878,16 @@ async function completeSession(
       scored.jobArrow ?? null,
       scored.avoidant ? 1 : 0,
       JSON.stringify(matches),
-      traitsSummaryJson,
-      jobBehaviorSummaryJson,
+      null,
+      null,
       sessionId,
     ],
   );
+
+  void generateAndPersistNarrative(sessionId, narrativeInput).catch((err) => {
+    console.error("[culture] background narrative on submit", err);
+  });
+
   if (opts?.onComplete) await opts.onComplete();
 
   return {

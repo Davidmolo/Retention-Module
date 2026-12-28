@@ -40,7 +40,7 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
       size,
       text: [
         down(sig)
-          ? "Because of the work environment, this person is communicating in a more factual and less persuasive way than comes naturally to them. This shift typically reflects a greater focus on the technical, concrete, and tangible parts of their responsibilities."
+          ? "Because of the work environment, this person is communicating in a more factual and less persuasive way than comes naturally to them. This shift typically reflects a greater focus on the technical, concrete, and tangible parts of their responsibilities. They may rely on precision and evidence more than charm when the role demands it."
           : `This person feels the role calls for them to be ${big}more outgoing and persuasive than comes naturally. They appear to believe that building relationships and influencing others through conversation is an important part of the job.`,
       ],
     };
@@ -82,9 +82,8 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
 }
 
 const ALIGNED_FILL = [
-  "Taken together, these adjustments describe how this person believes they must behave to meet the expectations of their current work environment.",
-  "Comparing these perceived demands with their natural style can help explain any stress or friction they may feel in the role.",
-  "For the hiring manager, the key question is whether the position being filled asks for similar adjustments.",
+  "Taken together, these adjustments describe how this person believes they must behave to meet the expectations of their current work environment. Comparing those demands with their natural style can help explain any stress or friction they may feel in the role.",
+  "For the hiring manager, the key question is whether the position being filled asks for similar adjustments. Fit should be judged against the actual duties, pace, and culture of the role.",
 ];
 
 export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
@@ -105,7 +104,7 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   if (p.energy.shift === "lower") {
     tail.push({
       key: "EU",
-      text: "They are drawing on less energy at work than is typical for them, and they do not see a need to stretch their energy any further, at least as they view their current work environment.",
+      text: "They are drawing on less energy at work than is typical for them. They do not see a need to stretch their energy any further in how they view their current work environment.",
     });
   } else if (p.energy.shift === "higher") {
     tail.push({
@@ -118,7 +117,7 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   if (down(ish)) {
     tail.push({
       key: "I",
-      text: "They are not using their natural level of ingenuity in this work setting. Over time, this can leave them feeling underused and may affect their morale.",
+      text: "They are not using their natural level of ingenuity in this work setting. Over time, that can leave them feeling underused. It may also affect their morale if the role stays narrowly routine.",
     });
   } else if (up(ish)) {
     tail.push({
@@ -137,14 +136,15 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
       text:
         (l.tier === "high" ? "Although this person is naturally logical and objective, they feel" : "This person feels") +
         " the need to respond with more emotion and show greater sensitivity at work, typically because the role involves dealing with a variety of people and their personal situations." +
-        friction,
+        (friction ||
+          " That adjustment can feel demanding when they would naturally rely on facts and objectivity first."),
     });
   } else if (up(l.shift)) {
     tail.push({
       key: "L",
       text:
         (l.tier === "low" ? "Although this person is naturally guided by feelings and empathy, they feel" : "This person feels") +
-        " the need to be more detached and strictly objective at work, setting personal feelings aside to focus on facts and outcomes.",
+        " the need to be more detached and strictly objective at work, setting personal feelings aside to focus on facts and outcomes. They may see this as necessary even when it feels impersonal.",
     });
   }
 
@@ -173,7 +173,7 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   }
   if (paras.length < 5 && p.energy.shift === "steady") {
     paras.push(
-      "Their energy at work is close to what is typical for them, suggesting their effort level feels sustainable in the current work environment.",
+      "Their energy at work is close to what is typical for them. That suggests their effort level feels sustainable in the current work environment.",
     );
   }
   if (paras.length < 5) {

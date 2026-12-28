@@ -50,7 +50,9 @@ PAGE 3 (natural style) — center-relative positions
 - For Autonomy, Social Ability, Pace, and Detail/Structure: each trait score minus that person's Section 1 profile center (A–D average).
 - Positive centerRelativeDelta = higher vs their own center; negative = lower vs their own center.
 - Pace (C): positive delta = steadier, more patient, methodical natural tempo; negative delta = quicker, more urgent natural tempo. Never invert this.
-- Describe natural style using page3CenterRelative directions and bands; Logic (L) and Ingenuity (I) use absolute tiers from zero.
+- Describe natural style using page3CenterRelative directions; never say "profile center," "baseline," or "tier" in the report text.
+- Logic (L) on Page 3: high = objective, fact-led, emotionally reserved in decisions; low = feeling-led, sensitive to people; moderate = balanced.
+- Ingenuity (I) uses absolute level from zero.
 
 PAGE 4 (job behavior) — center-relative shifts for A–D
 - Job shift delta = (Section2 trait − Section2 center) − (Section1 trait − Section1 center). Logic and Ingenuity use raw Section2 minus Section1 (from zero).
@@ -65,9 +67,13 @@ PAGE 4 (job behavior) — center-relative shifts for A–D
   - Detail up → more structure, accuracy, procedure at work.
   - Detail down → less emphasis on detail/rules; more flexibility and big-picture focus.
 - Do not invent shifts that are not marked mentionInJobSummary.
+- Logic at work: if Logic drops (negative delta), they feel the need for more emotion and sensitivity with people; if Logic rises, they feel the need to be more detached and objective. Never reverse this.
+- Every shift with mentionInJobSummary true must appear in jobBehaviorSummary (including Autonomy).
 
 WORD STEERING
-- Section 1 and Section 2 word lists steer tone and adjectives only. Reflect nuance tags and distinct word flavors across paragraphs; never print words as a list or in quotation marks.
+- Section 1 and Section 2 words add nuance only when they agree with the score direction; never let a word contradict Pace, Social, or Logic level.
+- Reflect distinct word flavors across paragraphs; never print words as a list or in quotation marks.
+- Write about the person, not the chart. Never use "profile center," "baseline," "tier," or "relative to their profile."
 
 EDGE CASES
 - sparseWords: general language from bands/pattern only.

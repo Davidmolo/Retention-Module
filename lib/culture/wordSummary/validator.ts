@@ -21,7 +21,18 @@ const CHECKS: { name: string; re: RegExp }[] = [
   },
   { name: "contains a recipient line", re: /prepared\s+for/i },
   { name: "addresses the reader directly", re: /\b(you|your|yours)\b/i },
+  {
+    name: "chart or psychometric jargon",
+    re: /\b(profile center|overall profile center|relative to their.{0,30}profile|logic tier|lower logic tier|\bbaseline\b|\bcenter[- ]relative)\b/i,
+  },
 ];
+
+function sentenceCount(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  const parts = trimmed.split(/(?<=[.!?])\s+/).filter((s) => s.replace(/[^\w]/g, "").length > 2);
+  return Math.max(parts.length, 1);
+}
 
 export function validateNarrativeSummary(o: unknown): ValidationResult {
   const errors: string[] = [];
@@ -39,6 +50,10 @@ export function validateNarrativeSummary(o: unknown): ValidationResult {
       if (typeof p !== "string" || p.trim().split(/\s+/).length < 12) {
         errors.push(`${label}[${i}] is empty or too short.`);
         return;
+      }
+      const sentences = sentenceCount(p);
+      if (sentences < 2 || sentences > 4) {
+        errors.push(`${label}[${i}] must be 2 to 4 sentences (got ${sentences}).`);
       }
       for (const c of CHECKS) if (c.re.test(p)) errors.push(`${label}[${i}] ${c.name}.`);
     });

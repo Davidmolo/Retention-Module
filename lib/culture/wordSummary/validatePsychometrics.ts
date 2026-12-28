@@ -1,14 +1,20 @@
 import type { PsychometricGuide } from "./shiftFacts";
 import type { NarrativeSummary, SummaryPayload, Trait } from "./types";
 import type { ValidationResult } from "./validator";
+import { validatePage3Logic, validatePage4Logic } from "./validateLogic";
 
 const P3_PACE_STEADIER =
   /\b(stead(y|ier)|methodical|patient|deliberate|consistent pace|slower|unhurried|predictability|routine)\b/i;
 const P3_PACE_QUICKER =
   /\b(quick(er)? tempo|quick(er)? pace|fast(er)?|urgent|rapid|brisk|tight timeline|work well under pressure)\b/i;
+const P3_PACE_CALM = /\b(calm and unhurried|unhurried|calm, patient|patient and calm)\b/i;
+const P3_SOCIAL_OUTGOING = /\b(warm and outgoing|outgoing and warm|very outgoing|personable and engaging)\b/i;
+const P3_SOCIAL_RESERVED = /\b(reserved|task-focused|factual, straightforward)\b/i;
 
 const J_AUTONOMY_LESS =
-  /\b(hold(s|ing)? back|step(ping)? (even )?further back|supportive|collaborative role|less initiative|cooperation|deference|shared decision)\b/i;
+  /\b(hold(s|ing)? back|step(ping)? (even )?further back|supportive|collaborative role|less initiative|cooperation|deference|shared decision|drive to take charge|take charge.{0,40}hold|stepping back|supporting role)\b/i;
+const J_AUTONOMY_TOPIC =
+  /\b(autonom|initiative|take charge|assertive|cooperative|supportive role|leadership|self-directed)\b/i;
 const J_AUTONOMY_MORE =
   /\b(more assertive|take (more )?initiative|self-directed|push decisions|personal responsibility)\b/i;
 
@@ -55,6 +61,29 @@ function validatePage3Pace(text: string, guide: PsychometricGuide): string[] {
     errs.push(
       "Page 3 Pace: natural Pace is below profile center (faster/urgent); do not describe a slow, patient pace only.",
     );
+  }
+  return errs;
+}
+
+function validatePage3SocialAndWords(traits: string, guide: PsychometricGuide): string[] {
+  const errs: string[] = [];
+  const b = guide.page3CenterRelative.B;
+  if (b.direction === "lower" && P3_SOCIAL_OUTGOING.test(traits) && !P3_SOCIAL_RESERVED.test(traits)) {
+    errs.push(
+      "Page 3 Social: natural style is reserved/task-focused; do not let word nuance override with warm/outgoing-only phrasing.",
+    );
+  }
+  if (b.direction === "higher" && P3_SOCIAL_RESERVED.test(traits) && !P3_SOCIAL_OUTGOING.test(traits)) {
+    errs.push("Page 3 Social: natural style is outgoing; balance reserved wording with persuasive/social tone.");
+  }
+  const c = guide.page3CenterRelative.C;
+  if (c.direction === "lower" && P3_PACE_CALM.test(traits) && !P3_PACE_QUICKER.test(traits)) {
+    errs.push(
+      "Page 3 Pace: natural pace is quicker; calm/unhurried wording contradicts the score — use nuance only when it agrees.",
+    );
+  }
+  if (c.direction === "higher" && P3_PACE_QUICKER.test(traits) && !P3_PACE_STEADIER.test(traits)) {
+    errs.push("Page 3 Pace: natural pace is steadier; do not describe a quicker tempo.");
   }
   return errs;
 }
@@ -181,10 +210,15 @@ export function validateNarrativePsychometrics(
   guide: PsychometricGuide,
   payload: SummaryPayload,
 ): ValidationResult {
+  const traits = traitsText(summary);
+  const job = jobText(summary);
   const errors = [
-    ...validatePage3Pace(traitsText(summary), guide),
+    ...validatePage3Pace(traits, guide),
+    ...validatePage3SocialAndWords(traits, guide),
+    ...validatePage3Logic(traits, payload),
+    ...validatePage4Logic(job, payload, guide),
     ...(["A", "B", "C", "D"] as Trait[]).flatMap((t) =>
-      validatePage4Trait(jobText(summary), t, guide.page4JobShifts[t]),
+      validatePage4Trait(job, t, guide.page4JobShifts[t]),
     ),
     ...validateWordIndividuality(summary, payload, guide),
   ];
