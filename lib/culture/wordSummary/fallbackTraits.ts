@@ -183,6 +183,30 @@ function closingPara(p: SummaryPayload): string {
   return `Overall, this person's natural profile${p.profilePattern ? ` (${p.profilePattern})` : ""} is best matched to roles that let these tendencies work in their favor. As with any profile, fit depends on how well the pace, structure, and culture of the position suit the way this person naturally operates.`;
 }
 
+/** V12 §2.3.1 — one fallback paragraph per planned trait id. */
+export function fallbackTraitParagraphById(id: string, p: SummaryPayload): string {
+  switch (id) {
+    case "autonomy":
+      return autonomyParas(p).join(" ");
+    case "pace":
+      return pacePara(p);
+    case "social":
+      return socialPara(p);
+    case "detail":
+      return conformityPara(p);
+    case "energy":
+      return energyPara(p);
+    case "logic":
+      return logicPara(p);
+    case "ingenuity":
+      return ingenuityPara(p);
+    case "overall":
+      return closingPara(p);
+    default:
+      return "";
+  }
+}
+
 export function fallbackTraitsSummary(p: SummaryPayload): string[] {
   return [
     ...autonomyParas(p),

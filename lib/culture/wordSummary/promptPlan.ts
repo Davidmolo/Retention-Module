@@ -92,7 +92,10 @@ Keep traitsSummary:
 ${JSON.stringify(
   plan.traitsSummary
     .filter((p) => !failedIds.has(`traitsSummary:${p.id}`))
-    .map((p, i) => ({ id: p.id, text: current.traitsSummary[i] })),
+    .map((p) => ({
+      id: p.id,
+      text: current.traitsSummary[plan.traitsSummary.findIndex((x) => x.id === p.id)],
+    })),
   null,
   2,
 )}
@@ -101,7 +104,10 @@ Keep jobBehaviorSummary:
 ${JSON.stringify(
   plan.jobBehaviorSummary
     .filter((p) => !failedIds.has(`jobBehaviorSummary:${p.id}`))
-    .map((p, i) => ({ id: p.id, text: current.jobBehaviorSummary[i] })),
+    .map((p) => ({
+      id: p.id,
+      text: current.jobBehaviorSummary[plan.jobBehaviorSummary.findIndex((x) => x.id === p.id)],
+    })),
   null,
   2,
 )}

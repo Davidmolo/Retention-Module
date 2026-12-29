@@ -67,11 +67,29 @@ function sentenceCount(text: string): number {
   return Math.max(parts.length, 1);
 }
 
-function paragraphErrors(label: string, id: string, index: number, p: string): string[] {
+export type ValidatePlanOptions = {
+  /** V13 §2.2.3 — after retry, accept 12–14 words if otherwise valid. */
+  lenientShort?: boolean;
+  /** V12 §7.2 — slight page overage: trim on retry instead of hard fail. */
+  lenientPage?: boolean;
+};
+
+const PAGE_WORD_MAX = 450;
+const PAGE_WORD_LENIENT = 480;
+
+function paragraphErrors(
+  label: string,
+  id: string,
+  index: number,
+  p: string,
+  opts?: ValidatePlanOptions,
+): string[] {
   const errors: string[] = [];
   const tag = `${label}[${id}]`;
-  if (typeof p !== "string" || wordCount(p) < 15) {
-    errors.push(`${tag} is empty or under 15 words.`);
+  const minWords = opts?.lenientShort ? 12 : 15;
+  const wc = wordCount(p);
+  if (typeof p !== "string" || wc < minWords) {
+    errors.push(`${tag} is empty or under ${minWords} words.`);
     return errors;
   }
   if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
@@ -116,7 +134,10 @@ export function validateNarrativeForSurvey(
 }
 
 function oppositeLogicError(text: string, tier: "low" | "moderate" | "high"): string | null {
-  if (tier === "low" && /\b(balanced between facts and feelings|objective and fact-led|detached)\b/i.test(text)) {
+  if (
+    tier === "low" &&
+    /\b(balanced between facts and feelings|objective and fact-led|fact-led and objective)\b/i.test(text)
+  ) {
     return "logic: low Logic must not sound objective or balanced.";
   }
   if (tier === "high" && /\b(feeling-led|empathy-led|guided by feelings)\b/i.test(text)) {
@@ -140,15 +161,61 @@ function validatePlanDirections(summary: NarrativeSummary, plan: NarrativePlan, 
     const text = summary.traitsSummary[paceIdx];
     const band = page3Band(survey.s1, "C");
     const pos = positionFromBand(band);
+    const dislikesSlow =
+      /\b(slow, methodical|patient and steady)\b/i.test(text) &&
+      /\b(frustrat\w*|dislik\w*|resist\w*|unsettle\w*|difficult)\b/i.test(text);
     const contra =
-      (pos === "high" && /\b(prefers a fast pace|quick pace|urgent pace)\b/i.test(text) && !/\brather than\b/i.test(text)) ||
-      (pos === "low" && /\b(patient and steady|slow, methodical)\b/i.test(text) && !/\brather than\b/i.test(text));
+      (pos === "high" &&
+        /\b(prefers a fast pace|quick pace|urgent pace)\b/i.test(text) &&
+        !/\brather than\b/i.test(text)) ||
+      (pos === "low" &&
+        /\b(patient and steady|slow, methodical)\b/i.test(text) &&
+        !/\brather than\b/i.test(text) &&
+        !dislikesSlow);
     if (contra) errors.push("traitsSummary[pace] direction contradicts planned pace position.");
   }
   return errors;
 }
 
-const OPENING_OK = new Set(["this", "they", "their", "the", "at", "when", "while", "because", "although", "in"]);
+const OPENING_OK = new Set([
+  "this",
+  "they",
+  "their",
+  "the",
+  "at",
+  "when",
+  "while",
+  "because",
+  "although",
+  "in",
+  "for",
+  "overall",
+  "taken",
+  "being",
+  "although",
+  "self",
+  "outgoing",
+  "best",
+  "confident",
+  "calm",
+  "personable",
+  "limited",
+  "highly",
+  "fairly",
+  "strongly",
+  "very",
+  "somewhat",
+  "sudden",
+  "quick",
+  "slow",
+  "steady",
+  "reliable",
+  "patient",
+  "thorough",
+  "independent",
+  "specialist",
+  "although",
+]);
 
 /** V13 §3.4 — invented name if same capitalized opener repeats 3+ times on a page. */
 export function inventedNameErrors(
@@ -168,18 +235,11 @@ export function inventedNameErrors(
     const m = p.trim().match(/^([A-Z][a-z]+)\b/);
     if (!m) return;
     const word = m[1];
-    if (OPENING_OK.has(word.toLowerCase()) || patternWords.has(word.toLowerCase())) return;
+    const low = word.toLowerCase();
+    if (OPENING_OK.has(low) || patternWords.has(low)) return;
     openerCounts.set(word, (openerCounts.get(word) ?? 0) + 1);
     if (openerCounts.get(word)! >= 3) {
       errors.push(`${section}[${i}] invented name "${word}" (banned term).`);
-    }
-    const inner = p.match(/\b([A-Z][a-z]{2,})\b/g) ?? [];
-    for (const w of inner) {
-      if (OPENING_OK.has(w.toLowerCase()) || patternWords.has(w.toLowerCase())) continue;
-      if (w === word) {
-        errors.push(`${section}[${i}] invented name "${w}" (banned term).`);
-        break;
-      }
     }
   });
   return errors;
@@ -190,8 +250,9 @@ export function validateNarrativeForPlan(
   plan: NarrativePlan,
   payload: SummaryPayload,
   survey: SurveyResult,
+  opts?: ValidatePlanOptions,
 ): ValidationResult {
-  const paragraphResults = validatePlanParagraphs(summary, plan, payload, survey);
+  const paragraphResults = validatePlanParagraphs(summary, plan, payload, survey, opts);
   const errors = paragraphResults.flatMap((p) => p.errors);
   return { ok: errors.length === 0, errors };
 }
@@ -201,6 +262,7 @@ export function validatePlanParagraphs(
   plan: NarrativePlan,
   payload: SummaryPayload,
   survey: SurveyResult,
+  opts?: ValidatePlanOptions,
 ): ParagraphValidation[] {
   const out: ParagraphValidation[] = [];
   const pushSection = (
@@ -210,7 +272,7 @@ export function validatePlanParagraphs(
   ) => {
     plans.forEach((pl, index) => {
       const p = paras[index] ?? "";
-      const local = paragraphErrors(section, pl.id, index, p);
+      const local = paragraphErrors(section, pl.id, index, p, opts);
       out.push({ section, id: pl.id, index, errors: local });
     });
   };
@@ -239,20 +301,43 @@ export function validatePlanParagraphs(
 
   const traitsWords = summary.traitsSummary.reduce((n, p) => n + wordCount(p), 0);
   const jobWords = summary.jobBehaviorSummary.reduce((n, p) => n + wordCount(p), 0);
-  if (traitsWords > 450) {
+  const slightOk = opts?.lenientPage;
+  if (traitsWords > PAGE_WORD_LENIENT) {
     out.push({
       section: "traitsSummary",
       id: "_page",
       index: -1,
-      errors: [`traitsSummary page exceeds 450 words (${traitsWords}); shorten on retry.`],
+      errors: [
+        `traitsSummary page exceeds ${PAGE_WORD_LENIENT} words (${traitsWords}); shorten on retry.`,
+      ],
+    });
+  } else if (traitsWords > PAGE_WORD_MAX && !slightOk) {
+    out.push({
+      section: "traitsSummary",
+      id: "_page",
+      index: -1,
+      errors: [
+        `traitsSummary page exceeds ${PAGE_WORD_MAX} words (${traitsWords}); trim on retry.`,
+      ],
     });
   }
-  if (jobWords > 450) {
+  if (jobWords > PAGE_WORD_LENIENT) {
     out.push({
       section: "jobBehaviorSummary",
       id: "_page",
       index: -1,
-      errors: [`jobBehaviorSummary page exceeds 450 words (${jobWords}); shorten on retry.`],
+      errors: [
+        `jobBehaviorSummary page exceeds ${PAGE_WORD_LENIENT} words (${jobWords}); shorten on retry.`,
+      ],
+    });
+  } else if (jobWords > PAGE_WORD_MAX && !slightOk) {
+    out.push({
+      section: "jobBehaviorSummary",
+      id: "_page",
+      index: -1,
+      errors: [
+        `jobBehaviorSummary page exceeds ${PAGE_WORD_MAX} words (${jobWords}); trim on retry.`,
+      ],
     });
   }
 

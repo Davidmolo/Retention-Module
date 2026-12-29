@@ -122,6 +122,7 @@ async function fetchGrok(
 function applyPlanFallbacks(
   summary: NarrativeSummary,
   plan: NarrativePlan,
+  payload: SummaryPayload,
   failed: ParagraphValidation[],
 ): { summary: NarrativeSummary; replacedIds: string[] } {
   const traits = [...summary.traitsSummary];
@@ -131,7 +132,7 @@ function applyPlanFallbacks(
     const list = f.section === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
     const pl = list[f.index];
     if (!pl) continue;
-    const text = fallbackTextForPlanParagraph(pl);
+    const text = fallbackTextForPlanParagraph(pl, payload, f.section);
     if (f.section === "traitsSummary") traits[f.index] = text;
     else jobs[f.index] = text;
     replacedIds.push(`${f.section}:${pl.id}`);
@@ -292,13 +293,14 @@ export async function generateNarrativeViaPlan(
 
       if (!bestSummary) bestSummary = summary;
 
-      const paraResults = validatePlanParagraphs(summary, plan, payload, survey);
+      const validateOpts = { lenientShort: valAttempt > 0, lenientPage: valAttempt > 0 };
+      const paraResults = validatePlanParagraphs(summary, plan, payload, survey, validateOpts);
       const failed = countFailedParas(paraResults);
       const allErrors = paraResults.flatMap((p) => p.errors);
       lastErrors = allErrors;
       bestFailed = failed;
 
-      const check = validateNarrativeForPlan(summary, plan, payload, survey);
+      const check = validateNarrativeForPlan(summary, plan, payload, survey, validateOpts);
       logNarrativeAttempt({
         surveyId: opts?.surveyId,
         attempt: attempts,
@@ -351,8 +353,11 @@ export async function generateNarrativeViaPlan(
       const reason = timedOut ? NARRATIVE_FAILURE.TIMEOUT : NARRATIVE_FAILURE.NETWORK_ERROR;
       console.error("[wordSummary] grok fetch", err);
       if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
-        const patched = applyPlanFallbacks(bestSummary, plan, bestFailed);
-        const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey);
+        const patched = applyPlanFallbacks(bestSummary, plan, payload, bestFailed);
+        const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {
+          lenientShort: true,
+          lenientPage: true,
+        });
         if (recheck.ok || bestFailed.length <= PARTIAL_FALLBACK_MAX) {
           return {
             narrative: patched.summary,
@@ -378,8 +383,11 @@ export async function generateNarrativeViaPlan(
   }
 
   if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
-    const patched = applyPlanFallbacks(bestSummary, plan, bestFailed);
-    const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey);
+    const patched = applyPlanFallbacks(bestSummary, plan, payload, bestFailed);
+    const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {
+      lenientShort: true,
+      lenientPage: true,
+    });
     return {
       narrative: patched.summary,
       reason: recheck.ok ? "ok" : NARRATIVE_FAILURE.VALIDATION_FAILED,

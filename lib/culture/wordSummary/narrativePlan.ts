@@ -1,7 +1,9 @@
 import { center, energyShift, euTier, liTier } from "./payload";
 import { page4DeltaAbcd } from "./shiftFacts";
 import { JOB_SHIFT_MENTION_THRESHOLD } from "./shiftFacts";
-import type { SectionScores, SurveyResult, Trait } from "./types";
+import type { SectionScores, SummaryPayload, SurveyResult, Trait } from "./types";
+import { fallbackJobParagraphById } from "./fallbackJob";
+import { fallbackTraitParagraphById } from "./fallbackTraits";
 import { meaningWithThemes, themesForParagraph } from "./wordThemes";
 import {
   AUTONOMY_DOWN_STILL_HIGH,
@@ -199,10 +201,31 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
   return { profilePattern: survey.profilePattern, traitsSummary, jobBehaviorSummary, sparseWords };
 }
 
-/** Plain fallback text for one planned paragraph (V12 §2.3). */
-export function fallbackTextForPlanParagraph(p: PlannedParagraph): string {
+const TRAIT_IDS = new Set([
+  "autonomy",
+  "pace",
+  "social",
+  "detail",
+  "energy",
+  "logic",
+  "ingenuity",
+  "overall",
+]);
+
+/** Fallback text for one planned paragraph (V12 §2.3.1). */
+export function fallbackTextForPlanParagraph(
+  p: PlannedParagraph,
+  payload?: SummaryPayload,
+  section: "traitsSummary" | "jobBehaviorSummary" = "traitsSummary",
+): string {
+  if (p.id === "overall") return p.meaning.trim();
+  if (payload && section === "traitsSummary" && TRAIT_IDS.has(p.id)) {
+    return fallbackTraitParagraphById(p.id, payload);
+  }
+  if (payload && section === "jobBehaviorSummary") {
+    return fallbackJobParagraphById(p.id, payload, p.meaning);
+  }
   const m = p.meaning.trim();
-  if (p.id === "overall") return m;
   if (m.length < 120) {
     return `This person ${m.charAt(0).toLowerCase()}${m.slice(1)}`.replace(/\s+/g, " ");
   }

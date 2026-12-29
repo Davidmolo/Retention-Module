@@ -91,6 +91,72 @@ const ALIGNED_FILL = [
   "For the hiring manager, the key question is whether the position being filled asks for similar adjustments. Fit should be judged against the actual duties, pace, and culture of the role.",
 ];
 
+const JOB_ID_TO_TRAIT: Record<string, Trait> = {
+  autonomy: "A",
+  social: "B",
+  pace: "C",
+  detail: "D",
+};
+
+/** V12 §2.3.1 / V13 §5.5 — fallback text for one planned Page 4 paragraph id. */
+export function fallbackJobParagraphById(
+  id: string,
+  p: SummaryPayload,
+  overallMeaning?: string,
+): string {
+  if (id === "overall") {
+    return overallMeaning ?? ALIGNED_FILL[0];
+  }
+  if (id === "energy") {
+    if (p.energy.shift === "lower") {
+      return "They are drawing on less energy at work than is typical for them. They do not see a need to stretch their energy any further in how they view their current work environment.";
+    }
+    if (p.energy.shift === "higher") {
+      return "They are drawing on more energy at work than is typical for them, which suggests they feel the need to stretch themselves to meet the demands of the role. If that extra effort continues for a long time, it may become tiring.";
+    }
+    return ALIGNED_FILL[0];
+  }
+  if (id === "ingenuity") {
+    if (down(p.ingenuity.shift)) {
+      return "They are not using their natural level of ingenuity in this work setting. Over time, that can leave them feeling underused. It may also affect their morale if the role stays narrowly routine.";
+    }
+    if (up(p.ingenuity.shift)) {
+      return "They appear to feel the need to be more inventive and open to new approaches at work than comes naturally. This can be stimulating, but it may also feel uncomfortable if sustained.";
+    }
+    return ALIGNED_FILL[0];
+  }
+  if (id === "logic") {
+    const l = p.logic;
+    if (down(l.shift)) {
+      const friction =
+        l.s2Added.length > 0 && addedEmotionalFriction(l.s2Added)
+          ? " The change may also reflect some emotional friction as they navigate people and expectations at work."
+          : "";
+      return (
+        (l.tier === "high" ? "Although this person is naturally logical and objective, they feel" : "This person feels") +
+        " the need to respond with more emotion and show greater sensitivity at work, typically because the role involves dealing with a variety of people and their personal situations." +
+        (friction ||
+          (l.tier === "high"
+            ? " That adjustment can feel demanding when they would naturally rely on facts and objectivity first."
+            : " That adjustment can feel demanding when they must read people and respond with more feeling than comes naturally to them."))
+      );
+    }
+    if (up(l.shift)) {
+      return (
+        (l.tier === "low" ? "Although this person is naturally guided by feelings and empathy, they feel" : "This person feels") +
+        " the need to be more detached and strictly objective at work, setting personal feelings aside to focus on facts and outcomes. They may see this as necessary even when it feels impersonal."
+      );
+    }
+    return ALIGNED_FILL[0];
+  }
+  const t = JOB_ID_TO_TRAIT[id];
+  if (t) {
+    const c = traitChange(p, t);
+    if (c) return c.text.join(" ");
+  }
+  return ALIGNED_FILL[0];
+}
+
 export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   if (p.minimalJobShift) {
     return [
