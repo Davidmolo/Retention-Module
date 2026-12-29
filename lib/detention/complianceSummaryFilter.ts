@@ -1,5 +1,5 @@
 import { complianceItemEmailDay } from "@/lib/detention/exportCompliance";
-import type { DetentionSummaryFilters } from "@/lib/detention/summary";
+import type { DetentionSummaryFilters } from "@/lib/detention/summaryFilters";
 import type { DetentionComplianceItem } from "@/lib/detention/types";
 
 /** Same email-day priority as SQL appendEmailDayFilters (claim date column). */

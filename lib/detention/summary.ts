@@ -24,6 +24,7 @@ import {
 } from "@/lib/detention/periodBuckets";
 import { scoreComplianceItems } from "@/lib/detention/complianceRollup";
 import { isManualDetentionSource } from "@/lib/detention/manualSource";
+import type { DetentionSummaryFilters } from "@/lib/detention/summaryFilters";
 import type {
   DetentionComplianceGroup,
   DetentionComplianceItem,
@@ -38,24 +39,7 @@ import type {
 
 const EMAIL_DAY = "DATE(COALESCE(email_date, created_at))";
 
-export type DetentionSummaryFilters = {
-  /** Only claims with email/created date within the last N days (0 = all). */
-  days?: number;
-  status?: string;
-  dispatcher?: string;
-  customer?: string;
-  /** paid = status Paid, unpaid = anything else. */
-  paid?: "all" | "paid" | "unpaid";
-  /** YYYY-MM-DD — match email received date. */
-  emailDate?: string;
-  /** YYYY-MM — calendar month of email/created date. */
-  emailMonth?: string;
-  /** YYYY — calendar year when month is not set. */
-  emailYear?: string;
-  /** Inclusive custom range (email/created date). */
-  emailFrom?: string;
-  emailTo?: string;
-};
+export type { DetentionSummaryFilters } from "@/lib/detention/summaryFilters";
 
 function money(n: unknown): number {
   const v = Number(n || 0);

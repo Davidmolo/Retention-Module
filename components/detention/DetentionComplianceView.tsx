@@ -22,7 +22,7 @@ import type {
   DetentionComplianceGroup,
   DetentionComplianceWeek,
 } from "@/lib/detention/types";
-import { parseFilters } from "@/app/api/detention/summary/route";
+import { parseFilters } from "@/lib/detention/summaryFilters";
 import { downloadDispatcherComplianceCsv } from "@/lib/detention/exportCompliance";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import { complianceItemMonthKey } from "@/lib/detention/periodBuckets";

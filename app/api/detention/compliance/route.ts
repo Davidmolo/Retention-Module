@@ -4,7 +4,7 @@ import {
   getDetentionComplianceByDispatcher,
   getDetentionComplianceTrajectory,
 } from "@/lib/detention/summary";
-import { parseFilters } from "@/app/api/detention/summary/route";
+import { parseFilters } from "@/lib/detention/summaryFilters";
 
 export const dynamic = "force-dynamic";
 

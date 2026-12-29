@@ -1,7 +1,7 @@
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
 import { filterComplianceItemsForSummary } from "@/lib/detention/complianceSummaryFilter";
 import { emailDayYmd, scoreComplianceItems } from "@/lib/detention/complianceRollup";
-import type { DetentionSummaryFilters } from "@/lib/detention/summary";
+import type { DetentionSummaryFilters } from "@/lib/detention/summaryFilters";
 import type {
   DetentionComplianceGroup,
   DetentionComplianceItem,

@@ -52,8 +52,10 @@ import {
   type ComplianceExportRange,
 } from "@/lib/detention/exportCompliance";
 import { filterComplianceItemsForSummary } from "@/lib/detention/complianceSummaryFilter";
-import type { DetentionSummaryFilters } from "@/lib/detention/summary";
-import { parseFilters } from "@/app/api/detention/summary/route";
+import {
+  parseFilters,
+  type DetentionSummaryFilters,
+} from "@/lib/detention/summaryFilters";
 import { SkeletonSummaryCards } from "@/components/ui/skeleton";
 import {
   appendDetentionEmailSearchParams,

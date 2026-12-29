@@ -8,59 +8,13 @@ import {
   getDetentionWeeklySummary,
   listDetentionSummaryCustomers,
   listDetentionSummaryDispatchers,
-  type DetentionSummaryFilters,
 } from "@/lib/detention/summary";
+import { parseFilters } from "@/lib/detention/summaryFilters";
 import { DETENTION_STATUSES } from "@/lib/detention/types";
 
 export const dynamic = "force-dynamic";
 
-export function summaryFiltersInRequest(
-  searchParams: URLSearchParams
-): boolean {
-  return [
-    "days",
-    "status",
-    "dispatcher",
-    "customer",
-    "paid",
-    "emailDate",
-    "emailMonth",
-    "emailYear",
-    "emailFrom",
-    "emailTo",
-  ].some((key) => searchParams.has(key));
-}
-
-export function parseFilters(searchParams: URLSearchParams): DetentionSummaryFilters {
-  const daysRaw = searchParams.get("days");
-  const days =
-    daysRaw == null || daysRaw === ""
-      ? 90
-      : Math.max(0, Math.floor(Number(daysRaw)) || 0);
-  const status = searchParams.get("status") || undefined;
-  const dispatcher = searchParams.get("dispatcher") || undefined;
-  const customer = searchParams.get("customer") || undefined;
-  const paidRaw = searchParams.get("paid");
-  const paid =
-    paidRaw === "paid" || paidRaw === "unpaid" ? paidRaw : undefined;
-  const emailDate = searchParams.get("emailDate") || undefined;
-  const emailMonth = searchParams.get("emailMonth") || undefined;
-  const emailYear = searchParams.get("emailYear") || undefined;
-  const emailFrom = searchParams.get("emailFrom") || undefined;
-  const emailTo = searchParams.get("emailTo") || undefined;
-  return {
-    days,
-    status,
-    dispatcher,
-    customer,
-    paid,
-    emailDate,
-    emailMonth,
-    emailYear,
-    emailFrom,
-    emailTo,
-  };
-}
+export { parseFilters } from "@/lib/detention/summaryFilters";
 
 export async function GET(request: Request) {
   try {
