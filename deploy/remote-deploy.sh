@@ -95,6 +95,18 @@ if [[ ! -f "$CULTURE_LLM_RESCORE_MARKER" ]]; then
   fi
 fi
 
+CULTURE_V11_RESCORE_MARKER="$HOME/culture-grok-v11-2026-12.done"
+if [[ ! -f "$CULTURE_V11_RESCORE_MARKER" ]]; then
+  if grep -qE '^XAI_API_KEY=.+' .env.production 2>/dev/null && \
+     grep -qE '^DATABASE_URL=.+' .env.production 2>/dev/null; then
+    echo "==> Rescoring native surveys with Grok V11 (queue, narrative source fields)"
+    pnpm culture:rescore-surveys || echo "WARNING: culture:rescore-surveys failed (check logs)"
+    touch "$CULTURE_V11_RESCORE_MARKER"
+  else
+    echo "WSA Grok V11 rescore skipped (need XAI_API_KEY + DATABASE_URL in .env.production)"
+  fi
+fi
+
 CULTURE_IMPORT_MARKER="$HOME/culture-ci-import.done"
 if [[ -n "${CULTURE_IMPORT_DIR:-}" && -d "$CULTURE_IMPORT_DIR" ]]; then
   if [[ "${CULTURE_IMPORT_ON_DEPLOY:-}" == "1" || "${CULTURE_IMPORT_FORCE:-}" == "1" || ! -f "$CULTURE_IMPORT_MARKER" ]]; then
