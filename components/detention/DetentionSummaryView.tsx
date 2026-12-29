@@ -51,6 +51,9 @@ import {
   downloadOneDispatcherComplianceCsv,
   type ComplianceExportRange,
 } from "@/lib/detention/exportCompliance";
+import { filterComplianceItemsForSummary } from "@/lib/detention/complianceSummaryFilter";
+import type { DetentionSummaryFilters } from "@/lib/detention/summary";
+import { parseFilters } from "@/app/api/detention/summary/route";
 import { SkeletonSummaryCards } from "@/components/ui/skeleton";
 import {
   appendDetentionEmailSearchParams,
@@ -230,9 +233,17 @@ function SummaryTable({
   filterQuery: string;
   compliance?: DetentionComplianceGroup[];
 }) {
+  const summaryFilters = useMemo(
+    () => parseFilters(new URLSearchParams(filterQuery)),
+    [filterQuery]
+  );
   const complianceItems = useMemo(
-    () => (compliance || []).flatMap((g) => g.items),
-    [compliance]
+    () =>
+      filterComplianceItemsForSummary(
+        (compliance || []).flatMap((g) => g.items),
+        summaryFilters
+      ),
+    [compliance, summaryFilters]
   );
   const periodScore = (key: string) => {
     if (!complianceItems.length) {
@@ -728,11 +739,16 @@ function compareDispatcher(
   return mul * ((a[key] as number) - (b[key] as number));
 }
 
-function complianceFor(groups: DetentionComplianceGroup[], name: string) {
-  const group = groups.find(
-    (g) => g.dispatcher.toLowerCase() === name.toLowerCase()
+function complianceFor(
+  groups: DetentionComplianceGroup[],
+  name: string,
+  filters: DetentionSummaryFilters
+) {
+  const items = filterComplianceItemsForSummary(
+    complianceItemsFor(groups, name),
+    filters
   );
-  return scoreComplianceItems(group?.items || [], () => true);
+  return scoreComplianceItems(items, () => true);
 }
 
 function countMoney(count: number, amount: number) {
@@ -741,24 +757,27 @@ function countMoney(count: number, amount: number) {
 
 function complianceItemsFor(
   groups: DetentionComplianceGroup[],
-  dispatcher: string
+  dispatcher: string,
+  filters?: DetentionSummaryFilters
 ): DetentionComplianceItem[] {
-  return (
+  const raw =
     groups.find(
       (g) => g.dispatcher.toLowerCase() === dispatcher.toLowerCase()
-    )?.items || []
-  );
+    )?.items || [];
+  return filters ? filterComplianceItemsForSummary(raw, filters) : raw;
 }
 
 function DispatcherComplianceReportButton({
   dispatcher,
   items,
   range,
+  summaryFilters,
   className,
 }: {
   dispatcher: string;
   items: DetentionComplianceItem[];
   range: ComplianceExportRange;
+  summaryFilters: DetentionSummaryFilters;
   className?: string;
 }) {
   return (
@@ -767,7 +786,12 @@ function DispatcherComplianceReportButton({
       title="Download CSV: fines, email dates, and loads not answered within 48h"
       onClick={(e) => {
         e.stopPropagation();
-        downloadOneDispatcherComplianceCsv(dispatcher, items, range);
+        downloadOneDispatcherComplianceCsv(
+          dispatcher,
+          items,
+          range,
+          summaryFilters
+        );
       }}
       className={clsx(
         "inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50",
@@ -784,10 +808,12 @@ function DispatcherEmails({
   dispatcher,
   items,
   exportRange,
+  summaryFilters,
 }: {
   dispatcher: string;
   items: DetentionComplianceItem[];
   exportRange: ComplianceExportRange;
+  summaryFilters: DetentionSummaryFilters;
 }) {
   const [which, setWhich] = useState<"all" | "answered" | "missed">("all");
   const shown = items.filter((item) => {
@@ -809,6 +835,7 @@ function DispatcherEmails({
           dispatcher={dispatcher}
           items={items}
           range={exportRange}
+          summaryFilters={summaryFilters}
         />
         {(
           [
@@ -991,11 +1018,13 @@ function DispatcherTable({
   filterQuery,
   compliance,
   exportRange,
+  summaryFilters,
 }: {
   rows: DetentionDispatcherSummary[];
   compliance: DetentionComplianceGroup[];
   filterQuery: string;
   exportRange: ComplianceExportRange;
+  summaryFilters: DetentionSummaryFilters;
 }) {
   const [q, setQ] = useState("");
   const [sortKey, setSortKey] = useState<DispatcherSortKey>("collectedAmount");
@@ -1007,7 +1036,8 @@ function DispatcherTable({
   );
   const [trendError, setTrendError] = useState<string | null>(null);
 
-  const unansweredFine = (name: string) => complianceFor(compliance, name).fine;
+  const unansweredFine = (name: string) =>
+    complianceFor(compliance, name, summaryFilters).fine;
 
   useEffect(() => {
     setOpenName(null);
@@ -1056,13 +1086,13 @@ function DispatcherTable({
         const mul = sortDir === "asc" ? 1 : -1;
         return (
           mul *
-          (complianceFor(compliance, a.dispatcher).rate -
-            complianceFor(compliance, b.dispatcher).rate)
+          (complianceFor(compliance, a.dispatcher, summaryFilters).rate -
+            complianceFor(compliance, b.dispatcher, summaryFilters).rate)
         );
       }
       return compareDispatcher(a, b, sortKey, sortDir);
     });
-  }, [rows, q, sortKey, sortDir, compliance]);
+  }, [rows, q, sortKey, sortDir, compliance, summaryFilters]);
 
   return (
     <div className="xxii-card min-w-0 overflow-hidden">
@@ -1121,8 +1151,9 @@ function DispatcherTable({
                   </button>
                   <DispatcherComplianceReportButton
                     dispatcher={r.dispatcher}
-                    items={complianceItemsFor(compliance, r.dispatcher)}
+                    items={complianceItemsFor(compliance, r.dispatcher, summaryFilters)}
                     range={exportRange}
+                    summaryFilters={summaryFilters}
                   />
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs sm:grid-cols-3">
@@ -1131,18 +1162,19 @@ function DispatcherTable({
                   <div><dt className="text-slate-500">Manually added</dt><dd>{countMoney(r.manual, r.manualAmount)}</dd></div>
                   <div><dt className="text-slate-500">Paid</dt><dd>{countMoney(r.paid, r.collectedAmount)}</dd></div>
                   <div><dt className="text-slate-500">Open</dt><dd>{r.open} · {money(r.openAmount)}</dd></div>
-                  <div><dt className="text-slate-500">Answered</dt><dd>{complianceFor(compliance, r.dispatcher).answered}</dd></div>
-                  <div><dt className="text-slate-500">Not answered</dt><dd>{complianceFor(compliance, r.dispatcher).notAnswered}</dd></div>
-                  <div><dt className="text-slate-500">Compliance</dt><dd>{complianceFor(compliance, r.dispatcher).rate}%</dd></div>
+                  <div><dt className="text-slate-500">Answered</dt><dd>{complianceFor(compliance, r.dispatcher, summaryFilters).answered}</dd></div>
+                  <div><dt className="text-slate-500">Not answered</dt><dd>{complianceFor(compliance, r.dispatcher, summaryFilters).notAnswered}</dd></div>
+                  <div><dt className="text-slate-500">Compliance</dt><dd>{complianceFor(compliance, r.dispatcher, summaryFilters).rate}%</dd></div>
                   <div><dt className="text-slate-500">Total fines</dt><dd className="font-semibold text-rose-700">{money(unansweredFine(r.dispatcher))}</dd></div>
-                  <div><dt className="text-slate-500">N/A</dt><dd>{complianceFor(compliance, r.dispatcher).na}</dd></div>
+                  <div><dt className="text-slate-500">N/A</dt><dd>{complianceFor(compliance, r.dispatcher, summaryFilters).na}</dd></div>
                 </dl>
                 {open ? (
                   <div className="mt-2 space-y-2 border-t border-border pt-2">
                     <DispatcherEmails
                       dispatcher={r.dispatcher}
-                      items={complianceItemsFor(compliance, r.dispatcher)}
+                      items={complianceItemsFor(compliance, r.dispatcher, summaryFilters)}
                       exportRange={exportRange}
+                      summaryFilters={summaryFilters}
                     />
                     <DispatcherCollectionTrend
                       trend={trend}
@@ -1233,7 +1265,7 @@ function DispatcherTable({
               {filtered.map((r) => {
                 const open = openName === r.dispatcher;
                 const trend = trends[r.dispatcher];
-                const scored = complianceFor(compliance, r.dispatcher);
+                const scored = complianceFor(compliance, r.dispatcher, summaryFilters);
                 return (
                 <Fragment key={r.dispatcher}>
                 <tr className="hover:bg-slate-50/80">
@@ -1258,8 +1290,9 @@ function DispatcherTable({
                       </button>
                       <DispatcherComplianceReportButton
                         dispatcher={r.dispatcher}
-                        items={complianceItemsFor(compliance, r.dispatcher)}
+                        items={complianceItemsFor(compliance, r.dispatcher, summaryFilters)}
                         range={exportRange}
+                        summaryFilters={summaryFilters}
                       />
                     </div>
                   </td>
@@ -1285,13 +1318,13 @@ function DispatcherTable({
                     {money(r.openAmount)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums text-emerald-700 sm:px-4">
-                    {complianceFor(compliance, r.dispatcher).answered}
+                    {complianceFor(compliance, r.dispatcher, summaryFilters).answered}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums text-rose-700 sm:px-4">
-                    {complianceFor(compliance, r.dispatcher).notAnswered}
+                    {complianceFor(compliance, r.dispatcher, summaryFilters).notAnswered}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums sm:px-4">
-                    {complianceFor(compliance, r.dispatcher).rate}%
+                    {complianceFor(compliance, r.dispatcher, summaryFilters).rate}%
                   </td>
                   <td className="whitespace-nowrap px-3 py-3 tabular-nums text-rose-700 sm:px-4">
                     {money(unansweredFine(r.dispatcher))}
@@ -1305,8 +1338,9 @@ function DispatcherTable({
                     <td colSpan={13} className="px-4 py-3">
                       <DispatcherEmails
                         dispatcher={r.dispatcher}
-                        items={complianceItemsFor(compliance, r.dispatcher)}
+                        items={complianceItemsFor(compliance, r.dispatcher, summaryFilters)}
                         exportRange={exportRange}
+                        summaryFilters={summaryFilters}
                       />
                       <DispatcherCollectionTrend
                         trend={trend}
@@ -1669,16 +1703,7 @@ export function DetentionSummaryView() {
       if (opts?.dispatchers?.length) setDispatcherOptions(opts.dispatchers);
       if (opts?.customers?.length) setCustomerOptions(opts.customers);
       if (opts?.statuses?.length) setStatuses(opts.statuses);
-      try {
-        const complianceRes = await fetch(
-          `/api/detention/compliance?${sp.toString()}`,
-          { credentials: "include" }
-        );
-        const complianceJson = await complianceRes.json();
-        if (complianceJson.ok) setCompliance(complianceJson.data.groups || []);
-      } catch {
-        setCompliance([]);
-      }
+      setCompliance(json.data.complianceGroups || []);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -1761,12 +1786,19 @@ export function DetentionSummaryView() {
     emailTo,
   ]);
 
-  const exportRange = useMemo(
-    () => ({
-      from: emailFrom || undefined,
-      to: emailTo || undefined,
-    }),
-    [emailFrom, emailTo]
+  const exportRange = useMemo(() => {
+    const from = emailFrom || undefined;
+    const to = emailTo || undefined;
+    const emailMonth =
+      emailYear && emailMonthPart
+        ? `${emailYear}-${emailMonthPart}`
+        : undefined;
+    return { from, to, emailMonth };
+  }, [emailFrom, emailTo, emailYear, emailMonthPart]);
+
+  const summaryFilters = useMemo(
+    () => parseFilters(new URLSearchParams(filterQuery)),
+    [filterQuery]
   );
 
   return (
@@ -2017,6 +2049,7 @@ export function DetentionSummaryView() {
             filterQuery={filterQuery}
             compliance={compliance}
             exportRange={exportRange}
+            summaryFilters={summaryFilters}
           />
           <DetentionComplianceView
             part="dispatcher"

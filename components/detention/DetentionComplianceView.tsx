@@ -22,6 +22,7 @@ import type {
   DetentionComplianceGroup,
   DetentionComplianceWeek,
 } from "@/lib/detention/types";
+import { parseFilters } from "@/app/api/detention/summary/route";
 import { downloadDispatcherComplianceCsv } from "@/lib/detention/exportCompliance";
 import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 import { complianceItemMonthKey } from "@/lib/detention/periodBuckets";
@@ -456,10 +457,16 @@ export function DetentionComplianceView({
               <button
                 type="button"
                 onClick={() =>
-                  downloadDispatcherComplianceCsv(groups, {
-                    from: exportFrom || undefined,
-                    to: exportTo || undefined,
-                  })
+                  downloadDispatcherComplianceCsv(
+                    groups,
+                    {
+                      from: exportFrom || undefined,
+                      to: exportTo || undefined,
+                    },
+                    filterQuery
+                      ? parseFilters(new URLSearchParams(filterQuery))
+                      : undefined
+                  )
                 }
                 className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >

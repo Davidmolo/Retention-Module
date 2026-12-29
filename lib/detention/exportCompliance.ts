@@ -1,5 +1,7 @@
 import { DISPATCHER_UNANSWERED_FINE } from "@/lib/detention/compliance";
+import { filterComplianceItemsForSummary } from "@/lib/detention/complianceSummaryFilter";
 import { emailDayYmd, scoreComplianceItems } from "@/lib/detention/complianceRollup";
+import type { DetentionSummaryFilters } from "@/lib/detention/summary";
 import type {
   DetentionComplianceGroup,
   DetentionComplianceItem,
@@ -9,6 +11,8 @@ import { gmailSearchUrl } from "@/lib/detention/gmailLinks";
 export type ComplianceExportRange = {
   from?: string;
   to?: string;
+  /** When summary uses year/month filter without custom From/To. */
+  emailMonth?: string;
 };
 
 function csvCell(cell: unknown): string {
@@ -20,7 +24,10 @@ function csvRows(rows: string[][]): string {
 }
 
 function triggerCsvDownload(filename: string, csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  const body = `\uFEFF${csv}`;
+  const url = URL.createObjectURL(
+    new Blob([body], { type: "text/csv;charset=utf-8" })
+  );
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
@@ -30,6 +37,7 @@ function triggerCsvDownload(filename: string, csv: string) {
 
 function exportFilenameSuffix(range: ComplianceExportRange): string {
   if (range.from && range.to) return `${range.from}_to_${range.to}`;
+  if (range.emailMonth) return range.emailMonth;
   if (range.from) return `from_${range.from}`;
   if (range.to) return `through_${range.to}`;
   return "filtered";
@@ -51,94 +59,117 @@ function threadUrl(item: DetentionComplianceItem): string {
   );
 }
 
-function itemEmailDay(item: DetentionComplianceItem): string | null {
-  const day = String(item.periodDayYmd || "").trim();
+/** Same claim date as detention summary SQL (periodDayYmd from API). */
+export function complianceItemEmailDay(
+  item: DetentionComplianceItem
+): string {
+  const day = String(item.periodDayYmd || "").trim().slice(0, 10);
   if (day) return day;
-  return emailDayYmd(item.emailDate) || null;
+  return emailDayYmd(item.emailDate) || "";
 }
 
-function filterItemsForExport(
-  items: DetentionComplianceItem[],
-  range: ComplianceExportRange
-): DetentionComplianceItem[] {
-  return items.filter((item) => inExportRange(itemEmailDay(item), range));
+function monthLabel(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  if (!y || !m) return ym;
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function rangeLabel(range: ComplianceExportRange): string {
   if (range.from && range.to) return `${range.from} to ${range.to}`;
+  if (range.emailMonth) return monthLabel(range.emailMonth);
   if (range.from) return `from ${range.from}`;
   if (range.to) return `through ${range.to}`;
   return "current summary filters";
 }
 
-const DETAIL_HEADER = [
+const MISSED_HEADER = [
   "Email date",
   "Customer",
   "Load",
   "Driver",
   "Amount",
-  "Compliance within 48h",
+  "Not answered",
   "Fine",
-  "What the fine is for",
-  "Thread",
+  "Reason",
+  "Gmail thread",
 ] as const;
 
-function complianceDetailRows(items: DetentionComplianceItem[]): string[][] {
-  return items.map((item) => {
-    const missed = item.dispatcherCompliance === "missed";
-    return [
-      itemEmailDay(item) || "",
-      item.customer || "",
-      item.loadNumber || item.shipmentNumber || "",
-      item.driverName || "",
-      item.amount == null ? "" : String(item.amount),
-      String(item.dispatcherCompliance || ""),
-      missed ? String(DISPATCHER_UNANSWERED_FINE) : "",
-      missed ? "Dispatcher did not reply within 48 hours" : "",
-      threadUrl(item),
-    ];
-  });
+function missedDetailRows(items: DetentionComplianceItem[]): string[][] {
+  const missed = items
+    .filter((item) => item.dispatcherCompliance === "missed")
+    .sort((a, b) =>
+      complianceItemEmailDay(b).localeCompare(complianceItemEmailDay(a))
+    );
+  return missed.map((item) => [
+    complianceItemEmailDay(item),
+    item.customer || "",
+    item.loadNumber || item.shipmentNumber || "",
+    item.driverName || "",
+    item.amount == null ? "" : String(item.amount),
+    "Yes",
+    String(DISPATCHER_UNANSWERED_FINE),
+    "Dispatcher did not reply within 48 hours",
+    threadUrl(item),
+  ]);
 }
 
+function scopeItems(
+  items: DetentionComplianceItem[],
+  filters?: DetentionSummaryFilters
+): DetentionComplianceItem[] {
+  if (!filters) return items;
+  return filterComplianceItemsForSummary(items, filters);
+}
+
+/** Same filters + items as detention summary (by dispatcher table). */
 export function downloadOneDispatcherComplianceCsv(
   dispatcher: string,
   items: DetentionComplianceItem[],
-  range: ComplianceExportRange = {}
+  range: ComplianceExportRange = {},
+  filters?: DetentionSummaryFilters
 ) {
-  const filtered = filterItemsForExport(items, range);
-  const scored = scoreComplianceItems(filtered, () => true);
-  const missed = filtered.filter((i) => i.dispatcherCompliance === "missed");
+  const scoped = scopeItems(items, filters);
+  const scored = scoreComplianceItems(scoped, () => true);
+  const missedCount = scored.notAnswered;
+  const totalFine = scored.fine;
 
   const lines: string[][] = [
-    [`Dispatcher detention compliance — ${dispatcher}`],
-    [`Date window: ${rangeLabel(range)}`],
-    [
-      `Answered: ${scored.answered}`,
-      `Not answered: ${scored.notAnswered}`,
-      `Compliance: ${scored.rate}%`,
-      `Total fines: $${scored.fine}`,
-    ],
+    ["XXII Detention — Dispatcher compliance (accounting)"],
     [],
-    ["Fines (loads with no reply within 48h)"],
-    [...DETAIL_HEADER],
-    ...complianceDetailRows(missed),
+    ["Field", "Value"],
+    ["Dispatcher", dispatcher],
+    ["Date window", rangeLabel(range)],
+    ["Not answered", String(missedCount)],
+    ["Fine per load", `$${DISPATCHER_UNANSWERED_FINE}`],
+    ["Total fines", `$${totalFine}`],
     [],
-    ["All detention emails in this report"],
-    [...DETAIL_HEADER],
-    ...complianceDetailRows(filtered),
+    ["Not answered loads (no dispatcher reply within 48h)"],
+    [...MISSED_HEADER],
+    ...missedDetailRows(scoped),
   ];
 
+  if (missedCount === 0) {
+    lines.push(["No unpaid fines in this window."]);
+  }
+
   const suffix = exportFilenameSuffix(range);
-  const csv = csvRows(lines);
   triggerCsvDownload(
     `dispatcher-compliance-${safeDispatcherFilePart(dispatcher)}-${suffix}.csv`,
-    csv
+    csvRows(lines)
   );
 }
 
-function inExportRange(iso: string | null, range: ComplianceExportRange): boolean {
-  const day = emailDayYmd(iso);
-  if (!day) return false;
+function inExportRange(
+  item: DetentionComplianceItem,
+  range: ComplianceExportRange
+): boolean {
+  if (!range.from && !range.to) return true;
+  const day = complianceItemEmailDay(item);
+  if (!day) return true;
   if (range.from && day < range.from) return false;
   if (range.to && day > range.to) return false;
   return true;
@@ -146,61 +177,66 @@ function inExportRange(iso: string | null, range: ComplianceExportRange): boolea
 
 export function downloadDispatcherComplianceCsv(
   groups: DetentionComplianceGroup[],
-  range: ComplianceExportRange
+  range: ComplianceExportRange,
+  filters?: DetentionSummaryFilters
 ) {
   const lines: string[][] = [
+    ["XXII Detention — Dispatcher compliance (accounting)"],
+    ["Date window", rangeLabel(range)],
+    [],
     [
       "Dispatcher",
-      "Summary",
+      "Not answered",
+      "Total fines",
       "Email date",
       "Customer",
       "Load",
       "Driver",
       "Amount",
-      "Compliance",
       "Fine",
-      "Thread",
+      "Gmail thread",
     ],
   ];
 
   for (const group of groups) {
-    const items = group.items.filter((item) =>
-      inExportRange(itemEmailDay(item), range)
+    const items = scopeItems(group.items, filters).filter((item) =>
+      inExportRange(item, range)
     );
     const scored = scoreComplianceItems(items, () => true);
-    lines.push([
-      group.dispatcher,
-      `Answered ${scored.answered}; Not answered ${scored.notAnswered}; Compliance ${scored.rate}%; Total fines $${scored.fine}`,
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-      "",
-    ]);
-    for (const item of items) {
-      if (item.dispatcherCompliance !== "missed") continue;
+    const missed = items
+      .filter((item) => item.dispatcherCompliance === "missed")
+      .sort((a, b) =>
+        complianceItemEmailDay(b).localeCompare(complianceItemEmailDay(a))
+      );
+    if (!missed.length) {
       lines.push([
         group.dispatcher,
+        "0",
+        "$0",
         "",
-        itemEmailDay(item) || "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+      ]);
+      continue;
+    }
+    missed.forEach((item, index) => {
+      lines.push([
+        group.dispatcher,
+        index === 0 ? String(scored.notAnswered) : "",
+        index === 0 ? `$${scored.fine}` : "",
+        complianceItemEmailDay(item),
         item.customer || "",
-        item.loadNumber || "",
+        item.loadNumber || item.shipmentNumber || "",
         item.driverName || "",
         item.amount == null ? "" : String(item.amount),
-        String(item.dispatcherCompliance || ""),
         String(DISPATCHER_UNANSWERED_FINE),
-        item.threadUrl ||
-          gmailSearchUrl({
-            loadNumber: item.loadNumber,
-            shipmentNumber: item.shipmentNumber,
-          }) ||
-          "",
+        threadUrl(item),
       ]);
-    }
-    lines.push([]);
+    });
   }
 
   const suffix = exportFilenameSuffix(range);

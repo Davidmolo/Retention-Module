@@ -84,6 +84,7 @@ export async function GET(request: Request) {
       months,
       dispatchers,
       customers,
+      complianceGroups: groups,
       filters,
       filterOptions: {
         statuses: [...DETENTION_STATUSES],
