@@ -951,9 +951,9 @@ export default function GrossProfitPage() {
     let w = week + delta;
     let y = year;
     if (w < 1) {
-      w = 52;
+      w = 53;
       y -= 1;
-    } else if (w > 52) {
+    } else if (w > 53) {
       w = 1;
       y += 1;
     }

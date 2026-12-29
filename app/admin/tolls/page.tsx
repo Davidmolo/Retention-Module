@@ -42,9 +42,9 @@ function previousWeek() {
 
 function maxCompletedWeekForYear(year: number): number {
   const done = previousWeek();
-  if (year < done.year) return 52;
+  if (year < done.year) return 53;
   if (year > done.year) return 0;
-  return done.week;
+  return Math.min(53, done.week);
 }
 
 function money(n: number): string {

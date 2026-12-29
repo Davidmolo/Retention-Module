@@ -5,6 +5,9 @@
 // year Y-1. That keeps business week numbers aligned, e.g. for 2026:
 //   W34 = Aug 11–17, W35 = Aug 18–24.
 // weekRange() and weekOf() are exact inverses for weeks that belong to a year.
+//
+// OpenRoad labels the week that *starts* that year's W1 range as W53 of the
+// prior year (e.g. 2026-12-22 → 2026-12-28 is W53 2026, not W1 2027).
 
 export const WEEK_START_DOW = 2; // 0=Sun, 1=Mon, 2=Tue …
 const DAY_MS = 86_400_000;
@@ -47,5 +50,13 @@ export function weekOf(date: Date): { year: number; week: number } {
   else if (start.getTime() >= week1Start(year + 1).getTime()) year += 1;
   const week =
     Math.round((start.getTime() - week1Start(year).getTime()) / (7 * DAY_MS)) + 1;
+
+  if (week === 1) {
+    const day = start.toISOString().slice(0, 10);
+    const prevW53 = weekRange(year - 1, 53);
+    if (day >= prevW53.start && day <= prevW53.end) {
+      return { year: year - 1, week: 53 };
+    }
+  }
   return { year, week };
 }
