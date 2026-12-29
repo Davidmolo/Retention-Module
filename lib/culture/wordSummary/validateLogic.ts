@@ -43,12 +43,40 @@ export function validatePage3Logic(traitsText: string, payload: SummaryPayload):
     if (/\b(lean toward|tilt toward) logical analysis\b/i.test(traitsText)) {
       errs.push("Page 3 Logic: low Logic cannot be described as leaning toward logical analysis.");
     }
+    if (
+      /\bbalanced\b/i.test(traitsText) &&
+      /\b(logic|decisions?|reason|objectiv|emotion|feel)\b/i.test(traitsText) &&
+      !/\bfeeling-led|guided by feelings|sensitive\b/i.test(traitsText)
+    ) {
+      errs.push(
+        'Page 3 Logic: low Logic is feeling-led; do not call Logic "balanced" (reserve balanced for moderate Logic only).',
+      );
+    }
+  }
+  return errs;
+}
+
+const J_LOGIC_JOB_INVENTED =
+  /\b(greater objectivity|adjust(ing)? toward (greater )?objectiv|tilt.{0,24}objectiv|more detached at work|strictly objective at work)\b/i;
+const J_LOGIC_JOB_EMOTION_WHEN_NONE =
+  /\b(respond with more emotion|greater sensitivity at work|more feeling-led at work)\b/i;
+
+export function validatePage4LogicNoShift(jobText: string, guide: PsychometricGuide): string[] {
+  if (guide.page4JobShifts.L.mentionInJobSummary) return [];
+  const errs: string[] = [];
+  if (J_LOGIC_JOB_INVENTED.test(jobText)) {
+    errs.push(
+      "Page 4 Logic: Logic did not shift at work — do not describe greater objectivity, detachment, or a Logic adaptation.",
+    );
+  }
+  if (J_LOGIC_JOB_EMOTION_WHEN_NONE.test(jobText)) {
+    errs.push("Page 4 Logic: Logic did not shift at work — omit perceived emotion/sensitivity changes.");
   }
   return errs;
 }
 
 export function validatePage4Logic(jobText: string, payload: SummaryPayload, guide: PsychometricGuide): string[] {
-  const errs: string[] = [];
+  const errs: string[] = [...validatePage4LogicNoShift(jobText, guide)];
   const fact = guide.page4JobShifts.L;
   if (!fact.mentionInJobSummary) return errs;
 

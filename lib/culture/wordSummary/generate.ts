@@ -18,8 +18,15 @@ export async function buildWordDrivenNarrative(input: WordDrivenNarrativeInput):
   const result = surveyResultFrom(input);
   const payload = buildSummaryPayload(result);
 
-  const fromLlm = await generateNarrativeViaLlm(input.profilePattern, payload, result);
-  if (fromLlm) return fromLlm;
+  const llm = await generateNarrativeViaLlm(input.profilePattern, payload, result);
+  if (llm.narrative) return llm.narrative;
+
+  const errDetail = llm.validationErrors?.length
+    ? llm.validationErrors.join("; ")
+    : llm.reason;
+  console.warn(
+    `[wordSummary] using deterministic fallback pattern=${input.profilePattern} reason=${llm.reason}${llm.validationErrors?.length ? ` errors=${errDetail}` : ""}`,
+  );
 
   const summary = fallbackSummary(payload);
   const check = validateNarrativeForSurvey(summary, payload, result);

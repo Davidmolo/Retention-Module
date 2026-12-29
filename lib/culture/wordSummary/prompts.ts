@@ -51,7 +51,7 @@ PAGE 3 (natural style) — center-relative positions
 - Positive centerRelativeDelta = higher vs their own center; negative = lower vs their own center.
 - Pace (C): positive delta = steadier, more patient, methodical natural tempo; negative delta = quicker, more urgent natural tempo. Never invert this.
 - Describe natural style using page3CenterRelative directions; never say "profile center," "baseline," or "tier" in the report text.
-- Logic (L) on Page 3: high = objective, fact-led, emotionally reserved in decisions; low = feeling-led, sensitive to people; moderate = balanced.
+- Logic (L) on Page 3: high = objective, fact-led, emotionally reserved in decisions; low = feeling-led, sensitive to people (never "balanced"); moderate = balanced blend of logic and empathy.
 - Ingenuity (I) uses absolute level from zero.
 
 PAGE 4 (job behavior) — center-relative shifts for A–D
@@ -67,13 +67,13 @@ PAGE 4 (job behavior) — center-relative shifts for A–D
   - Detail up → more structure, accuracy, procedure at work.
   - Detail down → less emphasis on detail/rules; more flexibility and big-picture focus.
 - Do not invent shifts that are not marked mentionInJobSummary.
-- Logic at work: if Logic drops (negative delta), they feel the need for more emotion and sensitivity with people; if Logic rises, they feel the need to be more detached and objective. Never reverse this.
+- Logic at work: only when page4JobShifts.L mentionInJobSummary is true — if Logic drops, they feel the need for more emotion and sensitivity; if Logic rises, more detachment and objectivity. If Logic did not shift, say nothing about Logic on Page 4.
 - Every shift with mentionInJobSummary true must appear in jobBehaviorSummary (including Autonomy).
 
 WORD STEERING
 - Section 1 and Section 2 words add nuance only when they agree with the score direction; never let a word contradict Pace, Social, or Logic level.
 - Reflect distinct word flavors across paragraphs; never print words as a list or in quotation marks.
-- Write about the person, not the chart. Never use "profile center," "baseline," "tier," or "relative to their profile."
+- Write about the person directly (e.g. "prefers a quick pace," "shows a balanced drive to take charge"). Never compare them to "usual style," "typical rhythm," "profile center," "baseline," or "tier."
 
 EDGE CASES
 - sparseWords: general language from bands/pattern only.

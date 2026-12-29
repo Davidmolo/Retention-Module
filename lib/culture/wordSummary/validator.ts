@@ -25,6 +25,10 @@ const CHECKS: { name: string; re: RegExp }[] = [
     name: "chart or psychometric jargon",
     re: /\b(profile center|overall profile center|relative to their.{0,30}profile|logic tier|lower logic tier|\bbaseline\b|\bcenter[- ]relative)\b/i,
   },
+  {
+    name: "self-comparison filler",
+    re: /\b(typical rhythm|usual style|usual manner|usual habit|close to their usual|than their typical|compared to their (usual|typical)|their own usual)\b/i,
+  },
 ];
 
 function sentenceCount(text: string): number {

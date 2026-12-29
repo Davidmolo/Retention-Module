@@ -46,7 +46,7 @@ function autonomyParas(p: SummaryPayload): string[] {
     ];
   }
   return [
-    "This person's drive to take charge is close to their usual style. They can step forward and lead when a decision is needed without feeling the need to control every call, and they are comfortable supporting others when that serves the team better.",
+    "This person shows a balanced drive to take charge. They can step forward and lead when a decision is needed without feeling the need to control every call, and they are comfortable supporting others when that serves the team better.",
   ];
 }
 
@@ -64,7 +64,7 @@ function pacePara(p: SummaryPayload): string {
   if (isLow(c.band) || tierLow(paceTier)) {
     return "This person prefers to start and complete tasks in quick succession. They enjoy variety, work well under pressure, and are comfortable with tight timelines. Being placed in a role that demands slow, methodical work is likely to frustrate them and may lead to restlessness or resistance. They perform best when priorities are clear, whether set for them or by them, and they enjoy solving a problem and then moving on to the next one.";
   }
-  return "This person's preferred pace is close to their usual rhythm. They can keep a steady pace on routine work and can also speed up when deadlines or changing priorities demand it.";
+  return "This person keeps a moderate pace on routine work and can speed up when deadlines or changing priorities demand it. They adjust tempo to the task without needing constant urgency or extreme patience.";
 }
 
 function socialPara(p: SummaryPayload): string {
@@ -89,7 +89,7 @@ function socialPara(p: SummaryPayload): string {
   if (isLow(b.band)) {
     return "Reserved and task-focused, this person communicates in a factual, straightforward way and prefers specifics and evidence over persuasion or small talk. They tend to build trust through competence and consistency rather than through social rapport, and they are comfortable working independently for long stretches.";
   }
-  return "This person's social style sits close to their usual manner. They can engage and persuade others when needed and are equally comfortable working quietly and focusing on the task.";
+  return "This person engages and persuades when a situation calls for it and is equally comfortable working quietly with a task-focused, factual style. They do not depend on constant social performance.";
 }
 
 function conformityPara(p: SummaryPayload): string {
@@ -112,7 +112,7 @@ function conformityPara(p: SummaryPayload): string {
     const lead = has(n, "precise", "thorough") ? "Precise and thorough, this person" : "This person";
     return `${lead} pays close attention to detail and likes work to be done accurately and completely. They value clear procedures, standards, and follow-through, and they are most comfortable when expectations are well defined. They prefer an organized, structured setting and may find loosely governed environments frustrating.`;
   }
-  return "This person's approach to detail and structure is close to their usual habit. They can follow procedures carefully when accuracy matters and can work flexibly when the situation allows.";
+  return "This person follows procedures carefully when accuracy matters and can work flexibly when the situation allows. They balance structure with practicality as demands change.";
 }
 
 function energyPara(p: SummaryPayload): string {
@@ -122,7 +122,7 @@ function energyPara(p: SummaryPayload): string {
     case "low":
       return "Their behavioral flexibility is limited. They have a focused reserve of energy and tend to stay close to their natural style. They can adjust for brief periods, but sustained behavior modification, especially under several pressures at once, is likely to tire them quickly.";
     default:
-      return "Their behavioral flexibility is moderate. They tend to gravitate toward roles that draw on their natural strengths, and they can step outside their usual style for brief periods. If they must keep up that adjustment for a long time, especially when several pressures are present at once, it is likely to wear on them.";
+      return "Their behavioral flexibility is moderate. They tend to gravitate toward roles that draw on their natural strengths, and they can step outside their comfort zone for brief periods. If they must keep up that adjustment for a long time, especially when several pressures are present at once, it is likely to wear on them.";
   }
 }
 
@@ -155,7 +155,7 @@ function closingPara(p: SummaryPayload): string {
   const c = p.traits.C;
   const d = p.traits.D;
   if (p.flatProfile) {
-    return "Overall, this person's traits sit close to their usual pattern, which points to a flexible, situational style. Role fit will depend more on the specific duties, pace, and culture of the position than on any single strong tendency.";
+    return "Overall, this person shows a flexible, situational style without one dominant extreme. Role fit will depend more on the specific duties, pace, and culture of the position than on any single strong tendency.";
   }
   if (isLow(d.band) && (isHigh(a.band) || isHigh(b.band))) {
     let s = "Overall, this person is a generalist who may steer clear of detail by delegating it to others.";

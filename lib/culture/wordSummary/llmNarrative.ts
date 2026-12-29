@@ -7,9 +7,11 @@ import {
 } from "./prompts";
 import { buildPsychometricGuide } from "./shiftFacts";
 import type { SurveyResult } from "./types";
+import { LLM_SKIP, type LlmNarrativeResult } from "./llmResult";
 import { validateNarrativeForSurvey, validateNarrativeSummary } from "./validator";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
+const GROK_VALIDATION_ATTEMPTS = 3;
 
 const NARRATIVE_JSON_SCHEMA = {
   name: "xxii_narrative_summary",
@@ -76,18 +78,22 @@ async function callGrokChat(
   systemPrompt: string,
   userPrompt: string,
   validate: (out: NarrativeSummary) => string[],
-): Promise<NarrativeSummary | null> {
+): Promise<LlmNarrativeResult> {
   const apiKey = process.env.XAI_API_KEY?.trim();
   const model =
     process.env.CULTURE_SUMMARY_MODEL?.trim() || process.env.XAI_MODEL?.trim() || "grok-4.3";
-  if (!apiKey || !model) return null;
+  if (!apiKey || !model) {
+    return { narrative: null, reason: LLM_SKIP.NO_CONFIG };
+  }
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: systemPrompt },
     { role: "user", content: userPrompt },
   ];
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let lastErrors: string[] = [];
+
+  for (let attempt = 0; attempt < GROK_VALIDATION_ATTEMPTS; attempt++) {
     try {
       const res = await fetch(process.env.XAI_API_URL?.trim() || XAI_CHAT_URL, {
         method: "POST",
@@ -108,17 +114,23 @@ async function callGrokChat(
       });
 
       if (!res.ok) {
-        console.error("[wordSummary] grok", res.status, await res.text());
-        break;
+        const body = await res.text();
+        console.error("[wordSummary] grok", res.status, body);
+        return { narrative: null, reason: `${LLM_SKIP.GROK_HTTP}:${res.status}` };
       }
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       const raw = data?.choices?.[0]?.message?.content;
-      if (!raw) break;
+      if (!raw) {
+        return { narrative: null, reason: LLM_SKIP.GROK_EMPTY };
+      }
 
       const parsed = parseSummaryJson(raw);
-      if (!parsed) break;
+      if (!parsed) {
+        return { narrative: null, reason: LLM_SKIP.GROK_PARSE };
+      }
       const errors = validate(parsed);
-      if (errors.length === 0) return parsed;
+      lastErrors = errors;
+      if (errors.length === 0) return { narrative: parsed, reason: "ok" };
 
       messages.push({ role: "assistant", content: raw });
       messages.push({
@@ -126,12 +138,21 @@ async function callGrokChat(
         content: `Fix these validation issues and return valid JSON only:\n- ${errors.join("\n- ")}`,
       });
     } catch (err) {
+      const timedOut = err instanceof Error && err.name === "TimeoutError";
       console.error("[wordSummary] grok fetch", err);
-      break;
+      return {
+        narrative: null,
+        reason: timedOut ? LLM_SKIP.GROK_TIMEOUT : LLM_SKIP.GROK_HTTP,
+        validationErrors: lastErrors.length ? lastErrors : undefined,
+      };
     }
   }
 
-  return null;
+  return {
+    narrative: null,
+    reason: LLM_SKIP.VALIDATION,
+    validationErrors: lastErrors,
+  };
 }
 
 /** xAI chat/completions (OpenAI-compatible) with strict JSON schema and validator-driven retry. */
@@ -141,8 +162,8 @@ export async function generateGrokNarrative(
   validate: (out: NarrativeSummary) => string[],
   fallback: () => NarrativeSummary,
 ): Promise<NarrativeSummary> {
-  const narrative = await callGrokChat(systemPrompt, userPrompt, validate);
-  return narrative ?? fallback();
+  const attempt = await callGrokChat(systemPrompt, userPrompt, validate);
+  return attempt.narrative ?? fallback();
 }
 
 async function chatJsonOpenAi(
@@ -193,9 +214,9 @@ export async function generateNarrativeViaLlm(
   profilePattern: string,
   payload: SummaryPayload,
   survey: SurveyResult,
-): Promise<NarrativeSummary | null> {
+): Promise<LlmNarrativeResult> {
   const cfg = resolveCultureLlmEnv();
-  if (!cfg) return null;
+  if (!cfg) return { narrative: null, reason: LLM_SKIP.NO_CONFIG };
 
   const guide = buildPsychometricGuide(survey);
   const userPrompt = wordSummaryUserPrompt(profilePattern, payload, guide);
@@ -209,7 +230,9 @@ export async function generateNarrativeViaLlm(
   const firstRaw = await chatJsonOpenAi(userPrompt, cfg);
   if (firstRaw) {
     const first = parseSummaryJson(firstRaw);
-    if (first && validateNarrativeForSurvey(first, payload, survey).ok) return first;
+    if (first && validateNarrativeForSurvey(first, payload, survey).ok) {
+      return { narrative: first, reason: "ok" };
+    }
   }
 
   const firstParsed = firstRaw ? parseSummaryJson(firstRaw) : null;
@@ -217,8 +240,16 @@ export async function generateNarrativeViaLlm(
     ? validateNarrativeForSurvey(firstParsed, payload, survey).errors
     : ["No valid JSON response"];
   const retryRaw = await chatJsonOpenAi(wordSummaryRetryUserPrompt(errors), cfg);
-  if (!retryRaw) return null;
+  if (!retryRaw) return { narrative: null, reason: LLM_SKIP.OPENAI_FAIL, validationErrors: errors };
   const retry = parseSummaryJson(retryRaw);
-  if (!retry || !validateNarrativeForSurvey(retry, payload, survey).ok) return null;
-  return retry;
+  if (!retry || !validateNarrativeForSurvey(retry, payload, survey).ok) {
+    return {
+      narrative: null,
+      reason: LLM_SKIP.VALIDATION,
+      validationErrors: retry
+        ? validateNarrativeForSurvey(retry, payload, survey).errors
+        : errors,
+    };
+  }
+  return { narrative: retry, reason: "ok" };
 }

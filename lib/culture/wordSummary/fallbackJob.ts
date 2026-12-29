@@ -137,7 +137,9 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
         (l.tier === "high" ? "Although this person is naturally logical and objective, they feel" : "This person feels") +
         " the need to respond with more emotion and show greater sensitivity at work, typically because the role involves dealing with a variety of people and their personal situations." +
         (friction ||
-          " That adjustment can feel demanding when they would naturally rely on facts and objectivity first."),
+          (l.tier === "high"
+            ? " That adjustment can feel demanding when they would naturally rely on facts and objectivity first."
+            : " That adjustment can feel demanding when they must read people and respond with more feeling than comes naturally to them.")),
     });
   } else if (up(l.shift)) {
     tail.push({
