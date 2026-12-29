@@ -932,6 +932,8 @@ interface SessionRow extends RowDataPacket {
   section2_word_ids_json?: unknown;
   traits_summary_json?: unknown;
   job_behavior_summary_json?: unknown;
+  narrative_source?: string | null;
+  narrative_fallback_reason?: string | null;
   pattern_key: string | null;
   pattern_label: string | null;
   job_pattern_key?: string | null;
@@ -980,6 +982,11 @@ function mapSession(
     section2WordIds: parseJson<string[]>(row.section2_word_ids_json, []),
     traitsSummary: parseJson<string[] | null>(row.traits_summary_json, null),
     jobBehaviorSummary: parseJson<string[] | null>(row.job_behavior_summary_json, null),
+    narrativeSource:
+      row.narrative_source === "grok" || row.narrative_source === "fallback"
+        ? row.narrative_source
+        : null,
+    narrativeFallbackReason: row.narrative_fallback_reason ?? null,
     avoidant: Boolean(row.avoidant),
     matches: parseJson<SessionMatch[]>(row.matches_json, []),
     resumeFileKey: row.resume_file_key ?? null,

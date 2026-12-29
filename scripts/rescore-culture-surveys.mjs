@@ -8,7 +8,8 @@
 import nextEnv from "@next/env";
 import { createMysqlPool, explainConnectionError } from "./mysql-from-env.mjs";
 import { scoreSurveySections, matchPercentForIdeal } from "../lib/culture/scoring.ts";
-import { buildWordDrivenNarrative } from "../lib/culture/wordSummary/generate.ts";
+import { buildWordDrivenNarrativeWithMeta } from "../lib/culture/wordSummary/generate.ts";
+import { enqueueNarrativeJob } from "../lib/culture/wordSummary/narrativeQueue.ts";
 import { DEFAULT_IDEAL_PROFILE } from "../lib/culture/types.ts";
 import { ciInventoryEnabled } from "../lib/culture/ciInventory.ts";
 
@@ -105,16 +106,22 @@ async function main() {
 
     let traitsSummaryJson = null;
     let jobBehaviorSummaryJson = null;
+    let narrativeSource = null;
+    let narrativeFallbackReason = null;
     try {
-      const narrative = await buildWordDrivenNarrative({
-        profilePattern: scored.patternLabel,
-        traitScores: scored.traitScores,
-        jobScores: scored.jobScores,
-        section1WordIds: s1,
-        section2WordIds: Array.isArray(s2) ? s2 : [],
-      });
-      traitsSummaryJson = JSON.stringify(narrative.traitsSummary);
-      jobBehaviorSummaryJson = JSON.stringify(narrative.jobBehaviorSummary);
+      const built = await enqueueNarrativeJob(() =>
+        buildWordDrivenNarrativeWithMeta({
+          profilePattern: scored.patternLabel,
+          traitScores: scored.traitScores,
+          jobScores: scored.jobScores,
+          section1WordIds: s1,
+          section2WordIds: Array.isArray(s2) ? s2 : [],
+        }),
+      );
+      traitsSummaryJson = JSON.stringify(built.summary.traitsSummary);
+      jobBehaviorSummaryJson = JSON.stringify(built.summary.jobBehaviorSummary);
+      narrativeSource = built.source;
+      narrativeFallbackReason = built.fallbackReason;
     } catch (err) {
       console.error(`[rescore] narrative ${row.id}:`, err);
     }
@@ -132,7 +139,9 @@ async function main() {
          avoidant = ?,
          matches_json = ?,
          traits_summary_json = ?,
-         job_behavior_summary_json = ?
+         job_behavior_summary_json = ?,
+         narrative_source = ?,
+         narrative_fallback_reason = ?
        WHERE id = ?`,
       [
         JSON.stringify(scored.traitScores),
@@ -147,6 +156,8 @@ async function main() {
         JSON.stringify(matches),
         traitsSummaryJson,
         jobBehaviorSummaryJson,
+        narrativeSource,
+        narrativeFallbackReason,
         row.id,
       ],
     );

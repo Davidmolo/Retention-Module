@@ -131,6 +131,10 @@ export const text = {
         'The “Job behaviors” chart summarizes how you perceive you need to behave to meet the demands of your current role. Comparing traits and job behaviors can highlight adaptation, stress, or morale themes for discussion with your manager.',
         'This is a survey, not a test. There is no pass or fail. Results support hiring and development conversations; interpret them with a trained reviewer inside your organization.',
       ],
+      narrativeSourceSectionTitle: 'Summary source',
+      narrativeSourceGrok: 'Page 3–4 summary: Grok AI',
+      narrativeSourceFallback: 'Page 3–4 summary: template fallback',
+      narrativeFallbackReasonLabel: 'Fallback reason',
       traitsSummaryTitle: 'Traits Summary',
       traitsSummaryLead: (
         pattern: string,

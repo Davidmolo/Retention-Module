@@ -29,8 +29,25 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
     );
   }
 
+  const sourceLabel =
+    survey.narrativeSource === "grok"
+      ? copy.narrativeSourceGrok
+      : survey.narrativeSource === "fallback"
+        ? copy.narrativeSourceFallback
+        : null;
+
   return (
     <>
+      {sourceLabel ? (
+        <CultureSection title={copy.narrativeSourceSectionTitle}>
+          <p className="text-sm font-medium text-foreground">{sourceLabel}</p>
+          {survey.narrativeSource === "fallback" && survey.narrativeFallbackReason ? (
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              {copy.narrativeFallbackReasonLabel}: {survey.narrativeFallbackReason}
+            </p>
+          ) : null}
+        </CultureSection>
+      ) : null}
       <CultureSection title={copy.traitsSummaryTitle}>
         <NarrativeBlock paragraphs={traits} />
       </CultureSection>

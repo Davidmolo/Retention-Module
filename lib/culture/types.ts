@@ -157,6 +157,8 @@ export type CultureSurveySession = {
   /** Generated on submit (word-driven + LLM); used for PDF and portal. */
   traitsSummary?: string[] | null;
   jobBehaviorSummary?: string[] | null;
+  narrativeSource?: "grok" | "fallback" | null;
+  narrativeFallbackReason?: string | null;
   birthMonth: number | null;
   birthDay: number | null;
   avoidant: boolean;

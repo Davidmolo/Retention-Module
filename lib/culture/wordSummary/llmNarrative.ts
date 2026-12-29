@@ -11,7 +11,26 @@ import { LLM_SKIP, type LlmNarrativeResult } from "./llmResult";
 import { validateNarrativeForSurvey, validateNarrativeSummary } from "./validator";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
-const GROK_VALIDATION_ATTEMPTS = 3;
+const GROK_VALIDATION_ATTEMPTS = 2;
+
+function grokPauseMs(): number {
+  return Math.max(2000, Number(process.env.CULTURE_GROK_429_PAUSE_MS) || 8000);
+}
+
+async function fetchGrokWithRateLimitRetry(
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  let res = await fetch(url, init);
+  const retryable = res.status === 429 || res.status >= 500;
+  if (retryable) {
+    const pause = res.status === 429 ? grokPauseMs() : 3000;
+    console.warn(`[wordSummary] grok HTTP ${res.status}; pausing ${pause}ms before one retry`);
+    await new Promise((r) => setTimeout(r, pause));
+    res = await fetch(url, init);
+  }
+  return res;
+}
 
 const NARRATIVE_JSON_SCHEMA = {
   name: "xxii_narrative_summary",
@@ -95,23 +114,26 @@ async function callGrokChat(
 
   for (let attempt = 0; attempt < GROK_VALIDATION_ATTEMPTS; attempt++) {
     try {
-      const res = await fetch(process.env.XAI_API_URL?.trim() || XAI_CHAT_URL, {
+      const body = JSON.stringify({
+        model,
+        temperature: 0.4,
+        messages,
+        response_format: {
+          type: "json_schema",
+          json_schema: NARRATIVE_JSON_SCHEMA,
+        },
+      });
+      const url = process.env.XAI_API_URL?.trim() || XAI_CHAT_URL;
+      const init: RequestInit = {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         signal: AbortSignal.timeout(grokTimeoutMs()),
-        body: JSON.stringify({
-          model,
-          temperature: 0.4,
-          messages,
-          response_format: {
-            type: "json_schema",
-            json_schema: NARRATIVE_JSON_SCHEMA,
-          },
-        }),
-      });
+        body,
+      };
+      const res = await fetchGrokWithRateLimitRetry(url, init);
 
       if (!res.ok) {
         const body = await res.text();

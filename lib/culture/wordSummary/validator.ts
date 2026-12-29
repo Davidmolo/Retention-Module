@@ -29,6 +29,10 @@ const CHECKS: { name: string; re: RegExp }[] = [
     name: "self-comparison filler",
     re: /\b(typical rhythm|usual style|usual manner|usual habit|close to their usual|than their typical|compared to their (usual|typical)|their own usual)\b/i,
   },
+  {
+    name: "scoring or instruction jargon",
+    re: /\b(tendencies register|registers? (at|lower|higher)|absolute level|in a lower band|in a higher band|\bband overall|logic versus emotion|synthesis shows|\bsynthesis\b|energy levels sit|trait arrow|psychometric)\b/i,
+  },
 ];
 
 function sentenceCount(text: string): number {

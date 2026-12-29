@@ -1,22 +1,33 @@
 import { getPool } from "@/lib/db";
 import type { TraitScores } from "../types";
-import { buildWordDrivenNarrative, type WordDrivenNarrativeInput } from "./generate";
+import { buildWordDrivenNarrativeWithMeta, type WordDrivenNarrativeInput } from "./generate";
+import { enqueueNarrativeJob } from "./narrativeQueue";
 import type { NarrativeSummary } from "./types";
 
 export async function generateAndPersistNarrative(
   sessionId: string,
   input: WordDrivenNarrativeInput,
 ): Promise<NarrativeSummary> {
-  const narrative = await buildWordDrivenNarrative(input);
-  const pool = getPool();
-  await pool.query(
-    `UPDATE culture_survey_sessions SET
-       traits_summary_json = ?,
-       job_behavior_summary_json = ?
-     WHERE id = ?`,
-    [JSON.stringify(narrative.traitsSummary), JSON.stringify(narrative.jobBehaviorSummary), sessionId],
-  );
-  return narrative;
+  return enqueueNarrativeJob(async () => {
+    const built = await buildWordDrivenNarrativeWithMeta(input);
+    const pool = getPool();
+    await pool.query(
+      `UPDATE culture_survey_sessions SET
+         traits_summary_json = ?,
+         job_behavior_summary_json = ?,
+         narrative_source = ?,
+         narrative_fallback_reason = ?
+       WHERE id = ?`,
+      [
+        JSON.stringify(built.summary.traitsSummary),
+        JSON.stringify(built.summary.jobBehaviorSummary),
+        built.source,
+        built.fallbackReason,
+        sessionId,
+      ],
+    );
+    return built.summary;
+  });
 }
 
 export async function narrativeForSession(session: {

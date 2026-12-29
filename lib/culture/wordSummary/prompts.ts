@@ -37,7 +37,7 @@ OUTPUT FORMAT
 - Return strict JSON only: {"traitsSummary":["..."], "jobBehaviorSummary":["..."]}
 - traitsSummary: 7 to 9 paragraphs, third person (This person…, They…)
 - jobBehaviorSummary: 5 to 8 paragraphs, same voice
-- Each paragraph is 2 to 4 fluent sentences. Traits order: autonomy → pace → social → detail/structure → energy → logic vs emotion → ingenuity → synthesis. Job order: largest perceived job shifts first (communication, pace, detail) → energy → ingenuity → logic vs emotion.
+- Each paragraph is 2 to 4 fluent sentences. Traits order: autonomy → pace → social → detail/structure → energy → decisions and empathy → ingenuity → brief overall picture. Job order: largest perceived job shifts first (communication, pace, detail) → energy → ingenuity → decisions at work.
 
 HARD GUARDRAILS
 - No digits, numbers, percentages, or scores.
@@ -70,10 +70,14 @@ PAGE 4 (job behavior) — center-relative shifts for A–D
 - Logic at work: only when page4JobShifts.L mentionInJobSummary is true — if Logic drops, they feel the need for more emotion and sensitivity; if Logic rises, more detachment and objectivity. If Logic did not shift, say nothing about Logic on Page 4.
 - Every shift with mentionInJobSummary true must appear in jobBehaviorSummary (including Autonomy).
 
+PROSE STYLE
+- Write how the person behaves in plain hiring-manager language. Never use instruction or scoring terms: band, tier, register, absolute level, "Logic versus emotion," or "synthesis."
+- Each paragraph should weave in nuance from that section's chosen words (warmth, drive, calm, precision, etc.) while staying consistent with scores. Do not quote or list words.
+
 WORD STEERING
 - Section 1 and Section 2 words add nuance only when they agree with the score direction; never let a word contradict Pace, Social, or Logic level.
-- Reflect distinct word flavors across paragraphs; never print words as a list or in quotation marks.
 - Write about the person directly (e.g. "prefers a quick pace," "shows a balanced drive to take charge"). Never compare them to "usual style," "typical rhythm," "profile center," "baseline," or "tier."
+- The final traits paragraph is a concrete overall picture for hiring — not filler about synthesizing information.
 
 EDGE CASES
 - sparseWords: general language from bands/pattern only.
