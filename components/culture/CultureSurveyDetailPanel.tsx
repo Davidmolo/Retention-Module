@@ -24,10 +24,24 @@ import {
 
 export function CultureSurveyDetailPanel({ id }: { id: string }) {
   const [survey, setSurvey] = useState<CultureSurveySession | null>(null);
+  const [regenerating, setRegenerating] = useState(false);
+  const copy = text.culture.surveyReport;
+
+  const reload = () => cultureApi<CultureSurveySession>(`/api/culture/surveys/${id}`).then(setSurvey);
 
   useEffect(() => {
-    cultureApi<CultureSurveySession>(`/api/culture/surveys/${id}`).then(setSurvey);
+    void reload();
   }, [id]);
+
+  async function regenerateSummary() {
+    setRegenerating(true);
+    try {
+      await cultureApi(`/api/culture/surveys/${id}/regenerate-summary`, { method: "POST" });
+      await reload();
+    } finally {
+      setRegenerating(false);
+    }
+  }
 
   if (!survey) {
     return <div className="xxii-card xxii-skeleton h-56 rounded-lg" />;
@@ -63,6 +77,14 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <CultureStatusBadge status={survey.status === "complete" ? "complete" : survey.status} />
+            <button
+              type="button"
+              disabled={regenerating || survey.status !== "complete"}
+              onClick={() => void regenerateSummary()}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              {regenerating ? copy.regenerateSummaryWorking : copy.regenerateSummaryButton}
+            </button>
             <a
               href={`/api/culture/surveys/${id}/report.pdf?t=${encodeURIComponent(survey.completedAt ?? survey.updatedAt ?? id)}`}
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}

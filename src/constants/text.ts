@@ -135,6 +135,16 @@ export const text = {
       narrativeSourceGrok: 'Page 3–4 summary: Grok AI',
       narrativeSourceFallback: 'Page 3–4 summary: template fallback',
       narrativeFallbackReasonLabel: 'Fallback reason',
+      narrativeStatusLabel: 'Summary status',
+      narrativeAttemptsLabel: 'Grok attempts',
+      narrativeErrorLabel: 'Last error',
+      narrativePendingMessage:
+        'Summary is still being written. Refresh this page in a moment or download the PDF again shortly.',
+      regenerateSummaryButton: 'Regenerate summary',
+      regenerateSummaryWorking: 'Regenerating…',
+      pdfSummaryPendingParagraph:
+        'Summary is still being written. Download this report again in a few minutes for the full narrative.',
+      narrativeRejectedSaved: 'Last rejected Grok output is stored for review (admin only).',
       traitsSummaryTitle: 'Traits Summary',
       traitsSummaryLead: (
         pattern: string,

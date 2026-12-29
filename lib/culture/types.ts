@@ -159,6 +159,13 @@ export type CultureSurveySession = {
   jobBehaviorSummary?: string[] | null;
   narrativeSource?: "grok" | "fallback" | null;
   narrativeFallbackReason?: string | null;
+  narrativeStatus?: "pending" | "generating" | "ready" | "failed" | null;
+  narrativeAttempts?: number | null;
+  narrativeError?: string | null;
+  narrativeDurationMs?: number | null;
+  narrativeModel?: string | null;
+  /** Admin-only: last rejected Grok JSON for review (§1.2). */
+  narrativeRejectedJson?: string | null;
   birthMonth: number | null;
   birthDay: number | null;
   avoidant: boolean;

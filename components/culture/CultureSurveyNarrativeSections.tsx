@@ -23,8 +23,14 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
     return (
       <CultureSection title={copy.traitsSummaryTitle}>
         <p className="text-sm text-muted-foreground">
-          Summary text is generated when the survey is submitted. Re-open after completion or download the PDF report.
+          {copy.narrativePendingMessage}
         </p>
+        {survey.narrativeStatus ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {copy.narrativeStatusLabel}: {survey.narrativeStatus}
+            {survey.narrativeError ? ` · ${copy.narrativeErrorLabel}: ${survey.narrativeError}` : null}
+          </p>
+        ) : null}
       </CultureSection>
     );
   }
@@ -38,16 +44,35 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
 
   return (
     <>
-      {sourceLabel ? (
-        <CultureSection title={copy.narrativeSourceSectionTitle}>
-          <p className="text-sm font-medium text-foreground">{sourceLabel}</p>
-          {survey.narrativeSource === "fallback" && survey.narrativeFallbackReason ? (
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              {copy.narrativeFallbackReasonLabel}: {survey.narrativeFallbackReason}
-            </p>
-          ) : null}
-        </CultureSection>
-      ) : null}
+      <CultureSection title={copy.narrativeSourceSectionTitle}>
+        {sourceLabel ? <p className="text-sm font-medium text-foreground">{sourceLabel}</p> : null}
+        {survey.narrativeStatus ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {copy.narrativeStatusLabel}: {survey.narrativeStatus}
+            {survey.narrativeAttempts != null ? ` · ${copy.narrativeAttemptsLabel}: ${survey.narrativeAttempts}` : null}
+            {survey.narrativeModel ? ` · ${survey.narrativeModel}` : null}
+            {survey.narrativeDurationMs != null ? ` · ${survey.narrativeDurationMs}ms` : null}
+          </p>
+        ) : null}
+        {survey.narrativeSource === "fallback" && survey.narrativeFallbackReason ? (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {copy.narrativeFallbackReasonLabel}: {survey.narrativeFallbackReason}
+          </p>
+        ) : null}
+        {survey.narrativeError && survey.narrativeSource !== "fallback" ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {copy.narrativeErrorLabel}: {survey.narrativeError}
+          </p>
+        ) : null}
+        {survey.narrativeRejectedJson ? (
+          <details className="mt-3 text-xs text-muted-foreground">
+            <summary>{copy.narrativeRejectedSaved}</summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-muted/40 p-2">
+              {survey.narrativeRejectedJson.slice(0, 4000)}
+            </pre>
+          </details>
+        ) : null}
+      </CultureSection>
       <CultureSection title={copy.traitsSummaryTitle}>
         <NarrativeBlock paragraphs={traits} />
       </CultureSection>

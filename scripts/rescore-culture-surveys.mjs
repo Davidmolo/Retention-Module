@@ -108,6 +108,11 @@ async function main() {
     let jobBehaviorSummaryJson = null;
     let narrativeSource = null;
     let narrativeFallbackReason = null;
+    let narrativeStatus = null;
+    let narrativeAttempts = null;
+    let narrativeError = null;
+    let narrativeDurationMs = null;
+    let narrativeModel = null;
     try {
       const built = await enqueueNarrativeJob(() =>
         buildWordDrivenNarrativeWithMeta({
@@ -122,6 +127,12 @@ async function main() {
       jobBehaviorSummaryJson = JSON.stringify(built.summary.jobBehaviorSummary);
       narrativeSource = built.source;
       narrativeFallbackReason = built.fallbackReason;
+      narrativeStatus = "ready";
+      narrativeAttempts = built.attempts ?? null;
+      narrativeError =
+        built.source === "fallback" ? (built.fallbackReason?.split(":")[0] ?? "validation_failed") : null;
+      narrativeDurationMs = built.durationMs ?? null;
+      narrativeModel = built.model ?? null;
     } catch (err) {
       console.error(`[rescore] narrative ${row.id}:`, err);
     }
@@ -141,7 +152,13 @@ async function main() {
          traits_summary_json = ?,
          job_behavior_summary_json = ?,
          narrative_source = ?,
-         narrative_fallback_reason = ?
+         narrative_fallback_reason = ?,
+         narrative_status = ?,
+         narrative_attempts = ?,
+         narrative_error = ?,
+         narrative_duration_ms = ?,
+         narrative_model = ?,
+         narrative_status_started_at = NOW()
        WHERE id = ?`,
       [
         JSON.stringify(scored.traitScores),
@@ -158,6 +175,11 @@ async function main() {
         jobBehaviorSummaryJson,
         narrativeSource,
         narrativeFallbackReason,
+        narrativeStatus,
+        narrativeAttempts,
+        narrativeError,
+        narrativeDurationMs,
+        narrativeModel,
         row.id,
       ],
     );

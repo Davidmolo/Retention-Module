@@ -112,8 +112,9 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     y = drawTraitsSummaryPageHeader(doc, pageW, y, pattern);
     if (input.traitScores && input.jobScores) {
       const traitsBody =
-        input.traitsSummaryParagraphs ??
-        buildWordDrivenNarrativeFallback({
+        input.traitsSummaryParagraphs?.length ?
+          input.traitsSummaryParagraphs
+        : buildWordDrivenNarrativeFallback({
           profilePattern: pattern,
           traitScores: input.traitScores,
           jobScores: input.jobScores,
@@ -131,8 +132,9 @@ export function buildSurveyPdf(input: SurveyPdfInput): Promise<Buffer> {
     y += 36;
     if (input.traitScores && input.jobScores) {
       const jobParas =
-        input.jobBehaviorSummaryParagraphs ??
-        buildWordDrivenNarrativeFallback({
+        input.jobBehaviorSummaryParagraphs?.length ?
+          input.jobBehaviorSummaryParagraphs
+        : buildWordDrivenNarrativeFallback({
           profilePattern: pattern,
           traitScores: input.traitScores,
           jobScores: input.jobScores,

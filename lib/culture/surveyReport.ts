@@ -2,6 +2,7 @@ import { getPool } from "@/lib/db";
 import { buildSurveyPdf } from "./surveyPdf";
 import { getPosition, getSurvey } from "./store";
 import { loadSurveyReportMeta } from "./surveyReportMeta";
+import { text } from "@/src/constants/text";
 import { narrativeForSession } from "./wordSummary/narrativeStore";
 
 export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
@@ -27,7 +28,15 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
     });
   }
 
-  const narrative = await narrativeForSession(session);
+  const narrative = await narrativeForSession({
+    ...session,
+    narrativeStatus: session.narrativeStatus ?? null,
+  });
+
+  const pending =
+    !narrative &&
+    (session.narrativeStatus === "pending" || session.narrativeStatus === "generating");
+  const pendingPara = text.culture.surveyReport.pdfSummaryPendingParagraph;
 
   return buildSurveyPdf({
     name,
@@ -46,8 +55,8 @@ export async function buildSurveyPdfForSession(id: string): Promise<Buffer> {
     hasResume: session.hasResume,
     meta,
     matches,
-    traitsSummaryParagraphs: narrative?.traitsSummary,
-    jobBehaviorSummaryParagraphs: narrative?.jobBehaviorSummary,
+    traitsSummaryParagraphs: pending ? [pendingPara] : narrative?.traitsSummary,
+    jobBehaviorSummaryParagraphs: pending ? [pendingPara] : narrative?.jobBehaviorSummary,
     section1WordIds: session.section1WordIds,
     section2WordIds: session.section2WordIds,
   });

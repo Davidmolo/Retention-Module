@@ -1,7 +1,8 @@
 import type { TraitScores } from "../types";
 import { fallbackReasonFromLlm, type NarrativeBuildResult } from "./buildResult";
 import { fallbackSummary } from "./fallback";
-import { generateNarrativeViaLlm } from "./llmNarrative";
+import { generateNarrativeViaPlan } from "./llmPlanNarrative";
+import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
 import { validateNarrativeForSurvey } from "./validator";
 import type { NarrativeSummary } from "./types";
@@ -17,16 +18,25 @@ export type WordDrivenNarrativeInput = {
 /** Build narrative from submitted words + scores: LLM → validate → retry → deterministic fallback. */
 export async function buildWordDrivenNarrativeWithMeta(
   input: WordDrivenNarrativeInput,
-): Promise<NarrativeBuildResult> {
+  opts?: { surveyId?: string },
+): Promise<NarrativeBuildResult & { attempts?: number; durationMs?: number; model?: string }> {
   const result = surveyResultFrom(input);
   const payload = buildSummaryPayload(result);
+  const plan = buildNarrativePlan(result);
 
-  const llm = await generateNarrativeViaLlm(input.profilePattern, payload, result);
+  const llm = await generateNarrativeViaPlan(plan, result, payload, { surveyId: opts?.surveyId });
   if (llm.narrative) {
-    return { summary: llm.narrative, source: "grok", fallbackReason: null };
+    return {
+      summary: llm.narrative,
+      source: "grok",
+      fallbackReason: null,
+      attempts: llm.attempts,
+      durationMs: llm.durationMs,
+      model: llm.model,
+    };
   }
 
-  const reason = fallbackReasonFromLlm(llm);
+  const reason = llm.reason || fallbackReasonFromLlm(llm);
   console.warn(
     `[wordSummary] using deterministic fallback pattern=${input.profilePattern} reason=${reason}`,
   );
@@ -36,7 +46,14 @@ export async function buildWordDrivenNarrativeWithMeta(
   if (!check.ok) {
     console.warn("[wordSummary] fallback validation:", check.errors.join("; "));
   }
-  return { summary, source: "fallback", fallbackReason: reason };
+  return {
+    summary,
+    source: "fallback",
+    fallbackReason: reason,
+    attempts: llm.attempts,
+    durationMs: llm.durationMs,
+    model: llm.model,
+  };
 }
 
 export async function buildWordDrivenNarrative(input: WordDrivenNarrativeInput): Promise<NarrativeSummary> {

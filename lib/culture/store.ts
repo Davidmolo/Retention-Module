@@ -863,7 +863,14 @@ async function completeSession(
        avoidant = ?,
        matches_json = ?,
        traits_summary_json = ?,
-       job_behavior_summary_json = ?
+       job_behavior_summary_json = ?,
+       narrative_status = ?,
+       narrative_status_started_at = NOW(),
+       narrative_source = ?,
+       narrative_error = ?,
+       narrative_attempts = ?,
+       narrative_duration_ms = ?,
+       narrative_model = ?
      WHERE id = ?`,
     [
       JSON.stringify(section1WordIds),
@@ -878,6 +885,12 @@ async function completeSession(
       scored.jobArrow ?? null,
       scored.avoidant ? 1 : 0,
       JSON.stringify(matches),
+      null,
+      null,
+      "pending",
+      null,
+      null,
+      null,
       null,
       null,
       sessionId,
@@ -934,6 +947,12 @@ interface SessionRow extends RowDataPacket {
   job_behavior_summary_json?: unknown;
   narrative_source?: string | null;
   narrative_fallback_reason?: string | null;
+  narrative_status?: string | null;
+  narrative_attempts?: number | null;
+  narrative_error?: string | null;
+  narrative_duration_ms?: number | null;
+  narrative_model?: string | null;
+  narrative_rejected_json?: string | null;
   pattern_key: string | null;
   pattern_label: string | null;
   job_pattern_key?: string | null;
@@ -987,6 +1006,18 @@ function mapSession(
         ? row.narrative_source
         : null,
     narrativeFallbackReason: row.narrative_fallback_reason ?? null,
+    narrativeStatus:
+      row.narrative_status === "pending" ||
+      row.narrative_status === "generating" ||
+      row.narrative_status === "ready" ||
+      row.narrative_status === "failed"
+        ? row.narrative_status
+        : null,
+    narrativeAttempts: row.narrative_attempts ?? null,
+    narrativeError: row.narrative_error ?? null,
+    narrativeDurationMs: row.narrative_duration_ms ?? null,
+    narrativeModel: row.narrative_model ?? null,
+    narrativeRejectedJson: row.narrative_rejected_json ?? null,
     avoidant: Boolean(row.avoidant),
     matches: parseJson<SessionMatch[]>(row.matches_json, []),
     resumeFileKey: row.resume_file_key ?? null,

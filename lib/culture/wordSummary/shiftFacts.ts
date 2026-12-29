@@ -33,7 +33,7 @@ function direction3(delta: number, threshold: number): Direction3 {
   return "neutral";
 }
 
-function page4DeltaAbcd(s1: SectionScores, s2: SectionScores, t: Trait): number {
+export function page4DeltaAbcd(s1: SectionScores, s2: SectionScores, t: Trait): number {
   const c1 = center(s1);
   const c2 = center(s2);
   return s2[t] - c2 - (s1[t] - c1);
