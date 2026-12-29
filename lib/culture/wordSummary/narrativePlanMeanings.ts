@@ -66,6 +66,7 @@ export const INGENUITY_MEANINGS = {
   low: "Practical and grounded, prefers proven methods.",
 } as const;
 
+/** V13 §2.1.2 — one comparison sentence; no separate "Naturally they…" clause. */
 export function jobShiftMeaning(
   topic: string,
   dir: "up" | "down",
@@ -74,28 +75,28 @@ export function jobShiftMeaning(
   const i = intensity;
   const table: Record<string, Record<"up" | "down", string>> = {
     autonomy: {
-      up: `Feels the role requires them to be ${i} more assertive and self-directed.`,
-      down: `Feels the role requires them to be ${i} less assertive and more cooperative.`,
+      up: `Feels the role requires them to be ${i} more assertive and self-directed than they naturally are.`,
+      down: `Feels the role requires them to be ${i} less assertive and more cooperative than they naturally are.`,
     },
     social: {
-      up: `Feels the role requires them to be ${i} more outgoing and persuasive.`,
-      down: `Feels the role requires them to be ${i} more factual and less persuasive.`,
+      up: `Feels the role requires them to be ${i} more outgoing and persuasive than they naturally are.`,
+      down: `Feels the role requires them to be ${i} more factual and less persuasive than they naturally are.`,
     },
     pace: {
-      up: `Feels the role requires a ${i} slower, steadier pace.`,
-      down: `Feels the role requires a ${i} faster, more urgent pace.`,
+      up: `Feels the role requires a ${i} slower, steadier pace than they naturally prefer.`,
+      down: `Feels the role requires a ${i} faster, more urgent pace than they naturally prefer.`,
     },
     detail: {
-      up: `Feels the role requires ${i} more attention to detail, accuracy, and procedure.`,
-      down: `Feels the role requires ${i} less focus on detail and rules and more flexibility.`,
+      up: `Feels the role requires ${i} more attention to detail, accuracy, and procedure than they naturally give.`,
+      down: `Feels the role requires ${i} less focus on detail and rules and more flexibility than they naturally prefer.`,
     },
     logic: {
-      up: `Feels the role requires them to be ${i} more detached and objective.`,
-      down: `Feels the role requires ${i} more emotion and sensitivity to people.`,
+      up: `Feels the role requires them to be ${i} more detached and objective than they naturally are.`,
+      down: `Feels the role requires ${i} more emotion and sensitivity to people than they naturally show.`,
     },
     ingenuity: {
-      up: `Feels the role requires ${i} more inventive thinking.`,
-      down: `Feels the role gives ${i} less room for their inventive thinking.`,
+      up: `Feels the role requires ${i} more inventive thinking than they naturally bring.`,
+      down: `Feels the role gives ${i} less room for their inventive thinking than they naturally use.`,
     },
   };
   const row = table[topic];

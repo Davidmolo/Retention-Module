@@ -2,7 +2,7 @@ import type { NarrativePlan, PlannedParagraph } from "./narrativePlan";
 import { fallbackTextForPlanParagraph } from "./narrativePlan";
 import {
   PLAN_SYSTEM_PROMPT,
-  planPartialRetryPrompt,
+  planLockedRetryPrompt,
   planRetryUserPrompt,
   planUserPrompt,
 } from "./promptPlan";
@@ -11,7 +11,9 @@ import type { NarrativeSummary } from "./types";
 import { NARRATIVE_FAILURE, failureFromHttpStatus } from "./narrativeFailure";
 import type { LlmNarrativeResult } from "./llmResult";
 import {
+  appendNarrativeAttemptLog,
   logNarrativeAttempt,
+  persistNarrativePlan,
   persistNarrativeRejected,
   type NarrativeAttemptEntry,
 } from "./narrativeAttemptLog";
@@ -172,6 +174,10 @@ export async function generateNarrativeViaPlan(
   }
 
   const url = process.env.XAI_API_URL?.trim() || XAI_CHAT_URL;
+  if (opts?.surveyId && process.env.DATABASE_URL) {
+    await persistNarrativePlan(opts.surveyId, JSON.stringify(plan));
+  }
+
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: PLAN_SYSTEM_PROMPT },
     { role: "user", content: planUserPrompt(plan) },
@@ -303,7 +309,17 @@ export async function generateNarrativeViaPlan(
         errors: check.errors.slice(0, 8),
         rejectedOutput: check.ok ? undefined : raw,
       });
-      if (!check.ok && opts?.surveyId) await persistNarrativeRejected(opts.surveyId, raw);
+      if (opts?.surveyId && process.env.DATABASE_URL) {
+        if (!check.ok) await persistNarrativeRejected(opts.surveyId, raw);
+        await appendNarrativeAttemptLog(opts.surveyId, {
+          attempt: attempts,
+          validationOk: check.ok,
+          errors: check.errors,
+          rejectedJson: check.ok ? undefined : raw,
+        });
+      } else if (!check.ok && opts?.surveyId) {
+        await persistNarrativeRejected(opts.surveyId, raw).catch(() => undefined);
+      }
 
       if (check.ok) {
         return {
@@ -325,23 +341,11 @@ export async function generateNarrativeViaPlan(
       }
 
       bestSummary = summary;
-      for (const section of ["traitsSummary", "jobBehaviorSummary"] as const) {
-        const sectionFailed = failed.filter((f) => f.section === section);
-        if (!sectionFailed.length) continue;
-        const plans = section === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
-        const items = sectionFailed
-          .map((f) => plans[f.index])
-          .filter(Boolean) as PlannedParagraph[];
-        const rejected = sectionFailed.map((f) => ({
-          id: plans[f.index].id,
-          text: summary[section][f.index],
-        }));
-        const errLines = sectionFailed.flatMap((f) => f.errors);
-        messages.push({
-          role: "user",
-          content: planPartialRetryPrompt(section, items, rejected, errLines),
-        });
-      }
+      messages.push({ role: "assistant", content: raw });
+      messages.push({
+        role: "user",
+        content: planLockedRetryPrompt(plan, summary, check.errors),
+      });
     } catch (err) {
       const timedOut = err instanceof Error && err.name === "TimeoutError";
       const reason = timedOut ? NARRATIVE_FAILURE.TIMEOUT : NARRATIVE_FAILURE.NETWORK_ERROR;

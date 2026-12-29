@@ -166,6 +166,8 @@ export type CultureSurveySession = {
   narrativeModel?: string | null;
   /** Admin-only: last rejected Grok JSON for review (§1.2). */
   narrativeRejectedJson?: string | null;
+  narrativePlanJson?: string | null;
+  narrativeAttemptsJson?: string | null;
   birthMonth: number | null;
   birthDay: number | null;
   avoidant: boolean;

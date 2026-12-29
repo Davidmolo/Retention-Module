@@ -16,7 +16,12 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
   const sig = s.relativeShift;
   if (sig === "aligned") return null;
   const size = major(sig) ? 2 : 1;
-  const big = major(sig) || (t === "D" && isLow(s.band)) ? "considerably " : "";
+  const big =
+    major(sig) || (t === "D" && isLow(s.band))
+      ? "considerably "
+      : t === "D" && up(sig)
+        ? "somewhat "
+        : "";
   if (t === "A") {
     const holdBack =
       "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them.";

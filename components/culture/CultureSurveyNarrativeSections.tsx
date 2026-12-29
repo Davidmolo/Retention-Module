@@ -70,6 +70,22 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
             {copy.narrativeErrorLabel}: {survey.narrativeError}
           </p>
         ) : null}
+        {survey.narrativeAttemptsJson ? (
+          <details className="mt-3 text-xs text-muted-foreground">
+            <summary>{copy.narrativeAttemptsLog}</summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-muted/40 p-2">
+              {survey.narrativeAttemptsJson.slice(0, 8000)}
+            </pre>
+          </details>
+        ) : null}
+        {survey.narrativePlanJson ? (
+          <details className="mt-3 text-xs text-muted-foreground">
+            <summary>{copy.narrativePlanSaved}</summary>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-muted/40 p-2">
+              {survey.narrativePlanJson.slice(0, 8000)}
+            </pre>
+          </details>
+        ) : null}
         {survey.narrativeRejectedJson ? (
           <details className="mt-3 text-xs text-muted-foreground">
             <summary>{copy.narrativeRejectedSaved}</summary>

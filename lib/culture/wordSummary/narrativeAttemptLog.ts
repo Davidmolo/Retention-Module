@@ -32,3 +32,48 @@ export async function persistNarrativeRejected(
     [rejectedOutput.slice(0, MAX_REJECTED_STORE), sessionId],
   );
 }
+
+export async function persistNarrativePlan(sessionId: string, planJson: string): Promise<void> {
+  if (!sessionId || !process.env.DATABASE_URL) return;
+  const pool = getPool();
+  await pool.query(`UPDATE culture_survey_sessions SET narrative_plan_json = ? WHERE id = ?`, [
+    planJson.slice(0, MAX_REJECTED_STORE),
+    sessionId,
+  ]);
+}
+
+export type StoredNarrativeAttempt = {
+  attempt: number;
+  validationOk?: boolean;
+  errors?: string[];
+  rejectedJson?: string;
+  reason?: string;
+  httpStatus?: number;
+};
+
+export async function appendNarrativeAttemptLog(
+  sessionId: string,
+  entry: StoredNarrativeAttempt,
+): Promise<void> {
+  if (!sessionId || !process.env.DATABASE_URL) return;
+  const pool = getPool();
+  const [rows] = await pool.query<{ narrative_attempts_json: string | null }[]>(
+    `SELECT narrative_attempts_json FROM culture_survey_sessions WHERE id = ?`,
+    [sessionId],
+  );
+  const row = rows[0];
+  let list: StoredNarrativeAttempt[] = [];
+  try {
+    list = row?.narrative_attempts_json ? JSON.parse(row.narrative_attempts_json) : [];
+  } catch {
+    list = [];
+  }
+  list.push({
+    ...entry,
+    rejectedJson: entry.rejectedJson?.slice(0, MAX_REJECTED_STORE),
+  });
+  await pool.query(`UPDATE culture_survey_sessions SET narrative_attempts_json = ? WHERE id = ?`, [
+    JSON.stringify(list.slice(-8)),
+    sessionId,
+  ]);
+}

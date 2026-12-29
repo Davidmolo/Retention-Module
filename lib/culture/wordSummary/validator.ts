@@ -70,8 +70,8 @@ function sentenceCount(text: string): number {
 function paragraphErrors(label: string, id: string, index: number, p: string): string[] {
   const errors: string[] = [];
   const tag = `${label}[${id}]`;
-  if (typeof p !== "string" || wordCount(p) < 20) {
-    errors.push(`${tag} is empty or under 20 words.`);
+  if (typeof p !== "string" || wordCount(p) < 15) {
+    errors.push(`${tag} is empty or under 15 words.`);
     return errors;
   }
   if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
@@ -148,30 +148,40 @@ function validatePlanDirections(summary: NarrativeSummary, plan: NarrativePlan, 
   return errors;
 }
 
-function validateJobShiftDirections(summary: NarrativeSummary, plan: NarrativePlan): string[] {
+const OPENING_OK = new Set(["this", "they", "their", "the", "at", "when", "while", "because", "although", "in"]);
+
+/** V13 §3.4 — invented name if same capitalized opener repeats 3+ times on a page. */
+export function inventedNameErrors(
+  section: "traitsSummary" | "jobBehaviorSummary",
+  paras: string[],
+  profilePattern?: string,
+): string[] {
   const errors: string[] = [];
-  for (const item of plan.jobBehaviorSummary) {
-    if (item.id === "overall") continue;
-    const idx = plan.jobBehaviorSummary.findIndex((p) => p.id === item.id);
-    const text = summary.jobBehaviorSummary[idx];
-    if (!text) continue;
-  const allowsContrast = /\b(rather than|instead of|over |dislikes?|not )\b/i.test(text);
-    if (item.id === "pace" && item.meaning.includes("slower") && /\b(urgent|faster|quick pace)\b/i.test(text) && !allowsContrast) {
-      errors.push("jobBehaviorSummary[pace] up must describe steadier pace, not urgent.");
+  const patternWords = new Set(
+    (profilePattern ?? "")
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-z]/gi, "").toLowerCase())
+      .filter(Boolean),
+  );
+  const openerCounts = new Map<string, number>();
+  paras.forEach((p, i) => {
+    const m = p.trim().match(/^([A-Z][a-z]+)\b/);
+    if (!m) return;
+    const word = m[1];
+    if (OPENING_OK.has(word.toLowerCase()) || patternWords.has(word.toLowerCase())) return;
+    openerCounts.set(word, (openerCounts.get(word) ?? 0) + 1);
+    if (openerCounts.get(word)! >= 3) {
+      errors.push(`${section}[${i}] invented name "${word}" (banned term).`);
     }
-    if (item.id === "pace" && item.meaning.includes("faster") && /\b(steady, methodical|patient pace)\b/i.test(text) && !allowsContrast) {
-      errors.push("jobBehaviorSummary[pace] down must describe faster pace, not steady.");
+    const inner = p.match(/\b([A-Z][a-z]{2,})\b/g) ?? [];
+    for (const w of inner) {
+      if (OPENING_OK.has(w.toLowerCase()) || patternWords.has(w.toLowerCase())) continue;
+      if (w === word) {
+        errors.push(`${section}[${i}] invented name "${w}" (banned term).`);
+        break;
+      }
     }
-    if (item.id === "logic" && item.meaning.includes("more emotion") && /\b(detached and objective|fact-led)\b/i.test(text) && !allowsContrast) {
-      errors.push("jobBehaviorSummary[logic] down must not sound objective.");
-    }
-    if (item.id === "logic" && item.meaning.includes("more detached") && /\b(feeling-led|sensitive to people)\b/i.test(text) && !allowsContrast) {
-      errors.push("jobBehaviorSummary[logic] up must not sound feeling-led.");
-    }
-    if (item.id === "energy" && item.meaning.includes("less drive") && /\b(stamina|tiring|tires)\b/i.test(text)) {
-      errors.push("jobBehaviorSummary[energy] down must not mention stamina or tiring (V12 §5.1).");
-    }
-  }
+  });
   return errors;
 }
 
@@ -246,7 +256,17 @@ export function validatePlanParagraphs(
     });
   }
 
-  const direction = [...validatePlanDirections(summary, plan, survey), ...validateJobShiftDirections(summary, plan)];
+  const energyDown = plan.jobBehaviorSummary.find((p) => p.id === "energy" && p.meaning.includes("less drive"));
+  const energyIdx = energyDown ? plan.jobBehaviorSummary.findIndex((p) => p.id === "energy") : -1;
+  const energyPara = energyIdx >= 0 ? summary.jobBehaviorSummary[energyIdx] : "";
+  const direction = [...validatePlanDirections(summary, plan, survey)];
+  if (energyPara && /\b(stamina|tiring|tires)\b/i.test(energyPara)) {
+    direction.push("jobBehaviorSummary[energy] down must not mention stamina or tiring.");
+  }
+  direction.push(
+    ...inventedNameErrors("traitsSummary", summary.traitsSummary, plan.profilePattern),
+    ...inventedNameErrors("jobBehaviorSummary", summary.jobBehaviorSummary, plan.profilePattern),
+  );
   for (const e of direction) {
     const m = e.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);
     if (m) {

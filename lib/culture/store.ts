@@ -953,6 +953,8 @@ interface SessionRow extends RowDataPacket {
   narrative_duration_ms?: number | null;
   narrative_model?: string | null;
   narrative_rejected_json?: string | null;
+  narrative_plan_json?: string | null;
+  narrative_attempts_json?: string | null;
   pattern_key: string | null;
   pattern_label: string | null;
   job_pattern_key?: string | null;
@@ -1020,6 +1022,8 @@ function mapSession(
     narrativeDurationMs: row.narrative_duration_ms ?? null,
     narrativeModel: row.narrative_model ?? null,
     narrativeRejectedJson: row.narrative_rejected_json ?? null,
+    narrativePlanJson: row.narrative_plan_json ?? null,
+    narrativeAttemptsJson: row.narrative_attempts_json ?? null,
     avoidant: Boolean(row.avoidant),
     matches: parseJson<SessionMatch[]>(row.matches_json, []),
     resumeFileKey: row.resume_file_key ?? null,

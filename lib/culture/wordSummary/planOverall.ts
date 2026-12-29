@@ -1,91 +1,125 @@
-import { center, euTier, liTier } from "./payload";
-import { patternAnchorFor } from "./patternAnchors";
-import type { PlannedParagraph } from "./narrativePlan";
+import { center } from "./payload";
 import { page3Band, positionFromBand } from "./narrativePlanBands";
+import type { PlannedParagraph } from "./narrativePlan";
 import type { SurveyResult, Trait } from "./types";
 
-const TRAIT_ORDER: Trait[] = ["A", "C", "B", "D"];
 const TOPIC: Record<Trait, string> = { A: "autonomy", B: "social", C: "pace", D: "detail" };
+const TRAIT_ORDER: Trait[] = ["A", "C", "B", "D"];
 
-function anchorOpeningFor(survey: SurveyResult): string {
-  const anchor = patternAnchorFor(survey.profilePattern);
-  let open = anchor.opening;
-  const autonomyBand = page3Band(survey.s1, "A");
-  const autonomyPos = positionFromBand(autonomyBand);
-  if (autonomyPos === "balanced" && /\bcooperative\b/i.test(open)) {
-    open = open.replace(/,?\s*cooperative\s*(and\s*)?/i, " ");
-  }
-  return open.trim();
-}
-
-/** V12 §5.2 — trade-off must not contradict pace vs detail. */
-function managerTradeoff(survey: SurveyResult): string {
-  let strongest: { topic: string; abs: number } | null = null;
+function strongestTrait(survey: SurveyResult): { topic: string; pos: "high" | "low" } | null {
+  let best: { topic: string; pos: "high" | "low"; d: number } | null = null;
   for (const t of TRAIT_ORDER) {
-    const d = Math.abs(survey.s1[t] - center(survey.s1));
     const band = page3Band(survey.s1, t);
     const pos = positionFromBand(band);
     if (pos === "balanced") continue;
-    if (!strongest || d > strongest.abs) strongest = { topic: TOPIC[t], abs: d };
+    const d = Math.abs(survey.s1[t] - center(survey.s1));
+    if (!best || d > best.d) best = { topic: TOPIC[t], pos, d };
   }
-  if (!strongest) {
-    return "They adapt across situations; clarify priorities when the role mixes speed and precision.";
-  }
-  switch (strongest.topic) {
-    case "pace":
-      return positionFromBand(page3Band(survey.s1, "C")) === "low"
-        ? "They may lose patience with slow, repetitive work or heavy procedure."
-        : "They may resist constant urgency and prefer time to finish work carefully.";
-    case "detail":
-      return positionFromBand(page3Band(survey.s1, "D")) === "high"
-        ? "Strong attention to procedure can slow decisions when speed matters."
-        : "They may skim detail and rely on others for follow-through and accuracy.";
+  return best ? { topic: best.topic, pos: best.pos } : null;
+}
+
+const TRADEOFF: Record<string, Record<"high" | "low", string>> = {
+  autonomy: {
+    high: "May move ahead before getting agreement from others.",
+    low: "May hesitate to take charge without clear direction.",
+  },
+  social: {
+    high: "May rely on persuasion when specifics are needed.",
+    low: "May seem distant to people who expect more interaction.",
+  },
+  pace: {
+    high: "May resist frequent changes in priority.",
+    low: "May lose interest in slow, repetitive work.",
+  },
+  detail: {
+    high: "May be uncomfortable when expectations are loosely defined.",
+    low: "May need support with details and follow-through.",
+  },
+};
+
+function bestFitEnvironment(survey: SurveyResult): string {
+  const s = strongestTrait(survey);
+  if (!s) return "Roles with clear priorities and a mix of collaboration and independent work.";
+  switch (s.topic) {
     case "autonomy":
-      return positionFromBand(page3Band(survey.s1, "A")) === "high"
-        ? "They may push ahead without enough alignment when consensus matters."
-        : "They may hold back from leading when the role needs decisive ownership.";
+      return s.pos === "high"
+        ? "Work that rewards initiative, decisions, and visible results."
+        : "Structured teams with shared goals and explicit direction.";
     case "social":
-      return positionFromBand(page3Band(survey.s1, "B")) === "high"
-        ? "They may lean on persuasion when facts and brevity are enough."
-        : "They may seem reserved when the role needs visible relationship-building.";
+      return s.pos === "high"
+        ? "People-facing work with room to persuade and build relationships."
+        : "Focused work with clear facts and limited politics.";
+    case "pace":
+      return s.pos === "high"
+        ? "Steady pipelines where quality and follow-through matter."
+        : "Fast-moving settings with variety and tight deadlines.";
+    case "detail":
+      return s.pos === "high"
+        ? "Roles that value accuracy, procedure, and careful execution."
+        : "Big-picture work with flexibility and less rigid process.";
     default:
-      return "Weigh their natural style against the pace and collaboration the role requires.";
+      return "Work that matches their natural strengths and pace.";
   }
 }
 
+function mainStrength(survey: SurveyResult): string {
+  const s = strongestTrait(survey);
+  if (!s) return "They adapt their style to what the situation requires.";
+  const band = page3Band(survey.s1, TRAIT_ORDER.find((t) => TOPIC[t] === s.topic)!);
+  const strong = band === "strongHigh" || band === "strongLow";
+  const label =
+    s.topic === "autonomy"
+      ? "taking ownership"
+      : s.topic === "social"
+        ? "working with people"
+        : s.topic === "pace"
+          ? s.pos === "high"
+            ? "steady execution"
+            : "moving quickly"
+          : s.pos === "high"
+            ? "precision and procedure"
+            : "flexibility and big-picture focus";
+  return strong ? `Their main strength is ${label}.` : `They show a noticeable preference for ${label}.`;
+}
+
+/** V13 §5.1–5.3 */
 export function traitsOverallMeaning(survey: SurveyResult): string {
-  const open = anchorOpeningFor(survey);
-  const trade = managerTradeoff(survey);
-  const anchor = patternAnchorFor(survey.profilePattern);
+  const s = strongestTrait(survey);
+  const trade =
+    s && TRADEOFF[s.topic]?.[s.pos]
+      ? TRADEOFF[s.topic][s.pos]
+      : "Weigh their natural style against what the role demands day to day.";
   return (
-    `Describe this person for a hiring manager in plain language (not "the ${survey.profilePattern} profile"). ` +
-    `Natural style: ${open} ` +
-    `Trade-off a manager should know: ${trade} ` +
-    `Fit note: ${anchor.closing}`
+    `Best environment: ${bestFitEnvironment(survey)} ` +
+    `Main strength: ${mainStrength(survey)} ` +
+    `Trade-off for managers: ${trade}`
   );
 }
 
-export function jobOverallMeaning(shifts: PlannedParagraph[], survey: SurveyResult): string {
-  const traitShifts = shifts.filter((p) => p.id !== "overall" && p.id !== "energy");
-  const energyUp = shifts.some((p) => p.id === "energy" && p.meaning.includes("more energy"));
-  const strongCount = traitShifts.filter((p) => p.meaning.includes("considerably")).length;
+function strongShiftCount(shifts: PlannedParagraph[]): number {
+  return shifts.filter((p) => p.id !== "overall" && p.id !== "energy" && p.meaning.includes("considerably")).length;
+}
 
-  if (traitShifts.length <= 2 && strongCount === 0) {
-    return "These perceived adjustments are relatively small and likely manageable day to day.";
+function mildOnly(shifts: PlannedParagraph[]): boolean {
+  const trait = shifts.filter((p) => p.id !== "overall" && p.id !== "energy");
+  return trait.length > 0 && trait.every((p) => p.meaning.includes("somewhat"));
+}
+
+/** V13 §5.4 — same text used for Grok plan and fallback. */
+export function jobOverallMeaning(shifts: PlannedParagraph[]): string {
+  const trait = shifts.filter((p) => p.id !== "overall" && p.id !== "energy");
+  if (trait.length === 0) {
+    return "They feel their natural style already fits what the role asks, without major adjustments.";
   }
-  if (strongCount >= 2 || (energyUp && traitShifts.length >= 2)) {
-    return (
-      "Several of these adjustments are considerable; keeping them up may take ongoing effort " +
-      "and could affect comfort over time."
-    );
+  const strong = strongShiftCount(shifts);
+  if (mildOnly(shifts)) {
+    return "These adjustments are fairly small, so they are likely to be manageable. The role asks for some changes, but nothing far from how they naturally work.";
   }
-  if (energyUp) {
-    return "Using more energy than feels natural can wear on them if the role keeps that demand high.";
+  if (strong >= 2) {
+    return "The role asks for several noticeable changes from how they naturally work. Keeping them up may take ongoing effort and could affect their comfort over time.";
   }
-  const logicLow = liTier(survey.s1.L) === "low";
-  const euLow = euTier(survey.s1.eu) === "low";
-  if (logicLow && euLow) {
-    return "These role expectations ask for noticeable adjustments; sustaining them may take steady effort.";
+  if (strong === 1) {
+    return "Most of these adjustments are modest, though one stands out. Keeping up with that change may take some steady effort.";
   }
-  return "These perceived role adjustments are meaningful; managers should notice when friction or fatigue shows up.";
+  return "These adjustments are fairly small, so they are likely to be manageable. The role asks for some changes, but nothing far from how they naturally work.";
 }

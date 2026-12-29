@@ -147,6 +147,8 @@ export const text = {
       pdfSummaryPendingParagraph:
         'Summary is still being written. Download this report again in a few minutes for the full narrative.',
       narrativeRejectedSaved: 'Last rejected Grok output is stored for review (admin only).',
+      narrativePlanSaved: 'Paragraph plan sent to Grok',
+      narrativeAttemptsLog: 'Grok attempts (errors + rejected JSON)',
       traitsSummaryTitle: 'Traits Summary',
       traitsSummaryLead: (
         pattern: string,
