@@ -52,7 +52,7 @@ export function page4TableLabels(survey: SurveyResult): string[] {
   return plan.jobBehaviorSummary
     .filter((p) => p.id !== "overall")
     .map((p) => {
-      if (p.meaning.includes("temper their assertiveness")) {
+      if (p.meaning.includes("temper their assertiveness") || p.meaning.includes("still remaining strongly self-directed")) {
         return `${title(p.id)} down (still high)`;
       }
       const delta =

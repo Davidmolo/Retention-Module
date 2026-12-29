@@ -1,7 +1,7 @@
 import type { LlmNarrativeResult } from "./llmResult";
 import type { NarrativeSummary } from "./types";
 
-export type NarrativeSource = "grok" | "fallback";
+export type NarrativeSource = "grok" | "fallback" | "partial";
 
 export type NarrativeBuildResult = {
   summary: NarrativeSummary;

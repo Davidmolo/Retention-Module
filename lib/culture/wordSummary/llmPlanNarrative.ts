@@ -1,5 +1,11 @@
-import type { NarrativePlan } from "./narrativePlan";
-import { PLAN_SYSTEM_PROMPT, planRetryUserPrompt, planUserPrompt } from "./promptPlan";
+import type { NarrativePlan, PlannedParagraph } from "./narrativePlan";
+import { fallbackTextForPlanParagraph } from "./narrativePlan";
+import {
+  PLAN_SYSTEM_PROMPT,
+  planPartialRetryPrompt,
+  planRetryUserPrompt,
+  planUserPrompt,
+} from "./promptPlan";
 import type { SummaryPayload, SurveyResult } from "./types";
 import type { NarrativeSummary } from "./types";
 import { NARRATIVE_FAILURE, failureFromHttpStatus } from "./narrativeFailure";
@@ -9,12 +15,18 @@ import {
   persistNarrativeRejected,
   type NarrativeAttemptEntry,
 } from "./narrativeAttemptLog";
-import { validateNarrativeForPlan } from "./validator";
+import {
+  failedParagraphs,
+  validateNarrativeForPlan,
+  validatePlanParagraphs,
+  type ParagraphValidation,
+} from "./validator";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
 const TRANSPORT_RETRIES = 2;
 const TRANSPORT_DELAYS_MS = [2000, 8000];
-const VALIDATION_ATTEMPTS = 2;
+const VALIDATION_ATTEMPTS = 3;
+const PARTIAL_FALLBACK_MAX = 2;
 
 function grokTimeoutMs(): number {
   return Math.max(20_000, Number(process.env.XAI_REQUEST_TIMEOUT_MS) || 90_000);
@@ -33,20 +45,51 @@ function parsePlanJson(raw: string): { traitRows: IdText[]; jobRows: IdText[] } 
       traitsSummary?: IdText[];
       jobBehaviorSummary?: IdText[];
     };
-    if (!Array.isArray(o.traitsSummary) || !Array.isArray(o.jobBehaviorSummary)) return null;
-    const traitRows = o.traitsSummary.map((p) => ({
+    const traitRows = (o.traitsSummary ?? []).map((p) => ({
       id: String(p.id ?? "").trim(),
       text: String(p.text ?? "").trim(),
     }));
-    const jobRows = o.jobBehaviorSummary.map((p) => ({
+    const jobRows = (o.jobBehaviorSummary ?? []).map((p) => ({
       id: String(p.id ?? "").trim(),
       text: String(p.text ?? "").trim(),
     }));
-    if (traitRows.some((r) => !r.id || !r.text) || jobRows.some((r) => !r.id || !r.text)) return null;
+    if (traitRows.length && traitRows.some((r) => !r.id || !r.text)) return null;
+    if (jobRows.length && jobRows.some((r) => !r.id || !r.text)) return null;
+    if (!traitRows.length && !jobRows.length) return null;
     return { traitRows, jobRows };
   } catch {
     return null;
   }
+}
+
+function rowsToSummary(traitRows: IdText[], jobRows: IdText[]): NarrativeSummary {
+  return {
+    traitsSummary: traitRows.map((r) => r.text),
+    jobBehaviorSummary: jobRows.map((r) => r.text),
+  };
+}
+
+function mergeSummary(
+  base: NarrativeSummary,
+  plan: NarrativePlan,
+  traitRows: IdText[],
+  jobRows: IdText[],
+): NarrativeSummary {
+  const traits = [...base.traitsSummary];
+  const jobs = [...base.jobBehaviorSummary];
+  if (traitRows.length) {
+    traitRows.forEach((row) => {
+      const i = plan.traitsSummary.findIndex((p) => p.id === row.id);
+      if (i >= 0) traits[i] = row.text;
+    });
+  }
+  if (jobRows.length) {
+    jobRows.forEach((row) => {
+      const i = plan.jobBehaviorSummary.findIndex((p) => p.id === row.id);
+      if (i >= 0) jobs[i] = row.text;
+    });
+  }
+  return { traitsSummary: traits, jobBehaviorSummary: jobs };
 }
 
 async function fetchGrok(
@@ -74,10 +117,36 @@ async function fetchGrok(
   return { res, attempt };
 }
 
+function applyPlanFallbacks(
+  summary: NarrativeSummary,
+  plan: NarrativePlan,
+  failed: ParagraphValidation[],
+): { summary: NarrativeSummary; replacedIds: string[] } {
+  const traits = [...summary.traitsSummary];
+  const jobs = [...summary.jobBehaviorSummary];
+  const replacedIds: string[] = [];
+  for (const f of failed) {
+    const list = f.section === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
+    const pl = list[f.index];
+    if (!pl) continue;
+    const text = fallbackTextForPlanParagraph(pl);
+    if (f.section === "traitsSummary") traits[f.index] = text;
+    else jobs[f.index] = text;
+    replacedIds.push(`${f.section}:${pl.id}`);
+  }
+  return { summary: { traitsSummary: traits, jobBehaviorSummary: jobs }, replacedIds };
+}
+
+function countFailedParas(results: ParagraphValidation[]): ParagraphValidation[] {
+  return failedParagraphs(results);
+}
+
 export type PlanLlmMeta = {
   attempts: number;
   durationMs: number;
   model: string;
+  narrativeSource?: "grok" | "partial";
+  partialReplaced?: string[];
 };
 
 export async function generateNarrativeViaPlan(
@@ -110,13 +179,15 @@ export async function generateNarrativeViaPlan(
 
   let lastErrors: string[] = [];
   let lastRaw = "";
+  let bestSummary: NarrativeSummary | null = null;
+  let bestFailed: ParagraphValidation[] = [];
 
   for (let valAttempt = 0; valAttempt < VALIDATION_ATTEMPTS; valAttempt++) {
     attempts += 1;
     try {
       const body = JSON.stringify({
         model,
-        temperature: 0.3,
+        temperature: 0.35,
         max_tokens: maxTokens(),
         messages,
         response_format: { type: "json_object" },
@@ -134,21 +205,9 @@ export async function generateNarrativeViaPlan(
       const durationMs = Date.now() - started;
 
       if (!res.ok) {
-        const text = await res.text();
         const reason =
-          res.status === 400
-            ? NARRATIVE_FAILURE.HTTP_ERROR
-            : failureFromHttpStatus(res.status);
-        logNarrativeAttempt({
-          surveyId: opts?.surveyId,
-          attempt: attempts,
-          httpStatus: res.status,
-          durationMs,
-          reason,
-        });
-        if (res.status === 400 || res.status === 401 || res.status === 403) {
-          return { narrative: null, reason, attempts, durationMs, model, validationErrors: lastErrors };
-        }
+          res.status === 400 ? NARRATIVE_FAILURE.HTTP_ERROR : failureFromHttpStatus(res.status);
+        logNarrativeAttempt({ surveyId: opts?.surveyId, attempt: attempts, httpStatus: res.status, durationMs, reason });
         return { narrative: null, reason, attempts, durationMs, model, validationErrors: lastErrors };
       }
 
@@ -156,20 +215,12 @@ export async function generateNarrativeViaPlan(
         choices?: { message?: { content?: string }; finish_reason?: string }[];
         usage?: { completion_tokens?: number; prompt_tokens?: number };
       };
-      const choice = data.choices?.[0];
-      const raw = choice?.message?.content;
-      const finish = choice?.finish_reason;
+      const raw = data.choices?.[0]?.message?.content;
+      const finish = data.choices?.[0]?.finish_reason;
       if (!raw) {
-        return {
-          narrative: null,
-          reason: NARRATIVE_FAILURE.INVALID_JSON,
-          attempts,
-          durationMs,
-          model,
-        };
+        return { narrative: null, reason: NARRATIVE_FAILURE.INVALID_JSON, attempts, durationMs, model };
       }
       if (finish === "length") {
-        logNarrativeAttempt({ surveyId: opts?.surveyId, attempt: attempts, reason: NARRATIVE_FAILURE.TRUNCATED });
         return {
           narrative: null,
           reason: NARRATIVE_FAILURE.TRUNCATED,
@@ -183,23 +234,32 @@ export async function generateNarrativeViaPlan(
       lastRaw = raw;
       const parsed = parsePlanJson(raw);
       if (!parsed) {
-        return {
-          narrative: null,
-          reason: NARRATIVE_FAILURE.INVALID_JSON,
-          attempts,
-          durationMs,
-          model,
-        };
+        return { narrative: null, reason: NARRATIVE_FAILURE.INVALID_JSON, attempts, durationMs, model };
+      }
+
+      let traitRows = parsed.traitRows;
+      let jobRows = parsed.jobRows;
+      if (traitRows.length && traitRows.length !== plan.traitsSummary.length) {
+        lastErrors = [`traitsSummary count ${traitRows.length} expected ${plan.traitsSummary.length}`];
+        messages.push({ role: "assistant", content: raw });
+        messages.push({ role: "user", content: planRetryUserPrompt(lastErrors, raw) });
+        continue;
+      }
+      if (jobRows.length && jobRows.length !== plan.jobBehaviorSummary.length) {
+        lastErrors = [`jobBehaviorSummary count ${jobRows.length} expected ${plan.jobBehaviorSummary.length}`];
+        messages.push({ role: "assistant", content: raw });
+        messages.push({ role: "user", content: planRetryUserPrompt(lastErrors, raw) });
+        continue;
       }
 
       const traitIds = plan.traitsSummary.map((p) => p.id);
       const jobIds = plan.jobBehaviorSummary.map((p) => p.id);
       const idMismatch: string[] = [];
-      parsed.traitRows.forEach((row, i) => {
-        if (row.id !== traitIds[i]) idMismatch.push(`traitsSummary[${i}] id ${row.id} expected ${traitIds[i]}`);
+      traitRows.forEach((row, i) => {
+        if (row.id !== traitIds[i]) idMismatch.push(`traitsSummary[${row.id}] expected id ${traitIds[i]}`);
       });
-      parsed.jobRows.forEach((row, i) => {
-        if (row.id !== jobIds[i]) idMismatch.push(`jobBehaviorSummary[${i}] id ${row.id} expected ${jobIds[i]}`);
+      jobRows.forEach((row, i) => {
+        if (row.id !== jobIds[i]) idMismatch.push(`jobBehaviorSummary[${row.id}] expected id ${jobIds[i]}`);
       });
       if (idMismatch.length) {
         lastErrors = idMismatch;
@@ -208,12 +268,31 @@ export async function generateNarrativeViaPlan(
         continue;
       }
 
-      const summary: NarrativeSummary = {
-        traitsSummary: parsed.traitRows.map((r) => r.text),
-        jobBehaviorSummary: parsed.jobRows.map((r) => r.text),
-      };
+      if (!traitRows.length && bestSummary) {
+        const merged = mergeSummary(bestSummary, plan, [], jobRows);
+        traitRows = plan.traitsSummary.map((p, i) => ({ id: p.id, text: merged.traitsSummary[i] }));
+        jobRows = plan.jobBehaviorSummary.map((p, i) => ({ id: p.id, text: merged.jobBehaviorSummary[i] }));
+      }
+      if (!jobRows.length && bestSummary) {
+        const merged = mergeSummary(bestSummary, plan, traitRows, []);
+        traitRows = plan.traitsSummary.map((p, i) => ({ id: p.id, text: merged.traitsSummary[i] }));
+        jobRows = plan.jobBehaviorSummary.map((p, i) => ({ id: p.id, text: merged.jobBehaviorSummary[i] }));
+      }
+
+      const summary =
+        bestSummary
+          ? mergeSummary(bestSummary, plan, traitRows, jobRows)
+          : rowsToSummary(traitRows, jobRows);
+
+      if (!bestSummary) bestSummary = summary;
+
+      const paraResults = validatePlanParagraphs(summary, plan, payload, survey);
+      const failed = countFailedParas(paraResults);
+      const allErrors = paraResults.flatMap((p) => p.errors);
+      lastErrors = allErrors;
+      bestFailed = failed;
+
       const check = validateNarrativeForPlan(summary, plan, payload, survey);
-      lastErrors = check.errors;
       logNarrativeAttempt({
         surveyId: opts?.surveyId,
         attempt: attempts,
@@ -221,12 +300,10 @@ export async function generateNarrativeViaPlan(
         finishReason: finish,
         tokens: data.usage,
         validationOk: check.ok,
-        errors: check.errors.slice(0, 5),
+        errors: check.errors.slice(0, 8),
         rejectedOutput: check.ok ? undefined : raw,
       });
-      if (!check.ok && opts?.surveyId) {
-        await persistNarrativeRejected(opts.surveyId, raw);
-      }
+      if (!check.ok && opts?.surveyId) await persistNarrativeRejected(opts.surveyId, raw);
 
       if (check.ok) {
         return {
@@ -235,21 +312,56 @@ export async function generateNarrativeViaPlan(
           attempts,
           durationMs,
           model,
+          narrativeSource: "grok",
         };
       }
 
-      messages.push({ role: "assistant", content: raw });
-      messages.push({ role: "user", content: planRetryUserPrompt(check.errors, raw) });
+      const structural = paraResults.some((p) => p.id.startsWith("_count"));
+      if (structural || failed.length >= 3) {
+        bestSummary = summary;
+        messages.push({ role: "assistant", content: raw });
+        messages.push({ role: "user", content: planRetryUserPrompt(check.errors, raw) });
+        continue;
+      }
+
+      bestSummary = summary;
+      for (const section of ["traitsSummary", "jobBehaviorSummary"] as const) {
+        const sectionFailed = failed.filter((f) => f.section === section);
+        if (!sectionFailed.length) continue;
+        const plans = section === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
+        const items = sectionFailed
+          .map((f) => plans[f.index])
+          .filter(Boolean) as PlannedParagraph[];
+        const rejected = sectionFailed.map((f) => ({
+          id: plans[f.index].id,
+          text: summary[section][f.index],
+        }));
+        const errLines = sectionFailed.flatMap((f) => f.errors);
+        messages.push({
+          role: "user",
+          content: planPartialRetryPrompt(section, items, rejected, errLines),
+        });
+      }
     } catch (err) {
       const timedOut = err instanceof Error && err.name === "TimeoutError";
       const reason = timedOut ? NARRATIVE_FAILURE.TIMEOUT : NARRATIVE_FAILURE.NETWORK_ERROR;
       console.error("[wordSummary] grok fetch", err);
-      logNarrativeAttempt({
-        surveyId: opts?.surveyId,
-        attempt: attempts,
-        reason,
-        rejectedOutput: lastRaw,
-      });
+      if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
+        const patched = applyPlanFallbacks(bestSummary, plan, bestFailed);
+        const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey);
+        if (recheck.ok || bestFailed.length <= PARTIAL_FALLBACK_MAX) {
+          return {
+            narrative: patched.summary,
+            reason: "ok",
+            attempts,
+            durationMs: Date.now() - started,
+            model,
+            narrativeSource: "partial",
+            partialReplaced: patched.replacedIds,
+            validationErrors: recheck.ok ? undefined : recheck.errors,
+          };
+        }
+      }
       return {
         narrative: null,
         reason,
@@ -259,6 +371,21 @@ export async function generateNarrativeViaPlan(
         validationErrors: lastErrors.length ? lastErrors : undefined,
       };
     }
+  }
+
+  if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
+    const patched = applyPlanFallbacks(bestSummary, plan, bestFailed);
+    const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey);
+    return {
+      narrative: patched.summary,
+      reason: recheck.ok ? "ok" : NARRATIVE_FAILURE.VALIDATION_FAILED,
+      attempts,
+      durationMs: Date.now() - started,
+      model,
+      narrativeSource: "partial",
+      partialReplaced: patched.replacedIds,
+      validationErrors: recheck.ok ? undefined : recheck.errors,
+    };
   }
 
   return {

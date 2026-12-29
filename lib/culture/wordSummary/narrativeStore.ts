@@ -9,7 +9,7 @@ async function setNarrativeStatus(
   sessionId: string,
   status: NarrativeSummaryStatus,
   extra?: {
-    source?: "grok" | "fallback" | null;
+    source?: "grok" | "fallback" | "partial" | null;
     error?: string | null;
     attempts?: number | null;
     durationMs?: number | null;

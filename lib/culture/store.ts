@@ -1002,7 +1002,9 @@ function mapSession(
     traitsSummary: parseJson<string[] | null>(row.traits_summary_json, null),
     jobBehaviorSummary: parseJson<string[] | null>(row.job_behavior_summary_json, null),
     narrativeSource:
-      row.narrative_source === "grok" || row.narrative_source === "fallback"
+      row.narrative_source === "grok" ||
+        row.narrative_source === "fallback" ||
+        row.narrative_source === "partial"
         ? row.narrative_source
         : null,
     narrativeFallbackReason: row.narrative_fallback_reason ?? null,

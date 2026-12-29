@@ -38,9 +38,11 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
   const sourceLabel =
     survey.narrativeSource === "grok"
       ? copy.narrativeSourceGrok
-      : survey.narrativeSource === "fallback"
-        ? copy.narrativeSourceFallback
-        : null;
+      : survey.narrativeSource === "partial"
+        ? copy.narrativeSourcePartial
+        : survey.narrativeSource === "fallback"
+          ? copy.narrativeSourceFallback
+          : null;
 
   return (
     <>
@@ -54,9 +56,13 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
             {survey.narrativeDurationMs != null ? ` · ${survey.narrativeDurationMs}ms` : null}
           </p>
         ) : null}
-        {survey.narrativeSource === "fallback" && survey.narrativeFallbackReason ? (
+        {(survey.narrativeSource === "fallback" || survey.narrativeSource === "partial") &&
+        survey.narrativeFallbackReason ? (
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            {copy.narrativeFallbackReasonLabel}: {survey.narrativeFallbackReason}
+            {survey.narrativeSource === "partial"
+              ? copy.narrativePartialDetail
+              : copy.narrativeFallbackReasonLabel}
+            : {survey.narrativeFallbackReason}
           </p>
         ) : null}
         {survey.narrativeError && survey.narrativeSource !== "fallback" ? (

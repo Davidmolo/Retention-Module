@@ -2,8 +2,17 @@ import type { NarrativePlan } from "./narrativePlan";
 import { buildPsychometricGuide } from "./shiftFacts";
 import type { NarrativeSummary, SummaryPayload, SurveyResult } from "./types";
 import { validateNarrativePsychometrics } from "./validatePsychometrics";
+import { euTier, liTier } from "./payload";
+import { page3Band, positionFromBand } from "./narrativePlanBands";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
+
+export type ParagraphValidation = {
+  section: "traitsSummary" | "jobBehaviorSummary";
+  id: string;
+  index: number;
+  errors: string[];
+};
 
 const CHECKS: { name: string; re: RegExp }[] = [
   { name: "contains a digit", re: /\d/ },
@@ -35,7 +44,15 @@ const CHECKS: { name: string; re: RegExp }[] = [
   },
   {
     name: "scoring or instruction jargon",
-    re: /\b(\bband\b|\btier\b|absolute level|profile center|\bbaseline\b|registers? (at|lower|higher)|\bsynthesis\b|logic (vs\.?|versus) emotion|trait arrow|psychometric|payload|pronounced level|moderate degree)\b/i,
+    re: /\b(\bband\b|\btier\b|absolute level|profile center|\bbaseline\b|registers? (at|as)|\bsynthesis\b|logic (vs\.?|versus) emotion|trait arrow|psychometric|payload|pronounced level|moderate degree)\b/i,
+  },
+  {
+    name: "intensity meta label",
+    re: /\b(this (shift|adjustment) (stands out|registers)|registers as a (mild|strong)|mild demand|strong requirement)\b/i,
+  },
+  {
+    name: "filler closing",
+    re: /\b(this shows up clearly in daily workflow choices)\b/i,
   },
 ];
 
@@ -50,6 +67,24 @@ function sentenceCount(text: string): number {
   return Math.max(parts.length, 1);
 }
 
+function paragraphErrors(label: string, id: string, index: number, p: string): string[] {
+  const errors: string[] = [];
+  const tag = `${label}[${id}]`;
+  if (typeof p !== "string" || wordCount(p) < 20) {
+    errors.push(`${tag} is empty or under 20 words.`);
+    return errors;
+  }
+  if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
+  const sentences = sentenceCount(p);
+  if (sentences < 2 || sentences > 4) {
+    errors.push(`${tag} must be 2 to 4 sentences (got ${sentences}).`);
+  }
+  for (const c of CHECKS) {
+    if (c.re.test(p)) errors.push(`${tag} ${c.name}.`);
+  }
+  return errors;
+}
+
 export function validateNarrativeSummary(o: unknown): ValidationResult {
   const errors: string[] = [];
   const s = o as Partial<NarrativeSummary> | null;
@@ -59,22 +94,10 @@ export function validateNarrativeSummary(o: unknown): ValidationResult {
   const t = s.traitsSummary;
   const j = s.jobBehaviorSummary;
   if (t.length < 7 || t.length > 9) errors.push(`traitsSummary must have 7 to 9 paragraphs (got ${t.length}).`);
-  if (j.length < 5 || j.length > 8) errors.push(`jobBehaviorSummary must have 5 to 8 paragraphs (got ${j.length}).`);
+  if (j.length < 1 || j.length > 12) errors.push(`jobBehaviorSummary must have 1 to 12 paragraphs (got ${j.length}).`);
 
-  const scan = (label: string, paras: unknown[]) =>
-    paras.forEach((p, i) => {
-      if (typeof p !== "string" || p.trim().split(/\s+/).length < 12) {
-        errors.push(`${label}[${i}] is empty or too short.`);
-        return;
-      }
-      const sentences = sentenceCount(p);
-      if (sentences < 2 || sentences > 4) {
-        errors.push(`${label}[${i}] must be 2 to 4 sentences (got ${sentences}).`);
-      }
-      for (const c of CHECKS) if (c.re.test(p)) errors.push(`${label}[${i}] ${c.name}.`);
-    });
-  scan("traitsSummary", t);
-  scan("jobBehaviorSummary", j);
+  t.forEach((p, i) => errors.push(...paragraphErrors("traitsSummary", String(i), i, String(p))));
+  j.forEach((p, i) => errors.push(...paragraphErrors("jobBehaviorSummary", String(i), i, String(p))));
   return { ok: errors.length === 0, errors };
 }
 
@@ -92,84 +115,35 @@ export function validateNarrativeForSurvey(
   };
 }
 
-export function validateNarrativeForPlan(
-  summary: NarrativeSummary,
-  plan: NarrativePlan,
-  payload: SummaryPayload,
-  survey: SurveyResult,
-): ValidationResult {
-  const errors: string[] = [];
-  const traitIds = plan.traitsSummary.map((p) => p.id);
-  const jobIds = plan.jobBehaviorSummary.map((p) => p.id);
-
-  if (summary.traitsSummary.length !== traitIds.length) {
-    errors.push(`traitsSummary must have ${traitIds.length} paragraphs (got ${summary.traitsSummary.length}).`);
+function oppositeLogicError(text: string, tier: "low" | "moderate" | "high"): string | null {
+  if (tier === "low" && /\b(balanced between facts and feelings|objective and fact-led|detached)\b/i.test(text)) {
+    return "logic: low Logic must not sound objective or balanced.";
   }
-  if (summary.jobBehaviorSummary.length !== jobIds.length) {
-    errors.push(`jobBehaviorSummary must have ${jobIds.length} paragraphs (got ${summary.jobBehaviorSummary.length}).`);
+  if (tier === "high" && /\b(feeling-led|empathy-led|guided by feelings)\b/i.test(text)) {
+    return "logic: high Logic must not sound feeling-led.";
   }
-
-  const scanPlan = (label: string, paras: string[]) => {
-    paras.forEach((p, i) => {
-      if (typeof p !== "string" || wordCount(p) < 25) {
-        errors.push(`${label}[${i}] is empty or under 25 words.`);
-        return;
-      }
-      if (wordCount(p) > 80) {
-        errors.push(`${label}[${i}] exceeds 80 words.`);
-      }
-      const sentences = sentenceCount(p);
-      if (sentences < 2 || sentences > 4) {
-        errors.push(`${label}[${i}] must be 2 to 4 sentences (got ${sentences}).`);
-      }
-      for (const c of CHECKS) if (c.re.test(p)) errors.push(`${label}[${i}] ${c.name}.`);
-    });
-  };
-  scanPlan("traitsSummary", summary.traitsSummary);
-  scanPlan("jobBehaviorSummary", summary.jobBehaviorSummary);
-
-  const traitsWords = summary.traitsSummary.reduce((n, p) => n + wordCount(p), 0);
-  const jobWords = summary.jobBehaviorSummary.reduce((n, p) => n + wordCount(p), 0);
-  if (traitsWords > 420) errors.push(`traitsSummary page exceeds ~420 words (${traitsWords}).`);
-  if (jobWords > 420) errors.push(`jobBehaviorSummary page exceeds ~420 words (${jobWords}).`);
-
-  errors.push(...validatePlanDirections(summary, plan, survey));
-  errors.push(...validateJobShiftDirections(summary, plan));
-
-  if (process.env.CULTURE_NARRATIVE_LEGACY_PSYCH_CHECK === "1") {
-    const guide = buildPsychometricGuide(survey);
-    const psych = validateNarrativePsychometrics(summary, guide, payload);
-    errors.push(...psych.errors);
-  }
-
-  return { ok: errors.length === 0, errors };
+  return null;
 }
 
-function validatePlanDirections(
-  summary: NarrativeSummary,
-  plan: NarrativePlan,
-  survey: SurveyResult,
-): string[] {
+/** V12 §7.3 — only clear opposite statements, allow contrast clauses. */
+function validatePlanDirections(summary: NarrativeSummary, plan: NarrativePlan, survey: SurveyResult): string[] {
   const errors: string[] = [];
-  const logicPara = summary.traitsSummary[plan.traitsSummary.findIndex((p) => p.id === "logic")];
-  if (logicPara) {
-    const tier = survey.s1.L <= 3 ? "low" : survey.s1.L >= 7 ? "high" : "moderate";
-    if (tier === "low" && /\b(balanced|objective|fact-led|detached)\b/i.test(logicPara)) {
-      errors.push("traitsSummary logic: low Logic must not be called balanced or objective.");
-    }
-    if (tier === "high" && /\b(feeling-led|empathy-led|sensitive to people)\b/i.test(logicPara)) {
-      errors.push("traitsSummary logic: high Logic must not sound feeling-led.");
-    }
+  const logicIdx = plan.traitsSummary.findIndex((p) => p.id === "logic");
+  if (logicIdx >= 0) {
+    const text = summary.traitsSummary[logicIdx];
+    const tier = liTier(survey.s1.L);
+    const msg = oppositeLogicError(text, tier);
+    if (msg) errors.push(`traitsSummary[logic] ${msg}`);
   }
-  const pacePara = summary.traitsSummary[plan.traitsSummary.findIndex((p) => p.id === "pace")];
-  if (pacePara) {
-    const rel = survey.s1.C - (survey.s1.A + survey.s1.B + survey.s1.C + survey.s1.D) / 4;
-    if (rel >= 0.5 && /\b(urgent|fast-paced|quick pace)\b/i.test(pacePara)) {
-      errors.push("traitsSummary pace: high Pace must not sound urgent or fast.");
-    }
-    if (rel <= -0.5 && /\b(patient|methodical|steady pace)\b/i.test(pacePara)) {
-      errors.push("traitsSummary pace: low Pace must not sound patient or methodical.");
-    }
+  const paceIdx = plan.traitsSummary.findIndex((p) => p.id === "pace");
+  if (paceIdx >= 0) {
+    const text = summary.traitsSummary[paceIdx];
+    const band = page3Band(survey.s1, "C");
+    const pos = positionFromBand(band);
+    const contra =
+      (pos === "high" && /\b(prefers a fast pace|quick pace|urgent pace)\b/i.test(text) && !/\brather than\b/i.test(text)) ||
+      (pos === "low" && /\b(patient and steady|slow, methodical)\b/i.test(text) && !/\brather than\b/i.test(text));
+    if (contra) errors.push("traitsSummary[pace] direction contradicts planned pace position.");
   }
   return errors;
 }
@@ -181,20 +155,126 @@ function validateJobShiftDirections(summary: NarrativeSummary, plan: NarrativePl
     const idx = plan.jobBehaviorSummary.findIndex((p) => p.id === item.id);
     const text = summary.jobBehaviorSummary[idx];
     if (!text) continue;
-    const up = item.meaning.includes("more ") || item.meaning.includes("more,") || item.meaning.includes("requires them to be more");
-    const down = item.meaning.includes("hold back") || item.meaning.includes("less ") || item.meaning.includes("temper their");
-    if (item.id === "pace" && up && /\b(urgent|faster|quick)\b/i.test(text)) {
-      errors.push("jobBehaviorSummary pace up must describe steadier/methodical tone, not urgent.");
+  const allowsContrast = /\b(rather than|instead of|over |dislikes?|not )\b/i.test(text);
+    if (item.id === "pace" && item.meaning.includes("slower") && /\b(urgent|faster|quick pace)\b/i.test(text) && !allowsContrast) {
+      errors.push("jobBehaviorSummary[pace] up must describe steadier pace, not urgent.");
     }
-    if (item.id === "pace" && item.meaning.includes("faster") && /\b(steady|methodical|patient)\b/i.test(text)) {
-      errors.push("jobBehaviorSummary pace down must describe faster/urgent tone, not steady.");
+    if (item.id === "pace" && item.meaning.includes("faster") && /\b(steady, methodical|patient pace)\b/i.test(text) && !allowsContrast) {
+      errors.push("jobBehaviorSummary[pace] down must describe faster pace, not steady.");
     }
-    if (item.id === "logic" && down && /\b(objective|detached|fact-led)\b/i.test(text)) {
-      errors.push("jobBehaviorSummary logic down must not sound objective.");
+    if (item.id === "logic" && item.meaning.includes("more emotion") && /\b(detached and objective|fact-led)\b/i.test(text) && !allowsContrast) {
+      errors.push("jobBehaviorSummary[logic] down must not sound objective.");
     }
-    if (item.id === "logic" && up && /\b(feeling|sensitive|empathy)\b/i.test(text)) {
-      errors.push("jobBehaviorSummary logic up must not sound feeling-led.");
+    if (item.id === "logic" && item.meaning.includes("more detached") && /\b(feeling-led|sensitive to people)\b/i.test(text) && !allowsContrast) {
+      errors.push("jobBehaviorSummary[logic] up must not sound feeling-led.");
+    }
+    if (item.id === "energy" && item.meaning.includes("less drive") && /\b(stamina|tiring|tires)\b/i.test(text)) {
+      errors.push("jobBehaviorSummary[energy] down must not mention stamina or tiring (V12 §5.1).");
     }
   }
   return errors;
+}
+
+export function validateNarrativeForPlan(
+  summary: NarrativeSummary,
+  plan: NarrativePlan,
+  payload: SummaryPayload,
+  survey: SurveyResult,
+): ValidationResult {
+  const paragraphResults = validatePlanParagraphs(summary, plan, payload, survey);
+  const errors = paragraphResults.flatMap((p) => p.errors);
+  return { ok: errors.length === 0, errors };
+}
+
+export function validatePlanParagraphs(
+  summary: NarrativeSummary,
+  plan: NarrativePlan,
+  payload: SummaryPayload,
+  survey: SurveyResult,
+): ParagraphValidation[] {
+  const out: ParagraphValidation[] = [];
+  const pushSection = (
+    section: "traitsSummary" | "jobBehaviorSummary",
+    plans: NarrativePlan["traitsSummary"],
+    paras: string[],
+  ) => {
+    plans.forEach((pl, index) => {
+      const p = paras[index] ?? "";
+      const local = paragraphErrors(section, pl.id, index, p);
+      out.push({ section, id: pl.id, index, errors: local });
+    });
+  };
+
+  if (summary.traitsSummary.length !== plan.traitsSummary.length) {
+    out.push({
+      section: "traitsSummary",
+      id: "_count",
+      index: -1,
+      errors: [`traitsSummary must have ${plan.traitsSummary.length} paragraphs (got ${summary.traitsSummary.length}).`],
+    });
+  }
+  if (summary.jobBehaviorSummary.length !== plan.jobBehaviorSummary.length) {
+    out.push({
+      section: "jobBehaviorSummary",
+      id: "_count",
+      index: -1,
+      errors: [
+        `jobBehaviorSummary must have ${plan.jobBehaviorSummary.length} paragraphs (got ${summary.jobBehaviorSummary.length}).`,
+      ],
+    });
+  }
+
+  pushSection("traitsSummary", plan.traitsSummary, summary.traitsSummary);
+  pushSection("jobBehaviorSummary", plan.jobBehaviorSummary, summary.jobBehaviorSummary);
+
+  const traitsWords = summary.traitsSummary.reduce((n, p) => n + wordCount(p), 0);
+  const jobWords = summary.jobBehaviorSummary.reduce((n, p) => n + wordCount(p), 0);
+  if (traitsWords > 450) {
+    out.push({
+      section: "traitsSummary",
+      id: "_page",
+      index: -1,
+      errors: [`traitsSummary page exceeds 450 words (${traitsWords}); shorten on retry.`],
+    });
+  }
+  if (jobWords > 450) {
+    out.push({
+      section: "jobBehaviorSummary",
+      id: "_page",
+      index: -1,
+      errors: [`jobBehaviorSummary page exceeds 450 words (${jobWords}); shorten on retry.`],
+    });
+  }
+
+  const direction = [...validatePlanDirections(summary, plan, survey), ...validateJobShiftDirections(summary, plan)];
+  for (const e of direction) {
+    const m = e.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);
+    if (m) {
+      const existing = out.find((x) => x.section === m[1] && x.id === m[2]);
+      if (existing) existing.errors.push(e);
+      else
+        out.push({
+          section: m[1] as "traitsSummary" | "jobBehaviorSummary",
+          id: m[2],
+          index: -1,
+          errors: [e],
+        });
+    } else {
+      out.push({ section: "traitsSummary", id: "_direction", index: -1, errors: [e] });
+    }
+  }
+
+  if (process.env.CULTURE_NARRATIVE_LEGACY_PSYCH_CHECK === "1") {
+    const guide = buildPsychometricGuide(survey);
+    const psych = validateNarrativePsychometrics(summary, guide, payload);
+    if (psych.errors.length) {
+      out.push({ section: "traitsSummary", id: "_psych", index: -1, errors: psych.errors });
+    }
+  }
+
+  return out;
+}
+
+export function failedParagraphs(results: ParagraphValidation[]): ParagraphValidation[] {
+  return results.filter((p) => p.errors.length > 0 && !p.id.startsWith("_"));
 }

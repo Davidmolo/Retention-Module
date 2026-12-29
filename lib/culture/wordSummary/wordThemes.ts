@@ -2,34 +2,55 @@ import { nuanceOf } from "./flavors";
 import type { PlanStrength } from "./narrativePlan";
 import type { SurveyResult, Tier } from "./types";
 
+/** V12 §4.8 — behavior descriptions (Grok must rephrase; not copy verbatim every time). */
 const TAG_THEMES: Record<string, string> = {
   riskTaking: "willing to take risks",
-  authority: "comfort taking the lead",
-  conviction: "firm convictions",
-  selfDirected: "self-reliant",
-  drive: "ambitious drive",
-  confidence: "quiet confidence",
-  outgoing: "outgoing with people",
-  warm: "warm and likable",
-  supportive: "supportive with others",
-  patient: "patient and steady",
-  steady: "steady follow-through",
-  calm: "calm under pressure",
-  restless: "restless for change",
-  impulsive: "acts on impulse",
-  precise: "attention to detail",
+  authority: "comfortable directing others",
+  conviction: "holds firm convictions",
+  selfDirected: "confident and self-reliant",
+  drive: "keeps pushing until the goal is reached",
+  confidence: "confident and self-reliant",
+  outgoing: "enjoys being around groups of people",
+  warm: "warm and easy to like",
+  supportive: "attentive to and supportive of others",
+  patient: "patient and unhurried",
+  steady: "steady and predictable",
+  calm: "calm and even-tempered",
+  restless: "prefers variety and change",
+  impulsive: "acts quickly on impulse",
+  precise: "precise and exacting",
   thorough: "thorough and careful",
-  orderly: "organized approach",
-  imaginative: "imaginative thinking",
-  analytical: "analytical thinking",
-  curious: "curious and observant",
+  orderly: "organized and orderly",
+  imaginative: "enjoys inventing and trying new ideas",
+  analytical: "analytical and well informed",
+  curious: "curious and perceptive",
+  attuned: "attentive to others",
+  formal: "respects rules and discipline",
+  ruleBound: "respects rules and discipline",
+  compliant: "respects rules and discipline",
+  traditional: "prefers established, traditional ways",
+  cautious: "careful about risk and resources",
+  careful: "thorough and careful",
 };
 
 const UNSCORED_MAP: Record<string, string[]> = {
   decisive: ["autonomy"],
   dogmatic: ["autonomy"],
+  individualistic: ["autonomy"],
+  loquacious: ["social"],
+  polished: ["social"],
+  lingering: ["pace"],
+  nonchalant: ["pace"],
+  unconcerned: ["pace"],
   impulsive: ["pace"],
-  observant: ["detail", "ingenuity"],
+  fastidious: ["detail"],
+  pedantic: ["detail"],
+  diligent: ["detail"],
+  prudent: ["detail"],
+  observant: ["ingenuity"],
+  resourceful: ["ingenuity"],
+  idealistic: ["ingenuity"],
+  pessimistic: ["logic"],
 };
 
 const BANNED = /\b(frail|gullible|nit picky|nit-picky)\b/i;
@@ -128,7 +149,14 @@ function pickThemes(words: string[]): { themes: string[]; exampleWords: string[]
     }
   }
 
-  const top = [...themeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+  const ingenuityFirst = (a: string, b: string) => {
+    const rank = (t: string) =>
+      t.includes("invent") || t.includes("curious") ? 0 : t.includes("analytical") ? 2 : 1;
+    return rank(a) - rank(b);
+  };
+  const top = [...themeCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || ingenuityFirst(a[0], b[0]))
+    .slice(0, 2);
   const themes = top.map(([t]) => t);
   const exampleWords = themes.flatMap((t) => (themeWords.get(t) ?? []).slice(0, 2)).slice(0, 4);
   return { themes, exampleWords };

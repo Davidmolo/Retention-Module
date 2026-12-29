@@ -26,10 +26,13 @@ export async function buildWordDrivenNarrativeWithMeta(
 
   const llm = await generateNarrativeViaPlan(plan, result, payload, { surveyId: opts?.surveyId });
   if (llm.narrative) {
+    const source = llm.narrativeSource === "partial" ? "partial" : "grok";
+    const partialNote =
+      llm.partialReplaced?.length ? `partial_replaced=${llm.partialReplaced.join(",")}` : null;
     return {
       summary: llm.narrative,
-      source: "grok",
-      fallbackReason: null,
+      source,
+      fallbackReason: partialNote,
       attempts: llm.attempts,
       durationMs: llm.durationMs,
       model: llm.model,

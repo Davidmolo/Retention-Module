@@ -133,6 +133,8 @@ export const text = {
       ],
       narrativeSourceSectionTitle: 'Summary source',
       narrativeSourceGrok: 'Page 3–4 summary: Grok AI',
+      narrativeSourcePartial: 'Page 3–4 summary: Grok AI (partly fallback)',
+      narrativePartialDetail: 'Mixed paragraphs',
       narrativeSourceFallback: 'Page 3–4 summary: template fallback',
       narrativeFallbackReasonLabel: 'Fallback reason',
       narrativeStatusLabel: 'Summary status',
