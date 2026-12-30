@@ -4,7 +4,10 @@ import { JOB_SHIFT_MENTION_THRESHOLD } from "./shiftFacts";
 import type { SectionScores, SummaryPayload, SurveyResult, Trait } from "./types";
 import { fallbackJobParagraphById } from "./fallbackJob";
 import { fallbackTraitParagraphById } from "./fallbackTraits";
-import { meaningWithThemes, themesForParagraph } from "./wordThemes";
+import { weavePage3Themes, weavePage4Themes } from "./themeMap";
+import { themesForParagraph } from "./wordThemes";
+import { page3Supporting, page4Supporting } from "./planSupportingPoints";
+import { openingHintForIndex } from "./planOpeningStyles";
 import {
   AUTONOMY_DOWN_STILL_HIGH,
   ENERGY_MEANINGS,
@@ -25,9 +28,10 @@ export type PlannedParagraph = {
   meaning: string;
   /** Internal only — not sent to Grok (V12 §3.1). */
   strength?: PlanStrength;
+  /** Admin / debug only (V14 §2.3). */
   themes?: string[];
-  exampleWords?: string[];
-  naturalMeaning?: string;
+  /** Grok instruction (V14 §5.2). */
+  openingHint?: string;
 };
 
 export type NarrativePlan = {
@@ -63,15 +67,38 @@ function scoredWordCount(survey: SurveyResult): number {
   return scales.reduce((n, k) => n + (survey.s1Words[k]?.length ?? 0), 0);
 }
 
-function attachThemes(
+function applyPage3Content(
   item: PlannedParagraph,
   base: string,
-  tw: { themes: string[]; exampleWords: string[] },
+  tw: { themes: string[] },
+  topic: string,
+  trait: Trait,
+  survey: SurveyResult,
+  sparse: boolean,
 ): void {
-  item.meaning = meaningWithThemes(base, tw.themes);
-  if (tw.themes.length) {
+  if (!sparse && tw.themes.length) {
+    item.meaning = weavePage3Themes(base, tw.themes);
     item.themes = tw.themes;
-    item.exampleWords = tw.exampleWords;
+  } else {
+    const extra = page3Supporting(topic, survey.s1, trait);
+    item.meaning = extra ? `${base.trim()} ${extra}`.trim() : base.trim();
+  }
+}
+
+function applyPage4Content(
+  item: PlannedParagraph,
+  base: string,
+  tw: { themes: string[] },
+  topic: string,
+  dir: "up" | "down",
+  sparse: boolean,
+): void {
+  if (!sparse && tw.themes.length) {
+    item.meaning = weavePage4Themes(base, tw.themes);
+    item.themes = tw.themes;
+  } else {
+    const extra = page4Supporting(topic, dir);
+    item.meaning = extra ? `${base.trim()} ${extra}`.trim() : base.trim();
   }
 }
 
@@ -85,59 +112,77 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
   const sparseWords = scoredWordCount(survey) < 12;
   const traitsSummary: PlannedParagraph[] = [];
 
+  let page3Index = 0;
   for (const t of PAGE3_TRAIT_ORDER) {
     const topic = TRAIT_TOPIC[t] as keyof typeof PAGE3_ABCD;
     const band = page3Band(survey.s1, t);
+    const base = page3Meaning(topic, survey);
     const item: PlannedParagraph = {
       id: topic,
-      meaning: page3Meaning(topic, survey),
+      meaning: base,
       strength:
         band === "strongHigh" || band === "strongLow"
           ? "strong"
           : band === "moderateHigh" || band === "moderateLow"
             ? "moderate"
             : undefined,
+      openingHint: openingHintForIndex(page3Index),
     };
-    if (!sparseWords) {
-      const pos = positionFromBand(band);
-      const tw = themesForParagraph({
-        page: 3,
-        topic,
-        position: pos,
-        survey,
-        ingenuityTier: topic === "ingenuity" ? liTier(survey.s1.I) : undefined,
-        logicTier: topic === "logic" ? liTier(survey.s1.L) : undefined,
-      });
-      attachThemes(item, item.meaning, tw);
-    }
+    page3Index += 1;
+    const pos = positionFromBand(band);
+    const tw = themesForParagraph({
+      page: 3,
+      topic,
+      position: pos,
+      survey,
+      ingenuityTier: topic === "ingenuity" ? liTier(survey.s1.I) : undefined,
+      logicTier: topic === "logic" ? liTier(survey.s1.L) : undefined,
+    });
+    applyPage3Content(item, base, tw, topic, t, survey, sparseWords);
     traitsSummary.push(item);
   }
 
-  traitsSummary.push({ id: "energy", meaning: ENERGY_MEANINGS[euTier(survey.s1.eu)] });
+  const energyBase = ENERGY_MEANINGS[euTier(survey.s1.eu)];
+  traitsSummary.push({
+    id: "energy",
+    meaning: `${energyBase.trim()} ${page3Supporting("energy", survey.s1, "A") ?? ""}`.trim(),
+    openingHint: openingHintForIndex(page3Index++),
+  });
 
   const logicTier = liTier(survey.s1.L);
-  const logicPara: PlannedParagraph = { id: "logic", meaning: LOGIC_MEANINGS[logicTier] };
-  if (!sparseWords && logicTier === "low") {
-    const tw = themesForParagraph({ page: 3, topic: "logic", logicTier, survey });
-    attachThemes(logicPara, logicPara.meaning, tw);
-  }
+  const logicPara: PlannedParagraph = {
+    id: "logic",
+    meaning: LOGIC_MEANINGS[logicTier],
+    openingHint: openingHintForIndex(page3Index++),
+  };
+  const twLogic = themesForParagraph({ page: 3, topic: "logic", logicTier, survey });
+  applyPage3Content(logicPara, logicPara.meaning, twLogic, "logic", "L", survey, sparseWords);
   traitsSummary.push(logicPara);
 
   const ingenuityTier = liTier(survey.s1.I);
   const ingenuityPara: PlannedParagraph = {
     id: "ingenuity",
     meaning: INGENUITY_MEANINGS[ingenuityTier],
+    openingHint: openingHintForIndex(page3Index++),
   };
-  if (!sparseWords && ingenuityTier !== "low") {
-    const tw = themesForParagraph({ page: 3, topic: "ingenuity", ingenuityTier, survey });
-    attachThemes(ingenuityPara, ingenuityPara.meaning, tw);
-  }
+  const twIng = themesForParagraph({
+    page: 3,
+    topic: "ingenuity",
+    ingenuityTier,
+    survey,
+  });
+  applyPage3Content(ingenuityPara, ingenuityPara.meaning, twIng, "ingenuity", "I", survey, sparseWords);
   traitsSummary.push(ingenuityPara);
 
-  traitsSummary.push({ id: "overall", meaning: traitsOverallMeaning(survey) });
+  traitsSummary.push({
+    id: "overall",
+    meaning: traitsOverallMeaning(survey),
+    openingHint: openingHintForIndex(page3Index),
+  });
 
   const traitShifts: { absDelta: number; paragraph: PlannedParagraph }[] = [];
   let energyParagraph: PlannedParagraph | null = null;
+  let jobIndex = 0;
 
   for (const t of ["A", "B", "C", "D"] as Trait[]) {
     const topic = TRAIT_TOPIC[t];
@@ -149,11 +194,15 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     if (topic === "autonomy" && dir === "down" && positionFromBand(page3Band(survey.s1, "A")) === "high") {
       if (s2RelativeHigh(survey.s2, "A")) meaning = AUTONOMY_DOWN_STILL_HIGH;
     }
-    const para: PlannedParagraph = { id: topic, meaning, strength: shiftStrength(abs) };
-    if (!sparseWords) {
-      const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
-      attachThemes(para, meaning, tw);
-    }
+    const para: PlannedParagraph = {
+      id: topic,
+      meaning,
+      strength: shiftStrength(abs),
+      openingHint: openingHintForIndex(jobIndex++),
+    };
+    if (meaning === AUTONOMY_DOWN_STILL_HIGH) para.strength = "strong";
+    const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
+    applyPage4Content(para, meaning, tw, topic, dir, sparseWords);
     traitShifts.push({ absDelta: abs, paragraph: para });
   }
 
@@ -164,20 +213,26 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     const dir = delta > 0 ? "up" : "down";
     const abs = Math.abs(delta);
     const meaning = jobShiftMeaning(topic, dir, shiftIntensity(abs));
-    const para: PlannedParagraph = { id: topic, meaning, strength: shiftStrength(abs) };
-    if (!sparseWords) {
-      const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
-      attachThemes(para, meaning, tw);
-    }
+    const para: PlannedParagraph = {
+      id: topic,
+      meaning,
+      strength: shiftStrength(abs),
+      openingHint: openingHintForIndex(jobIndex++),
+    };
+    const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
+    applyPage4Content(para, meaning, tw, topic, dir, sparseWords);
     traitShifts.push({ absDelta: abs, paragraph: para });
   }
 
   const euShift = energyShift(survey.s2.eu - survey.s1.eu);
   if (euShift !== "steady") {
-    energyParagraph = {
+    const dir = euShift === "higher" ? "up" : "down";
+    const base = euShift === "higher" ? ENERGY_SHIFT_UP : ENERGY_SHIFT_DOWN;
+  energyParagraph = {
       id: "energy",
-      meaning: euShift === "higher" ? ENERGY_SHIFT_UP : ENERGY_SHIFT_DOWN,
+      meaning: `${base.trim()} ${page4Supporting("energy", dir) ?? ""}`.trim(),
       strength: shiftStrength(Math.abs(survey.s2.eu - survey.s1.eu)),
+      openingHint: openingHintForIndex(jobIndex++),
     };
   }
 
@@ -194,7 +249,8 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
   } else {
     jobBehaviorSummary.push({
       id: "overall",
-      meaning: jobOverallMeaning(jobBehaviorSummary),
+      meaning: jobOverallMeaning(traitShifts),
+      openingHint: openingHintForIndex(jobIndex),
     });
   }
 

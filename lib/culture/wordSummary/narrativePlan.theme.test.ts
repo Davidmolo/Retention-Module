@@ -129,8 +129,13 @@ const cases: {
       paraId: "logic",
       s1Skip: [],
       s1Extra: [],
-      s2Extra: [slotId("Cynical", 2), slotId("Anxious", 2)],
-      expect: ["can be doubtful or slow to commit", "can feel uneasy or discouraged"],
+      s2Extra: [
+        slotId("Emotional", 2),
+        slotId("Sentimental", 2),
+        slotId("Moody", 2),
+        slotId("Anxious", 2),
+      ],
+      expect: ["emotionally responsive", "their mood can change quickly"],
     },
   ];
 

@@ -1,7 +1,9 @@
-import { center } from "./payload";
-import { page3Band, positionFromBand } from "./narrativePlanBands";
+import { patternAnchorFor } from "./patternAnchors";
 import type { PlannedParagraph } from "./narrativePlan";
-import type { SurveyResult, Trait } from "./types";
+import type { SurveyResult } from "./types";
+import { page3Band, positionFromBand } from "./narrativePlanBands";
+import { center } from "./payload";
+import type { Trait } from "./types";
 
 const TOPIC: Record<Trait, string> = { A: "autonomy", B: "social", C: "pace", D: "detail" };
 const TRAIT_ORDER: Trait[] = ["A", "C", "B", "D"];
@@ -37,89 +39,68 @@ const TRADEOFF: Record<string, Record<"high" | "low", string>> = {
   },
 };
 
-function bestFitEnvironment(survey: SurveyResult): string {
-  const s = strongestTrait(survey);
-  if (!s) return "Roles with clear priorities and a mix of collaboration and independent work.";
-  switch (s.topic) {
-    case "autonomy":
-      return s.pos === "high"
-        ? "Work that rewards initiative, decisions, and visible results."
-        : "Structured teams with shared goals and explicit direction.";
-    case "social":
-      return s.pos === "high"
-        ? "People-facing work with room to persuade and build relationships."
-        : "Focused work with clear facts and limited politics.";
-    case "pace":
-      return s.pos === "high"
-        ? "Steady pipelines where quality and follow-through matter."
-        : "Fast-moving settings with variety and tight deadlines.";
-    case "detail":
-      return s.pos === "high"
-        ? "Roles that value accuracy, procedure, and careful execution."
-        : "Big-picture work with flexibility and less rigid process.";
-    default:
-      return "Work that matches their natural strengths and pace.";
-  }
-}
-
-function mainStrength(survey: SurveyResult): string {
-  const s = strongestTrait(survey);
-  if (!s) return "They adapt their style to what the situation requires.";
-  const band = page3Band(survey.s1, TRAIT_ORDER.find((t) => TOPIC[t] === s.topic)!);
-  const strong = band === "strongHigh" || band === "strongLow";
-  const label =
-    s.topic === "autonomy"
-      ? "taking ownership"
-      : s.topic === "social"
-        ? "working with people"
-        : s.topic === "pace"
-          ? s.pos === "high"
-            ? "steady execution"
-            : "moving quickly"
-          : s.pos === "high"
-            ? "precision and procedure"
-            : "flexibility and big-picture focus";
-  return strong ? `Their main strength is ${label}.` : `They show a noticeable preference for ${label}.`;
-}
-
-/** V13 §5.1–5.3 */
+/** V14 §4.1–4.4 — pattern anchor env + strength; V13 trade-off table. */
 export function traitsOverallMeaning(survey: SurveyResult): string {
+  const anchor = patternAnchorFor(survey.profilePattern);
+  let env = anchor.opening.trim().replace(/\.$/, "");
+  env = env.replace(/Steady pipelines where/i, "Steady, predictable work where");
+  const strengthLine = anchor.closing.trim().replace(/\.$/, "");
   const s = strongestTrait(survey);
   const trade =
     s && TRADEOFF[s.topic]?.[s.pos]
       ? TRADEOFF[s.topic][s.pos]
       : "Weigh their natural style against what the role demands day to day.";
-  return (
-    `Best environment: ${bestFitEnvironment(survey)} ` +
-    `Main strength: ${mainStrength(survey)} ` +
-    `Trade-off for managers: ${trade}`
-  );
+  return `${env}. Their strength is taking ownership in work that suits this pattern; ${strengthLine.charAt(0).toLowerCase() + strengthLine.slice(1)}. ${trade}`;
 }
 
-function strongShiftCount(shifts: PlannedParagraph[]): number {
-  return shifts.filter((p) => p.id !== "overall" && p.id !== "energy" && p.meaning.includes("considerably")).length;
+export type JobShiftMeta = { paragraph: PlannedParagraph; absDelta: number };
+
+const BIGGEST_LABEL: Record<string, { up: string; down: string }> = {
+  autonomy: { up: "taking the lead", down: "sharing decisions more" },
+  social: { up: "being more outgoing and persuasive", down: "being more factual and less persuasive" },
+  pace: { up: "slowing to a steadier pace", down: "moving faster when priorities change" },
+  detail: { up: "following detail and procedure more closely", down: "tolerating more ambiguity" },
+  logic: { up: "staying more objective", down: "handling people's feelings with more care" },
+  ingenuity: { up: "trying new approaches", down: "sticking with established methods" },
+  energy: { up: "stretching their energy further", down: "using less drive than usual" },
+};
+
+function strongCount(paras: PlannedParagraph[]): number {
+  return paras.filter((p) => p.id !== "overall" && p.id !== "energy" && p.strength === "strong").length;
 }
 
-function mildOnly(shifts: PlannedParagraph[]): boolean {
-  const trait = shifts.filter((p) => p.id !== "overall" && p.id !== "energy");
-  return trait.length > 0 && trait.every((p) => p.meaning.includes("somewhat"));
+function biggestShiftLabel(meta: JobShiftMeta[]): string | null {
+  const ranked = meta
+    .filter((m) => m.paragraph.id !== "overall" && m.paragraph.id !== "energy")
+    .sort((a, b) => b.absDelta - a.absDelta);
+  const top = ranked[0];
+  if (!top) return null;
+  const id = top.paragraph.id;
+  const up = top.paragraph.meaning.includes("more ") || top.paragraph.meaning.includes("considerably more");
+  const down = top.paragraph.meaning.includes("less ") || top.paragraph.meaning.includes("cooperative");
+  const dir = down && !up ? "down" : "up";
+  const label = BIGGEST_LABEL[id]?.[dir];
+  return label ? `The biggest change is ${label}.` : null;
 }
 
-/** V13 §5.4 — same text used for Grok plan and fallback. */
-export function jobOverallMeaning(shifts: PlannedParagraph[]): string {
-  const trait = shifts.filter((p) => p.id !== "overall" && p.id !== "energy");
+/** V14 §4.5–4.6 — count strong shifts (incl. same-side) and name the largest. */
+export function jobOverallMeaning(meta: JobShiftMeta[]): string {
+  const paras = meta.map((m) => m.paragraph);
+  const trait = paras.filter((p) => p.id !== "overall" && p.id !== "energy");
   if (trait.length === 0) {
     return "They feel their natural style already fits what the role asks, without major adjustments.";
   }
-  const strong = strongShiftCount(shifts);
-  if (mildOnly(shifts)) {
-    return "These adjustments are fairly small, so they are likely to be manageable. The role asks for some changes, but nothing far from how they naturally work.";
-  }
+  const strong = strongCount(paras);
+  const biggest = biggestShiftLabel(meta);
   if (strong >= 2) {
-    return "The role asks for several noticeable changes from how they naturally work. Keeping them up may take ongoing effort and could affect their comfort over time.";
+    return `${biggest ?? ""} The role asks for several noticeable changes from how they naturally work. Keeping them up may take ongoing effort and could affect their comfort over time.`.trim();
   }
   if (strong === 1) {
-    return "Most of these adjustments are modest, though one stands out. Keeping up with that change may take some steady effort.";
+    return `${biggest ?? ""} Most of these adjustments are modest, though one stands out. Keeping up with that change may take some steady effort.`.trim();
   }
-  return "These adjustments are fairly small, so they are likely to be manageable. The role asks for some changes, but nothing far from how they naturally work.";
+  const mildOnly = trait.every((p) => p.strength !== "strong");
+  if (mildOnly) {
+    return "These adjustments are fairly small, so they are likely to be manageable. The role asks for some changes, but nothing far from how they naturally work.";
+  }
+  return `${biggest ?? ""} Most of these adjustments are modest, though one stands out. Keeping up with that change may take some steady effort.`.trim();
 }

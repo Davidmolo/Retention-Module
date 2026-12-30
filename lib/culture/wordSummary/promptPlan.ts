@@ -15,24 +15,25 @@ Return JSON only. Write exactly one paragraph for each item, in the same order, 
 CONTENT
 1. Keep the meaning and its intensity exactly. Include every point in the meaning.
    Express each as behavior in your own words. Do not invent traits.
-2. Show intensity through the description itself. Never add a sentence that rates
-   how strong or mild something is.
-3. Each paragraph covers only its own topic. The overall paragraph uses only the
-   three parts already in its meaning (environment, strength, trade-off). Do not
-   add another trade-off.
-4. On jobBehaviorSummary, make the person the subject: "They feel the role calls for,"
+2. Keep the intensity from the meaning. For a strong change use "considerably,"
+   "much more," or "far more." For a mild change use "somewhat" or "a bit more."
+3. Each paragraph covers only its own topic. Mention drawbacks or trade-offs only
+   in the overall paragraph, not in trait paragraphs.
+4. The overall paragraph uses only what is already in its meaning. Do not add another trade-off.
+5. On jobBehaviorSummary, make the person the subject: "They feel the role calls for,"
    "sees the job as requiring," "senses pressure to," "believes they should."
    Do not use "the position expects to need." Rotate phrasing; none more than twice.
-5. When comparing with their natural style, write "than they naturally do/show/prefer."
+6. When comparing with their natural style, write "than they naturally do/show/prefer."
    Never write "baseline."
-6. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
-7. Only name the Profile Pattern in the traitsSummary overall paragraph if it fits naturally.
+7. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
+8. Only name the Profile Pattern in the traitsSummary overall paragraph if it fits naturally.
 
 STYLE
-1. Write two or three full sentences per paragraph, about 30 to 50 words, third person.
-2. Vary how paragraphs begin; no more than two on a page may start with the same words.
-3. Write plain, complete sentences a manager would say out loud. Avoid abstract phrasing.
-4. Do not repeat the same descriptive word within a paragraph.
+1. One sentence is fine if it has at least 12 words; otherwise use two or three connected sentences.
+2. Follow each paragraph's opening instruction when provided.
+3. Combine related points into connected sentences, not a list of short statements.
+4. Write plain, complete sentences a manager would say out loud. Avoid abstract phrasing.
+5. Do not repeat the same descriptive word within a paragraph.
 
 EXAMPLE (tone only)
 Before: "The person believes the role calls for a more outgoing approach..."
@@ -48,7 +49,11 @@ NEVER USE
 - "You" or "your".`;
 
 export function planUserPrompt(plan: NarrativePlan): string {
-  const strip = (p: { id: string; meaning: string }) => ({ id: p.id, meaning: p.meaning });
+  const strip = (p: { id: string; meaning: string; openingHint?: string }) => ({
+    id: p.id,
+    meaning: p.meaning,
+    ...(p.openingHint ? { opening: p.openingHint } : {}),
+  });
   return `Profile Pattern: ${plan.profilePattern}
 
 traitsSummary plan:
@@ -120,6 +125,9 @@ ${JSON.stringify(rewriteJob.map((p) => ({ id: p.id, meaning: p.meaning })), null
 
 Errors to fix:
 ${failedErrors.map((e) => `- ${e}`).join("\n")}
+
+If a paragraph was too short, add a concrete example of how the behavior shows up at work.
+Do not restate the same idea in different words.
 
 Return the FULL JSON for both sections.`;
 }

@@ -68,7 +68,7 @@ function sentenceCount(text: string): number {
 }
 
 export type ValidatePlanOptions = {
-  /** V13 §2.2.3 — after retry, accept 12–14 words if otherwise valid. */
+  /** V14 §1.3 — after retry, accept 10–11 words if otherwise valid. */
   lenientShort?: boolean;
   /** V12 §7.2 — slight page overage: trim on retry instead of hard fail. */
   lenientPage?: boolean;
@@ -78,26 +78,23 @@ const PAGE_WORD_MAX = 450;
 const PAGE_WORD_LENIENT = 480;
 
 function paragraphErrors(
-  label: string,
+  section: "traitsSummary" | "jobBehaviorSummary",
   id: string,
   index: number,
   p: string,
   opts?: ValidatePlanOptions,
 ): string[] {
   const errors: string[] = [];
-  const tag = `${label}[${id}]`;
-  const minWords = opts?.lenientShort ? 12 : 15;
+  const tag = `${section}[${id}]`;
+  const minWords = opts?.lenientShort ? 10 : 12;
   const wc = wordCount(p);
   if (typeof p !== "string" || wc < minWords) {
     errors.push(`${tag} is empty or under ${minWords} words.`);
     return errors;
   }
   if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
-  const sentences = sentenceCount(p);
-  if (sentences < 2 || sentences > 4) {
-    errors.push(`${tag} must be 2 to 4 sentences (got ${sentences}).`);
-  }
   for (const c of CHECKS) {
+    if (section === "jobBehaviorSummary" && c.name === "self-comparison filler") continue;
     if (c.re.test(p)) errors.push(`${tag} ${c.name}.`);
   }
   return errors;

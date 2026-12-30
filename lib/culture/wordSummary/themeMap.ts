@@ -70,17 +70,71 @@ export function topThemesFromWords(
     .slice(0, opts?.max ?? 2);
 }
 
-/** Fold theme phrases into plan meaning (V13 §4.2.1). */
-export function meaningWithThemes(base: string, themes: string[]): string {
-  if (!themes.length) return base;
-  const parts = themes.map((t) => {
-    if (t === "their mood can change quickly") {
-      return "Their mood can change quickly, and they respond strongly to emotions.";
-    }
-    if (t === "can be doubtful or slow to commit") {
-      return "They can be doubtful or slow to commit.";
-    }
-    return t.charAt(0).toUpperCase() + t.slice(1) + ".";
+function themePhrase(t: string): string {
+  if (t === "their mood can change quickly") {
+    return "their mood can change quickly and they respond strongly to emotions";
+  }
+  if (t === "can be doubtful or slow to commit") return "they can be doubtful or slow to commit";
+  return t;
+}
+
+/** V14 §2.2 — Page 3 themes in one natural sentence. */
+export function weavePage3Themes(base: string, themes: string[]): string {
+  if (!themes.length) return base.trim();
+  const phrases = themes.map(themePhrase);
+  if (phrases.length === 1) {
+    return `${base.trim()} They ${phrases[0].replace(/^they /, "")}.`.replace(/\s+/g, " ");
+  }
+  const joined =
+    phrases.length === 2
+      ? `${phrases[0].charAt(0).toUpperCase() + phrases[0].slice(1)} and ${phrases[1]}`
+      : phrases.join(", ");
+  return `${base.trim()} ${joined.charAt(0).toUpperCase() + joined.slice(1)}.`.replace(/\s+/g, " ");
+}
+
+/** V14 §2.1 — Page 4 themes as part of what the role seems to ask. */
+export function weavePage4Themes(base: string, themes: string[]): string {
+  if (!themes.length) return base.trim();
+  const bits = themes.map((t) => {
+    if (t === "warm and easy to like") return "coming across as warm and easy to like";
+    if (t === "enjoys being around groups of people") return "spending time with groups";
+    if (t === "playful and entertaining") return "showing a playful, entertaining style";
+    if (t === "emotionally responsive") return "responding with more feeling";
+    return themePhrase(t);
   });
-  return `${base.trim()} ${parts.join(" ")}`.trim();
+  const tail =
+    bits.length === 1
+      ? `especially by ${bits[0]}`
+      : `especially by ${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}`;
+  const core = base.trim().replace(/\.$/, "");
+  return `${core}, ${tail}.`;
+}
+
+export const LOGIC_DOWN_PAGE4_THEMES = new Set([
+  "emotionally responsive",
+  "can feel unsettled when things are unclear",
+  "cares how others see them",
+  "can feel uneasy or discouraged",
+  "their mood can change quickly",
+]);
+
+const LOGIC_LOW_PAGE3_EXCLUDE = new Set(["focused on their own preferences", "can be doubtful or slow to commit"]);
+
+export function filterThemesForParagraph(
+  themes: string[],
+  opts: { page: 3 | 4; topic: string; shift?: "up" | "down"; logicLowPage3?: boolean },
+): string[] {
+  let list = themes;
+  if (opts.page === 4 && opts.topic === "logic" && opts.shift === "down") {
+    list = list.filter((t) => LOGIC_DOWN_PAGE4_THEMES.has(t));
+  }
+  if (opts.logicLowPage3) {
+    list = list.filter((t) => !LOGIC_LOW_PAGE3_EXCLUDE.has(t));
+  }
+  if (opts.page === 4 && opts.topic === "ingenuity" && opts.shift === "up") {
+    const inventive = list.filter((t) => INVENTIVE_THEMES.has(t));
+    const other = list.filter((t) => t === "quick and resourceful in solving problems");
+    list = [...inventive, ...other].slice(0, 2);
+  }
+  return list.slice(0, 2);
 }

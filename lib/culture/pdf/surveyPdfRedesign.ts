@@ -23,6 +23,11 @@ function pageFooter(doc: InstanceType<typeof PDFDocument>, page: number) {
   doc.text(String(page), LAYOUT.margin, LAYOUT.footerY, { width: w, align: "right", lineBreak: false });
 }
 
+/** V14 §5.5 — keep hyphenated words intact when PDFKit wraps lines. */
+function protectHyphens(text: string): string {
+  return text.replace(/([A-Za-z])-([A-Za-z])/g, (_, a, b) => `${a}\u2011${b}`);
+}
+
 function flowText(
   doc: InstanceType<typeof PDFDocument>,
   paragraphs: string[],
@@ -35,7 +40,8 @@ function flowText(
   doc.font("Helvetica").fontSize(fontSize).fillColor(COLORS.text);
   let cy = y;
   for (const p of paragraphs) {
-    doc.text(p, x, cy, { width: w, lineGap, paragraphGap: 4 });
+    const safe = protectHyphens(p);
+    doc.text(safe, x, cy, { width: w, lineGap, paragraphGap: 4 });
     cy += doc.heightOfString(p, { width: w, lineGap }) + 6;
   }
   return cy;

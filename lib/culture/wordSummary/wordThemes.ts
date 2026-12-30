@@ -1,8 +1,8 @@
 import type { PlanStrength } from "./narrativePlan";
-import { meaningWithThemes, themeForWord, topThemesFromWords } from "./themeMap";
+import { filterThemesForParagraph, themeForWord, topThemesFromWords } from "./themeMap";
 import type { SurveyResult, Tier } from "./types";
 
-export { meaningWithThemes, themeForWord, topThemesFromWords };
+export { themeForWord, topThemesFromWords };
 
 type ThemeInput = {
   page: 3 | 4;
@@ -94,7 +94,12 @@ export function themesForParagraph(input: ThemeInput): { themes: string[]; examp
       : wordsForPage4(input);
   if (!raw.length) return { themes: [], exampleWords: [] };
   const ingenuityUp = input.page === 4 && input.topic === "ingenuity" && input.shift === "up";
-  const themes = topThemesFromWords(raw, { ingenuityUp, max: 2 });
-  const exampleWords = raw.slice(0, 4);
-  return { themes, exampleWords };
+  let themes = topThemesFromWords(raw, { ingenuityUp, max: 4 });
+  themes = filterThemesForParagraph(themes, {
+    page: input.page,
+    topic: input.topic,
+    shift: input.shift,
+    logicLowPage3: input.page === 3 && input.topic === "logic" && input.logicTier === "low",
+  }).slice(0, 2);
+  return { themes, exampleWords: raw.slice(0, 4) };
 }
