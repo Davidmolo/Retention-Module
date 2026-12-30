@@ -34,6 +34,14 @@ function onlyShortWordErrors(errors: string[]): boolean {
   return errors.length > 0 && errors.every((e) => /under \d+ words/i.test(e));
 }
 
+function isThemeReversalFailure(errors: string[]): boolean {
+  return errors.some((e) => e.includes("Theme reversed"));
+}
+
+function themeReversalFailed(failed: ParagraphValidation[]): ParagraphValidation[] {
+  return failed.filter((f) => f.errors.some((e) => e.includes("Theme reversed")));
+}
+
 function grokTimeoutMs(): number {
   return Math.max(20_000, Number(process.env.XAI_REQUEST_TIMEOUT_MS) || 90_000);
 }
@@ -425,11 +433,32 @@ export async function generateNarrativeViaPlan(
     }
   }
 
+  const themeFailed = bestSummary ? themeReversalFailed(bestFailed) : [];
+  if (bestSummary && themeFailed.length > 0 && themeFailed.length <= 3) {
+    const patched = applyPlanFallbacks(bestSummary, plan, payload, themeFailed);
+    const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {
+      lenientShort: true,
+      lenientPage: true,
+    });
+    if (recheck.ok) {
+      return {
+        narrative: patched.summary,
+        reason: "ok",
+        attempts,
+        durationMs: Date.now() - started,
+        model,
+        narrativeSource: "partial",
+        partialReplaced: patched.replacedIds,
+      };
+    }
+  }
+
   if (
     bestSummary &&
     bestFailed.length > 0 &&
     bestFailed.length <= PARTIAL_FALLBACK_MAX &&
-    !onlyShortWordErrors(lastErrors)
+    !onlyShortWordErrors(lastErrors) &&
+    !themeFailed.some((f) => isThemeReversalFailure(f.errors))
   ) {
     const patched = applyPlanFallbacks(bestSummary, plan, payload, bestFailed);
     const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {

@@ -109,7 +109,8 @@ function page4ThemeVerb(t: string): string {
     "prefers established, traditional ways": "following established, traditional ways",
     "careful about risk and resources": "being careful about risk and resources",
     "emotionally responsive": "responding with more feeling",
-    "can feel unsettled when things are unclear": "feeling unsettled when things are unclear",
+    "can feel unsettled when things are unclear":
+      "feeling unsettled when things are unclear, not comfortable with ambiguity",
     "can feel uneasy or discouraged": "feeling uneasy or discouraged",
     "cares how others see them": "caring how others see them",
     "can be doubtful or slow to commit": "staying slow to commit when unsure",
@@ -133,8 +134,10 @@ function page4ThemeVerb(t: string): string {
   return `being ${t}`;
 }
 
-/** V15 §4.2 — Page 4 themes as verb phrases woven into the role ask. */
-export function weavePage4Themes(base: string, themes: string[]): string {
+const PAGE4_TAIL_LEAD = ["which also calls for ", "with more emphasis on ", "including "] as const;
+
+/** V17 §3 — Page 4 themes in one sentence; rotate lead-ins to reduce Grok "This includes" echoes. */
+export function weavePage4Themes(base: string, themes: string[], leadIndex = 0): string {
   if (!themes.length) return base.trim();
   const bits = themes.map(page4ThemeVerb);
   const tail =
@@ -142,7 +145,8 @@ export function weavePage4Themes(base: string, themes: string[]): string {
       ? bits[0]
       : `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}`;
   const core = base.trim().replace(/\.$/, "");
-  return `${core}, including ${tail}.`;
+  const lead = PAGE4_TAIL_LEAD[leadIndex % PAGE4_TAIL_LEAD.length];
+  return `${core}, ${lead}${tail}.`;
 }
 
 export const LOGIC_DOWN_PAGE4_THEMES = new Set([

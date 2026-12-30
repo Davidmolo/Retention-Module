@@ -48,9 +48,23 @@ export function joinPage3TheyTails(tails: string[]): string {
   if (tails.length === 1) return `They ${tails[0]}.`;
   const [a, b] = tails;
   if (a.startsWith("are ") && b.startsWith("are ")) {
-    return `They ${a.slice(4)} and ${b.slice(4)}.`;
+    return `They are ${a.slice(4)}, and ${b.slice(4)}.`;
   }
   return `They ${a} and ${b}.`;
+}
+
+function normalizePhrase(s: string): string {
+  return s.replace(/\./g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function meaningAlreadyContainsSupporting(base: string, extra: string): boolean {
+  const b = normalizePhrase(base);
+  const e = normalizePhrase(extra);
+  if (b.includes(e)) return true;
+  const words = e.split(" ").filter((w) => w.length > 4);
+  if (words.length < 3) return false;
+  const hit = words.filter((w) => b.includes(w)).length;
+  return hit >= Math.min(words.length - 1, 4);
 }
 
 /** V16 §1.5 — plan meanings Grok must not inherit broken grammar from. */
@@ -67,5 +81,25 @@ export function plannedMeaningGrammarErrors(meaning: string): string[] {
   if (/being prefers\b/.test(m)) errors.push("being prefers");
   if (/being respects\b/.test(m)) errors.push("being respects");
   if (/They are their\b/.test(m)) errors.push("They are their");
+  if (/They (warm|calm|playful|relaxed|talkative|patient|precise|thorough)\b/i.test(m)) {
+    errors.push(`"They" before adjective without "are": ${m.slice(0, 80)}`);
+  }
+  if (duplicateSupportingPhrase(m)) errors.push("duplicate supporting phrase in meaning");
   return errors;
+}
+
+function duplicateSupportingPhrase(m: string): boolean {
+  const parts = m.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 2) return false;
+  for (let i = 0; i < parts.length; i++) {
+    for (let j = i + 1; j < parts.length; j++) {
+      const a = normalizePhrase(parts[i]);
+      const b = normalizePhrase(parts[j]);
+      if (a.length < 25 || b.length < 25) continue;
+      const wordsA = a.split(" ").filter((w) => w.length > 4);
+      const overlap = wordsA.filter((w) => b.includes(w)).length;
+      if (overlap >= 4) return true;
+    }
+  }
+  return false;
 }

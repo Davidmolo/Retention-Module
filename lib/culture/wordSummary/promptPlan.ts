@@ -24,13 +24,15 @@ CONTENT
    "see the job as requiring," "sense pressure to," "believe they should."
    Do not use "the position expects to need."    Do not start more than one sentence on a page with
    "They feel expected to" or "They sense an expectation to."
-6. Join supporting hints to the first sentence where they fit. On jobBehaviorSummary, do not start
-   more than two sentences on a page with "This includes" or "This means."
-7. Turn supporting hints in the meaning into your own words; do not copy them verbatim.
-8. When comparing with their natural style, write "than they naturally do/show/prefer."
+6. Keep each theme's meaning. "Feeling unsettled when things are unclear" means discomfort with
+   uncertainty, not comfort with it. Do not negate discomfort themes (unsettled, uneasy, doubtful).
+7. Join supporting hints to the first sentence where they fit. On jobBehaviorSummary, do not start
+   more than two sentences on a page with "This includes," "It includes," or "This means."
+8. Turn supporting hints in the meaning into your own words; do not copy them verbatim.
+9. When comparing with their natural style, write "than they naturally do/show/prefer."
    Never write "baseline."
-9. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
-10. Do not name the Profile Pattern in body text unless it appears naturally once in traits overall.
+10. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
+11. Do not name the Profile Pattern in body text unless it appears naturally once in traits overall.
    Never write "this pattern" or "{pattern} pattern."
 
 OPENING STYLES (when openingStyle is set on a paragraph)

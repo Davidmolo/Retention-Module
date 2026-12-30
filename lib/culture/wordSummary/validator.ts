@@ -4,6 +4,7 @@ import type { NarrativeSummary, SummaryPayload, SurveyResult } from "./types";
 import { validateNarrativePsychometrics } from "./validatePsychometrics";
 import { euTier, liTier } from "./payload";
 import { page3Band, positionFromBand } from "./narrativePlanBands";
+import { themeReversalErrors } from "./planThemeValidation";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
 
@@ -270,6 +271,9 @@ export function validatePlanParagraphs(
     plans.forEach((pl, index) => {
       const p = paras[index] ?? "";
       const local = paragraphErrors(section, pl.id, index, p, opts);
+      for (const e of themeReversalErrors(p, pl.themes)) {
+        local.push(`${section}[${pl.id}] ${e}`);
+      }
       out.push({ section, id: pl.id, index, errors: local });
     });
   };

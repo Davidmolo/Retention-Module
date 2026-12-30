@@ -4,6 +4,7 @@ import { JOB_SHIFT_MENTION_THRESHOLD } from "./shiftFacts";
 import type { SectionScores, SummaryPayload, SurveyResult, Trait } from "./types";
 import { fallbackJobParagraphById } from "./fallbackJob";
 import { fallbackTraitParagraphById } from "./fallbackTraits";
+import { meaningAlreadyContainsSupporting } from "./planGrammar";
 import { weavePage3Themes, weavePage4Themes } from "./themeMap";
 import { themesForParagraph } from "./wordThemes";
 import { page3Supporting, page4Supporting } from "./planSupportingPoints";
@@ -81,9 +82,15 @@ function applyPage3Content(
     item.themes = tw.themes;
   } else {
     const extra = page3Supporting(topic, survey.s1, trait);
-    item.meaning = extra ? `${base.trim()} ${extra}`.trim() : base.trim();
+    if (extra && !meaningAlreadyContainsSupporting(base, extra)) {
+      item.meaning = `${base.trim()} ${extra}`.trim();
+    } else {
+      item.meaning = base.trim();
+    }
   }
 }
+
+const PAGE4_SPARSE_LEAD = ["which also calls for ", "with more emphasis on ", "including "] as const;
 
 function applyPage4Content(
   item: PlannedParagraph,
@@ -92,14 +99,16 @@ function applyPage4Content(
   topic: string,
   dir: "up" | "down",
   sparse: boolean,
+  leadIndex: number,
 ): void {
   if (!sparse && tw.themes.length) {
-    item.meaning = weavePage4Themes(base, tw.themes);
+    item.meaning = weavePage4Themes(base, tw.themes, leadIndex);
     item.themes = tw.themes;
   } else {
     const hint = page4Supporting(topic, dir);
     const core = base.trim().replace(/\.$/, "");
-    item.meaning = hint ? `${core}, including ${hint}.` : core.endsWith(".") ? core : `${core}.`;
+    const lead = PAGE4_SPARSE_LEAD[leadIndex % PAGE4_SPARSE_LEAD.length];
+    item.meaning = hint ? `${core}, ${lead}${hint}.` : core.endsWith(".") ? core : `${core}.`;
   }
 }
 
@@ -203,7 +212,7 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     };
     if (meaning === AUTONOMY_DOWN_STILL_HIGH) para.strength = "strong";
     const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
-    applyPage4Content(para, meaning, tw, topic, dir, sparseWords);
+    applyPage4Content(para, meaning, tw, topic, dir, sparseWords, jobIndex++);
     traitShifts.push({ absDelta: abs, paragraph: para, dir });
   }
 
@@ -221,7 +230,7 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
       openingStyle: openingStyleForParagraph(jobIndex++, topic),
     };
     const tw = themesForParagraph({ page: 4, topic, shift: dir, survey });
-    applyPage4Content(para, meaning, tw, topic, dir, sparseWords);
+    applyPage4Content(para, meaning, tw, topic, dir, sparseWords, jobIndex++);
     traitShifts.push({ absDelta: abs, paragraph: para, dir });
   }
 
@@ -230,8 +239,9 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     const dir = euShift === "higher" ? "up" : "down";
     const base = euShift === "higher" ? ENERGY_SHIFT_UP : ENERGY_SHIFT_DOWN;
     const hint = page4Supporting("energy", dir);
+    const lead = PAGE4_SPARSE_LEAD[jobIndex % PAGE4_SPARSE_LEAD.length];
     const energyMeaning = hint
-      ? `${base.trim().replace(/\.$/, "")}, including ${hint}.`
+      ? `${base.trim().replace(/\.$/, "")}, ${lead}${hint}.`
       : base.trim();
   energyParagraph = {
       id: "energy",
