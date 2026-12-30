@@ -78,36 +78,61 @@ function themePhrase(t: string): string {
   return t;
 }
 
-/** V14 §2.2 — Page 3 themes in one natural sentence. */
-export function weavePage3Themes(base: string, themes: string[]): string {
-  if (!themes.length) return base.trim();
-  const phrases = themes.map(themePhrase);
-  if (phrases.length === 1) {
-    return `${base.trim()} They ${phrases[0].replace(/^they /, "")}.`.replace(/\s+/g, " ");
+function page3ThemeClause(t: string): string {
+  if (t === "emotionally responsive") {
+    return "their mood can change quickly and they respond strongly to emotions";
   }
-  const joined =
-    phrases.length === 2
-      ? `${phrases[0].charAt(0).toUpperCase() + phrases[0].slice(1)} and ${phrases[1]}`
-      : phrases.join(", ");
-  return `${base.trim()} ${joined.charAt(0).toUpperCase() + joined.slice(1)}.`.replace(/\s+/g, " ");
+  if (t === "precise and exacting" || t === "thorough and careful") return t;
+  const p = themePhrase(t);
+  return p.replace(/^they /, "");
 }
 
-/** V14 §2.1 — Page 4 themes as part of what the role seems to ask. */
+function themesForWeave(themes: string[]): string[] {
+  const hasMood = themes.includes("their mood can change quickly");
+  return themes.filter((t) => !(hasMood && t === "emotionally responsive"));
+}
+
+/** V15 §4.3–4.4 — Page 3 themes as grammatical clauses, no trailing label repeat. */
+export function weavePage3Themes(base: string, themes: string[]): string {
+  if (!themes.length) return base.trim();
+  const clauses = themesForWeave(themes).map(page3ThemeClause);
+  if (clauses.length === 1) {
+    return `${base.trim()} They are ${clauses[0]}.`.replace(/\s+/g, " ");
+  }
+  return `${base.trim()} They are ${clauses[0]}, and ${clauses[1]}.`.replace(/\s+/g, " ");
+}
+
+function page4ThemeVerb(t: string): string {
+  const verbs: Record<string, string> = {
+    "calm and even-tempered": "staying calm and even-tempered",
+    "relaxed and easygoing": "staying relaxed and easygoing",
+    "patient and unhurried": "being patient and unhurried",
+    "can feel unsettled when things are unclear": "feeling unsettled when things are unclear",
+    "can feel uneasy or discouraged": "feeling uneasy or discouraged",
+    "cares how others see them": "caring how others see them",
+    "emotionally responsive": "responding with more feeling",
+    "precise and exacting": "being precise and exacting",
+    "thorough and careful": "being thorough and careful",
+    "warm and easy to like": "coming across as warm and easy to like",
+    "enjoys being around groups of people": "spending more time with groups",
+    "playful and entertaining": "showing a playful, entertaining style",
+    "enjoys inventing and trying new ideas": "using more inventive thinking",
+  };
+  if (verbs[t]) return verbs[t];
+  if (t.startsWith("being ") || t.startsWith("staying ") || t.startsWith("feeling ")) return t;
+  return `being ${t}`;
+}
+
+/** V15 §4.2 — Page 4 themes as verb phrases woven into the role ask. */
 export function weavePage4Themes(base: string, themes: string[]): string {
   if (!themes.length) return base.trim();
-  const bits = themes.map((t) => {
-    if (t === "warm and easy to like") return "coming across as warm and easy to like";
-    if (t === "enjoys being around groups of people") return "spending time with groups";
-    if (t === "playful and entertaining") return "showing a playful, entertaining style";
-    if (t === "emotionally responsive") return "responding with more feeling";
-    return themePhrase(t);
-  });
+  const bits = themes.map(page4ThemeVerb);
   const tail =
     bits.length === 1
-      ? `especially by ${bits[0]}`
-      : `especially by ${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}`;
+      ? bits[0]
+      : `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}`;
   const core = base.trim().replace(/\.$/, "");
-  return `${core}, ${tail}.`;
+  return `${core}, including ${tail}.`;
 }
 
 export const LOGIC_DOWN_PAGE4_THEMES = new Set([

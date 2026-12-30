@@ -61,36 +61,15 @@ export function page3Supporting(topic: string, s1: SectionScores, t: Trait): str
   return row[key] ?? row[level] ?? null;
 }
 
-/** V14 §1.6 — when a Page 4 paragraph has no word themes. */
+/** V15 §6.2 — short content for Grok to paraphrase (not copy verbatim). */
 const PAGE4: Record<string, { up: string; down: string }> = {
-  autonomy: {
-    up: "They feel expected to take the lead more often.",
-    down: "They feel expected to check with others before acting.",
-  },
-  social: {
-    up: "They feel expected to build relationships through conversation.",
-    down: "They feel expected to focus on the concrete parts of the work.",
-  },
-  pace: {
-    up: "They feel expected to be patient with routine tasks.",
-    down: "They feel expected to respond quickly to changing priorities.",
-  },
-  detail: {
-    up: "They feel expected to double-check their work and follow set steps.",
-    down: "They feel expected to tolerate more ambiguity.",
-  },
-  logic: {
-    up: "They feel expected to keep personal feelings out of decisions.",
-    down: "They feel expected to handle people's personal situations with care.",
-  },
-  ingenuity: {
-    up: "They feel expected to suggest new approaches.",
-    down: "They feel expected to stick with established methods.",
-  },
-  energy: {
-    up: "They feel expected to put in extra effort.",
-    down: "They feel the role leaves some of their drive unused.",
-  },
+  autonomy: { up: "take the lead more often", down: "check with others before acting" },
+  social: { up: "build relationships through conversation", down: "focus on the concrete parts of the work" },
+  pace: { up: "be patient with routine tasks", down: "respond quickly when priorities change" },
+  detail: { up: "double-check work and follow set steps", down: "tolerate more ambiguity" },
+  logic: { up: "keep personal feelings out of decisions", down: "handle people's situations with care" },
+  ingenuity: { up: "suggest new approaches", down: "stick with established methods" },
+  energy: { up: "put in extra effort for periods", down: "not use all of their usual drive" },
 };
 
 export function page4Supporting(topic: string, dir: "up" | "down"): string | null {

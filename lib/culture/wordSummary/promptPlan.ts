@@ -7,7 +7,7 @@ into natural, specific prose that sounds like an experienced manager describing 
 
 INPUT
 You receive the candidate's natural Profile Pattern and two lists of planned paragraphs.
-Each item has an id and a meaning (themes are already folded into the meaning).
+Each item has an id, a meaning, and optionally openingStyle.
 
 OUTPUT
 Return JSON only. Write exactly one paragraph for each item, in the same order, with the same id.
@@ -20,20 +20,32 @@ CONTENT
 3. Each paragraph covers only its own topic. Mention drawbacks or trade-offs only
    in the overall paragraph, not in trait paragraphs.
 4. The overall paragraph uses only what is already in its meaning. Do not add another trade-off.
-5. On jobBehaviorSummary, make the person the subject: "They feel the role calls for,"
-   "sees the job as requiring," "senses pressure to," "believes they should."
-   Do not use "the position expects to need." Rotate phrasing; none more than twice.
-6. When comparing with their natural style, write "than they naturally do/show/prefer."
+5. On jobBehaviorSummary, make the person the subject: vary phrases such as "They feel the role calls for,"
+   "see the job as requiring," "sense pressure to," "believe they should."
+   Do not use "the position expects to need." Do not start more than one sentence on a page with
+   "They feel expected to" or "They sense an expectation to."
+6. Turn supporting hints in the meaning into your own words; do not copy them verbatim.
+7. When comparing with their natural style, write "than they naturally do/show/prefer."
    Never write "baseline."
-7. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
-8. Only name the Profile Pattern in the traitsSummary overall paragraph if it fits naturally.
+8. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
+9. Do not name the Profile Pattern in body text unless it appears naturally once in traits overall.
+   Never write "this pattern" or "{pattern} pattern."
+
+OPENING STYLES (when openingStyle is set on a paragraph)
+- they / thisPerson / their: begin as indicated.
+- behavior: short description of this paragraph's trait from its meaning; never call them reserved unless the paragraph is low Social.
+- situation: a situation that fits this paragraph's topic; not decision-making unless the paragraph is about decisions.
+- situation_energy: when workload or pace shifts, e.g. intensity changes for a while; never "When making decisions."
 
 STYLE
-1. One sentence is fine if it has at least 12 words; otherwise use two or three connected sentences.
-2. Follow each paragraph's opening instruction when provided.
-3. Combine related points into connected sentences, not a list of short statements.
+1. Every paragraph must be at least 20 words. Use two or three connected sentences when needed.
+2. Follow each paragraph's openingStyle code.
+3. Combine related points into connected sentences, not a list of short statements or comma-separated adjectives.
+   Turn theme ideas into behavior (e.g. playful and warm → "Their playful manner makes people comfortable quickly").
 4. Write plain, complete sentences a manager would say out loud. Avoid abstract phrasing.
 5. Do not repeat the same descriptive word within a paragraph.
+6. If you add a brief example, it must follow from the meaning. Do not invent specific tools,
+   documents, checklists, or workplace situations.
 
 EXAMPLE (tone only)
 Before: "The person believes the role calls for a more outgoing approach..."
@@ -49,10 +61,10 @@ NEVER USE
 - "You" or "your".`;
 
 export function planUserPrompt(plan: NarrativePlan): string {
-  const strip = (p: { id: string; meaning: string; openingHint?: string }) => ({
+  const strip = (p: PlannedParagraph) => ({
     id: p.id,
     meaning: p.meaning,
-    ...(p.openingHint ? { opening: p.openingHint } : {}),
+    ...(p.openingStyle ? { openingStyle: p.openingStyle } : {}),
   });
   return `Profile Pattern: ${plan.profilePattern}
 
@@ -126,7 +138,8 @@ ${JSON.stringify(rewriteJob.map((p) => ({ id: p.id, meaning: p.meaning })), null
 Errors to fix:
 ${failedErrors.map((e) => `- ${e}`).join("\n")}
 
-If a paragraph was too short, add a concrete example of how the behavior shows up at work.
+If a paragraph was too short, lengthen it using only what is in the meaning.
+Add an example only if it clearly follows from the meaning. Do not invent tools or documents.
 Do not restate the same idea in different words.
 
 Return the FULL JSON for both sections.`;

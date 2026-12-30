@@ -86,7 +86,7 @@ function paragraphErrors(
 ): string[] {
   const errors: string[] = [];
   const tag = `${section}[${id}]`;
-  const minWords = opts?.lenientShort ? 10 : 12;
+  const minWords = opts?.lenientShort ? 8 : 12;
   const wc = wordCount(p);
   if (typeof p !== "string" || wc < minWords) {
     errors.push(`${tag} is empty or under ${minWords} words.`);

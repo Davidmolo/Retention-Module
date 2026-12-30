@@ -39,30 +39,88 @@ const TRADEOFF: Record<string, Record<"high" | "low", string>> = {
   },
 };
 
-/** V14 §4.1–4.4 — pattern anchor env + strength; V13 trade-off table. */
+const STRENGTH: Record<string, Record<"high" | "low", string>> = {
+  autonomy: {
+    high: "taking ownership and driving results",
+    low: "cooperating and sharing decisions",
+  },
+  social: {
+    high: "building rapport and persuading others",
+    low: "working independently and staying factual",
+  },
+  pace: {
+    high: "steady, patient focus",
+    low: "moving quickly and handling variety",
+  },
+  detail: {
+    high: "precision and clear procedures",
+    low: "flexibility and big-picture focus",
+  },
+};
+
+function envSentence(survey: SurveyResult, anchorOpening: string): string {
+  const s = strongestTrait(survey);
+  if (s?.topic === "detail" && s.pos === "low") {
+    return "They do best in big-picture work with flexibility and less rigid process.";
+  }
+  if (s?.topic === "autonomy" && s.pos === "low") {
+    return "They do best in collaborative settings with shared direction and room to adapt.";
+  }
+  let env = anchorOpening.trim().replace(/\.$/, "");
+  env = env.replace(/Steady pipelines where/i, "Steady, predictable work where");
+  if (env.includes(";")) {
+    const [a, b] = env.split(";").map((s) => s.trim());
+    env = b ? `${a}. ${b.charAt(0).toLowerCase()}${b.slice(1)}` : a;
+  }
+  return env.charAt(0).toUpperCase() + env.slice(1);
+}
+
+const PATTERN_STRENGTH: Record<string, string> = {
+  Craftsman: "steady, quality work",
+  Debater: "seeing the large picture and adapting to change",
+  Specialist: "accuracy and careful follow-through",
+  Enterpriser: "driving results with urgency",
+  Persuader: "persuading others and delegating well",
+  "Technical Expert": "mastering technical detail with independence",
+};
+
+function strengthPhrase(survey: SurveyResult): string {
+  const byPattern = PATTERN_STRENGTH[survey.profilePattern];
+  if (byPattern) return byPattern;
+  const s = strongestTrait(survey);
+  if (s && STRENGTH[s.topic]?.[s.pos]) return STRENGTH[s.topic][s.pos];
+  return "adapting their approach to the work";
+}
+
+/** V15 §3 — three plain sentences: environment, strength, trade-off. */
 export function traitsOverallMeaning(survey: SurveyResult): string {
   const anchor = patternAnchorFor(survey.profilePattern);
-  let env = anchor.opening.trim().replace(/\.$/, "");
-  env = env.replace(/Steady pipelines where/i, "Steady, predictable work where");
-  const strengthLine = anchor.closing.trim().replace(/\.$/, "");
+  const env = envSentence(survey, anchor.opening);
   const s = strongestTrait(survey);
+  const strength = strengthPhrase(survey);
   const trade =
     s && TRADEOFF[s.topic]?.[s.pos]
       ? TRADEOFF[s.topic][s.pos]
       : "Weigh their natural style against what the role demands day to day.";
-  return `${env}. Their strength is taking ownership in work that suits this pattern; ${strengthLine.charAt(0).toLowerCase() + strengthLine.slice(1)}. ${trade}`;
+  return `${env}. Their strength is ${strength}. ${trade}`;
 }
 
-export type JobShiftMeta = { paragraph: PlannedParagraph; absDelta: number };
+export type JobShiftMeta = { paragraph: PlannedParagraph; absDelta: number; dir: "up" | "down" };
 
+/** V15 §1.2 — largest shift topic + direction. */
 const BIGGEST_LABEL: Record<string, { up: string; down: string }> = {
-  autonomy: { up: "taking the lead", down: "sharing decisions more" },
+  autonomy: { up: "taking more of a lead", down: "being less assertive and more cooperative" },
   social: { up: "being more outgoing and persuasive", down: "being more factual and less persuasive" },
-  pace: { up: "slowing to a steadier pace", down: "moving faster when priorities change" },
-  detail: { up: "following detail and procedure more closely", down: "tolerating more ambiguity" },
-  logic: { up: "staying more objective", down: "handling people's feelings with more care" },
-  ingenuity: { up: "trying new approaches", down: "sticking with established methods" },
-  energy: { up: "stretching their energy further", down: "using less drive than usual" },
+  pace: { up: "slowing to a steadier pace", down: "moving to a faster pace" },
+  detail: {
+    up: "paying more attention to detail and procedure",
+    down: "focusing less on detail and rules",
+  },
+  logic: {
+    up: "becoming more detached and objective",
+    down: "showing more emotion and sensitivity to people",
+  },
+  ingenuity: { up: "using more inventive thinking", down: "having less room for inventive thinking" },
 };
 
 function strongCount(paras: PlannedParagraph[]): number {
@@ -75,11 +133,7 @@ function biggestShiftLabel(meta: JobShiftMeta[]): string | null {
     .sort((a, b) => b.absDelta - a.absDelta);
   const top = ranked[0];
   if (!top) return null;
-  const id = top.paragraph.id;
-  const up = top.paragraph.meaning.includes("more ") || top.paragraph.meaning.includes("considerably more");
-  const down = top.paragraph.meaning.includes("less ") || top.paragraph.meaning.includes("cooperative");
-  const dir = down && !up ? "down" : "up";
-  const label = BIGGEST_LABEL[id]?.[dir];
+  const label = BIGGEST_LABEL[top.paragraph.id]?.[top.dir];
   return label ? `The biggest change is ${label}.` : null;
 }
 

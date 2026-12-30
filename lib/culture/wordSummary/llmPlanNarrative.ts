@@ -30,6 +30,10 @@ const TRANSPORT_DELAYS_MS = [2000, 8000];
 const VALIDATION_ATTEMPTS = 3;
 const PARTIAL_FALLBACK_MAX = 2;
 
+function onlyShortWordErrors(errors: string[]): boolean {
+  return errors.length > 0 && errors.every((e) => /under \d+ words/i.test(e));
+}
+
 function grokTimeoutMs(): number {
   return Math.max(20_000, Number(process.env.XAI_REQUEST_TIMEOUT_MS) || 90_000);
 }
@@ -119,6 +123,13 @@ async function fetchGrok(
   return { res, attempt };
 }
 
+function isLengthOnlyFailure(errors: string[]): boolean {
+  return (
+    errors.length > 0 &&
+    errors.every((e) => /under \d+ words/.test(e) || /empty or under/.test(e))
+  );
+}
+
 function applyPlanFallbacks(
   summary: NarrativeSummary,
   plan: NarrativePlan,
@@ -132,6 +143,10 @@ function applyPlanFallbacks(
     const list = f.section === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
     const pl = list[f.index];
     if (!pl) continue;
+    const current =
+      f.section === "traitsSummary" ? traits[f.index] ?? "" : jobs[f.index] ?? "";
+    const wc = current.trim().split(/\s+/).filter(Boolean).length;
+    if (wc >= 8 && isLengthOnlyFailure(f.errors)) continue;
     const text = fallbackTextForPlanParagraph(pl, payload, f.section);
     if (f.section === "traitsSummary") traits[f.index] = text;
     else jobs[f.index] = text;
@@ -334,6 +349,20 @@ export async function generateNarrativeViaPlan(
         };
       }
 
+      if (onlyShortWordErrors(check.errors)) {
+        const lenient = validateNarrativeForPlan(summary, plan, payload, survey, { lenientShort: true });
+        if (lenient.ok) {
+          return {
+            narrative: summary,
+            reason: "ok",
+            attempts,
+            durationMs,
+            model,
+            narrativeSource: "grok",
+          };
+        }
+      }
+
       const structural = paraResults.some((p) => p.id.startsWith("_count"));
       if (structural || failed.length >= 3) {
         bestSummary = summary;
@@ -382,7 +411,26 @@ export async function generateNarrativeViaPlan(
     }
   }
 
-  if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
+  if (bestSummary && onlyShortWordErrors(lastErrors)) {
+    const lenient = validateNarrativeForPlan(bestSummary, plan, payload, survey, { lenientShort: true });
+    if (lenient.ok) {
+      return {
+        narrative: bestSummary,
+        reason: "ok",
+        attempts,
+        durationMs: Date.now() - started,
+        model,
+        narrativeSource: "grok",
+      };
+    }
+  }
+
+  if (
+    bestSummary &&
+    bestFailed.length > 0 &&
+    bestFailed.length <= PARTIAL_FALLBACK_MAX &&
+    !onlyShortWordErrors(lastErrors)
+  ) {
     const patched = applyPlanFallbacks(bestSummary, plan, payload, bestFailed);
     const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {
       lenientShort: true,

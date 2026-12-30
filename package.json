@@ -58,11 +58,11 @@
     "culture:build-inventory": "node scripts/build-ci-inventory.mjs",
     "culture:parity-score": "node scripts/parity-score-words.mjs",
     "culture:rescore-surveys": "node --import tsx scripts/rescore-culture-surveys.mjs",
-    "culture:test-narrative-plan": "node --import tsx lib/culture/wordSummary/narrativePlan.benchmark.test.ts",
+    "culture:test-narrative-plan": "node --import tsx lib/culture/wordSummary/narrativePlan.benchmark.test.ts && node --import tsx lib/culture/wordSummary/planOverall.v15.test.ts",
     "culture:test-narrative-retry": "node --import tsx lib/culture/wordSummary/llmPlanNarrative.retry.test.ts",
     "culture:narrative-recovery": "node --import tsx scripts/culture-narrative-recovery.mjs",
     "culture:test-grok-benchmarks": "node --import tsx scripts/culture-test-grok-benchmarks.mjs",
-    "culture:test-narrative-acceptance": "node --import tsx lib/culture/wordSummary/narrativePlan.benchmark.test.ts && node --import tsx lib/culture/wordSummary/narrativePlan.theme.test.ts && node --import tsx lib/culture/wordSummary/scoredWordsTheme.test.ts && node --import tsx lib/culture/wordSummary/fallback.plan.test.ts && node --import tsx lib/culture/wordSummary/llmPlanNarrative.retry.test.ts && node --import tsx lib/culture/wordSummary/narrativePending.acceptance.test.ts && node --import tsx lib/culture/wordSummary/surveyPdf.acceptance.test.ts",
+    "culture:test-narrative-acceptance": "node --import tsx lib/culture/wordSummary/narrativePlan.benchmark.test.ts && node --import tsx lib/culture/wordSummary/planOverall.v15.test.ts && node --import tsx lib/culture/wordSummary/narrativePlan.theme.test.ts && node --import tsx lib/culture/wordSummary/scoredWordsTheme.test.ts && node --import tsx lib/culture/wordSummary/fallback.plan.test.ts && node --import tsx lib/culture/wordSummary/llmPlanNarrative.retry.test.ts && node --import tsx lib/culture/wordSummary/narrativePending.acceptance.test.ts && node --import tsx lib/culture/wordSummary/surveyPdf.acceptance.test.ts",
     "culture:seed-demo": "node scripts/seed-culture-demo.mjs"
   },
   "dependencies": {
