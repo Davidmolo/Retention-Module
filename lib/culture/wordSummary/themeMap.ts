@@ -70,56 +70,66 @@ export function topThemesFromWords(
     .slice(0, opts?.max ?? 2);
 }
 
-function themePhrase(t: string): string {
-  if (t === "their mood can change quickly") {
-    return "their mood can change quickly and they respond strongly to emotions";
-  }
-  if (t === "can be doubtful or slow to commit") return "they can be doubtful or slow to commit";
-  return t;
-}
-
-function page3ThemeClause(t: string): string {
-  if (t === "emotionally responsive") {
-    return "their mood can change quickly and they respond strongly to emotions";
-  }
-  if (t === "precise and exacting" || t === "thorough and careful") return t;
-  const p = themePhrase(t);
-  return p.replace(/^they /, "");
-}
+import { joinPage3TheyTails, page3TheyTail } from "./planGrammar";
 
 function themesForWeave(themes: string[]): string[] {
   const hasMood = themes.includes("their mood can change quickly");
   return themes.filter((t) => !(hasMood && t === "emotionally responsive"));
 }
 
-/** V15 §4.3–4.4 — Page 3 themes as grammatical clauses, no trailing label repeat. */
+/** V16 §1.1 — Page 3 themes as full "They …" sentences. */
 export function weavePage3Themes(base: string, themes: string[]): string {
   if (!themes.length) return base.trim();
-  const clauses = themesForWeave(themes).map(page3ThemeClause);
-  if (clauses.length === 1) {
-    return `${base.trim()} They are ${clauses[0]}.`.replace(/\s+/g, " ");
-  }
-  return `${base.trim()} They are ${clauses[0]}, and ${clauses[1]}.`.replace(/\s+/g, " ");
+  const tails = themesForWeave(themes).map(page3TheyTail);
+  return `${base.trim()} ${joinPage3TheyTails(tails)}`.replace(/\s+/g, " ");
 }
 
 function page4ThemeVerb(t: string): string {
   const verbs: Record<string, string> = {
-    "calm and even-tempered": "staying calm and even-tempered",
+    "willing to take risks": "taking more risks",
+    "holds firm convictions": "holding firm convictions",
+    "keeps pushing until the goal is reached": "keeping at it until the goal is reached",
+    "comfortable directing others": "directing others more comfortably",
+    "confident and self-reliant": "staying confident and self-reliant",
+    "quick to spot and act on opportunity": "acting quickly on opportunity",
+    "warm and easy to like": "coming across as warm and easy to like",
+    "talkative and expressive": "being more talkative and expressive",
+    "enjoys being around groups of people": "spending more time with groups",
+    "playful and entertaining": "showing a playful, entertaining style",
+    "attentive to and supportive of others": "being more attentive and supportive",
     "relaxed and easygoing": "staying relaxed and easygoing",
+    "calm and even-tempered": "staying calm and even-tempered",
     "patient and unhurried": "being patient and unhurried",
+    "steady and predictable": "staying steady and predictable",
+    "accepting and modest": "staying accepting and modest",
+    "precise and exacting": "being precise and exacting",
+    "thorough and careful": "being thorough and careful",
+    "organized and orderly": "being organized and orderly",
+    "respects rules and discipline": "respecting rules and discipline",
+    "prefers established, traditional ways": "following established, traditional ways",
+    "careful about risk and resources": "being careful about risk and resources",
+    "emotionally responsive": "responding with more feeling",
     "can feel unsettled when things are unclear": "feeling unsettled when things are unclear",
     "can feel uneasy or discouraged": "feeling uneasy or discouraged",
     "cares how others see them": "caring how others see them",
-    "emotionally responsive": "responding with more feeling",
-    "precise and exacting": "being precise and exacting",
-    "thorough and careful": "being thorough and careful",
-    "warm and easy to like": "coming across as warm and easy to like",
-    "enjoys being around groups of people": "spending more time with groups",
-    "playful and entertaining": "showing a playful, entertaining style",
+    "can be doubtful or slow to commit": "staying slow to commit when unsure",
+    "focused on their own preferences": "focusing on their own preferences",
     "enjoys inventing and trying new ideas": "using more inventive thinking",
+    "curious and perceptive": "staying curious and perceptive",
+    "quick and resourceful in solving problems": "solving problems quickly and resourcefully",
+    "analytical and well informed": "staying analytical and well informed",
+    "their mood can change quickly": "responding strongly when emotions shift",
   };
   if (verbs[t]) return verbs[t];
-  if (t.startsWith("being ") || t.startsWith("staying ") || t.startsWith("feeling ")) return t;
+  if (
+    t.startsWith("being ") ||
+    t.startsWith("staying ") ||
+    t.startsWith("feeling ") ||
+    t.startsWith("taking ") ||
+    t.startsWith("using ")
+  ) {
+    return t;
+  }
   return `being ${t}`;
 }
 

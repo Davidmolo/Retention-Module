@@ -70,9 +70,15 @@ function envSentence(survey: SurveyResult, anchorOpening: string): string {
   env = env.replace(/Steady pipelines where/i, "Steady, predictable work where");
   if (env.includes(";")) {
     const [a, b] = env.split(";").map((s) => s.trim());
-    env = b ? `${a}. ${b.charAt(0).toLowerCase()}${b.slice(1)}` : a;
+    if (b?.toLowerCase().startsWith("leads ")) {
+      env = `${a}, leading${b.slice(5)}`;
+    } else if (b) {
+      env = `${a}, ${b.charAt(0).toLowerCase()}${b.slice(1)}`;
+    } else {
+      env = a;
+    }
   }
-  return env.charAt(0).toUpperCase() + env.slice(1);
+  return env.charAt(0).toUpperCase() + env.slice(1).replace(/\.\.+/g, ".");
 }
 
 const PATTERN_STRENGTH: Record<string, string> = {
@@ -102,7 +108,8 @@ export function traitsOverallMeaning(survey: SurveyResult): string {
     s && TRADEOFF[s.topic]?.[s.pos]
       ? TRADEOFF[s.topic][s.pos]
       : "Weigh their natural style against what the role demands day to day.";
-  return `${env}. Their strength is ${strength}. ${trade}`;
+  const body = `${env}. Their strength is ${strength}. ${trade}`.replace(/\.\.+/g, ".");
+  return body;
 }
 
 export type JobShiftMeta = { paragraph: PlannedParagraph; absDelta: number; dir: "up" | "down" };

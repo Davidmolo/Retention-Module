@@ -67,13 +67,6 @@ function scoredWordCount(survey: SurveyResult): number {
   return scales.reduce((n, k) => n + (survey.s1Words[k]?.length ?? 0), 0);
 }
 
-function appendSupportingSentence(item: PlannedParagraph, extra: string | null): void {
-  if (!extra) return;
-  const snippet = extra.replace(/\.$/, "").slice(0, 28);
-  if (item.meaning.includes(snippet)) return;
-  item.meaning = `${item.meaning.replace(/\.$/, "")}. ${extra}`.trim();
-}
-
 function applyPage3Content(
   item: PlannedParagraph,
   base: string,
@@ -89,12 +82,6 @@ function applyPage3Content(
   } else {
     const extra = page3Supporting(topic, survey.s1, trait);
     item.meaning = extra ? `${base.trim()} ${extra}`.trim() : base.trim();
-  }
-  if (topic === "logic") {
-    appendSupportingSentence(item, page3Supporting("logic", survey.s1, trait));
-  }
-  if (topic === "ingenuity" && liTier(survey.s1.I) === "low") {
-    appendSupportingSentence(item, page3Supporting("ingenuity", survey.s1, trait));
   }
 }
 

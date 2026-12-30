@@ -55,15 +55,18 @@ export const ENERGY_MEANINGS = {
 } as const;
 
 export const LOGIC_MEANINGS = {
-  high: "Objective and fact-led, sets feelings aside to think clearly.",
-  moderate: "Balances facts with people's feelings.",
+  high:
+    "Objective and fact-led; they set feelings aside to think clearly and stay composed when discussions become heated.",
+  moderate:
+    "Balances facts with people's feelings, and can be firm about facts while remaining considerate.",
   low: "Guided by feelings and sensitive to people's situations.",
 } as const;
 
 export const INGENUITY_MEANINGS = {
   high: "Imaginative and inventive, drawn to new ideas.",
   moderate: "Open to new ideas and capable of creative thinking when encouraged.",
-  low: "Practical and grounded, prefers proven methods.",
+  low:
+    "Practical and grounded; they prefer proven methods and improving what already works.",
 } as const;
 
 /** V13 §2.1.2 — one comparison sentence; no separate "Naturally they…" clause. */

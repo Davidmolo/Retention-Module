@@ -29,8 +29,6 @@ const PAGE3: Record<string, Record<string, string>> = {
 };
 
 export function page3Supporting(topic: string, s1: SectionScores, t: Trait): string | null {
-  const row = PAGE3[topic];
-  if (!row) return null;
   if (topic === "energy") {
     const tier = euTier(s1.eu);
     const map: Record<Tier, string> = {
@@ -54,6 +52,8 @@ export function page3Supporting(topic: string, s1: SectionScores, t: Trait): str
     if (tier === "low") return "Prefers improving what already works.";
     return "Their creative thinking grows with experience.";
   }
+  const row = PAGE3[topic];
+  if (!row) return null;
   const band = page3Band(s1, t);
   const level = page3Level(band);
   const pos = positionFromBand(band);
@@ -62,14 +62,15 @@ export function page3Supporting(topic: string, s1: SectionScores, t: Trait): str
 }
 
 /** V15 §6.2 — short content for Grok to paraphrase (not copy verbatim). */
+/** V16 §1.3 — gerund phrases after "including". */
 const PAGE4: Record<string, { up: string; down: string }> = {
-  autonomy: { up: "take the lead more often", down: "check with others before acting" },
-  social: { up: "build relationships through conversation", down: "focus on the concrete parts of the work" },
-  pace: { up: "be patient with routine tasks", down: "respond quickly when priorities change" },
-  detail: { up: "double-check work and follow set steps", down: "tolerate more ambiguity" },
-  logic: { up: "keep personal feelings out of decisions", down: "handle people's situations with care" },
-  ingenuity: { up: "suggest new approaches", down: "stick with established methods" },
-  energy: { up: "put in extra effort for periods", down: "not use all of their usual drive" },
+  autonomy: { up: "taking the lead more often", down: "checking with others before acting" },
+  social: { up: "building relationships through conversation", down: "focusing on the concrete parts of the work" },
+  pace: { up: "being patient with routine tasks", down: "responding quickly when priorities change" },
+  detail: { up: "double-checking work and following set steps", down: "tolerating more ambiguity" },
+  logic: { up: "keeping personal feelings out of decisions", down: "handling people's situations with care" },
+  ingenuity: { up: "suggesting new approaches", down: "sticking with established methods" },
+  energy: { up: "putting in extra effort for periods", down: "not using all of their usual drive" },
 };
 
 export function page4Supporting(topic: string, dir: "up" | "down"): string | null {
