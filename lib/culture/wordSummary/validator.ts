@@ -233,6 +233,14 @@ export function validatePlanParagraphs(
       for (const e of themeReversalErrors(p, pl.themes)) {
         local.push(`${section}[${pl.id}] ${e}`);
       }
+      if (
+        section === "jobBehaviorSummary" &&
+        pl.id === "overall" &&
+        /^The biggest change is/i.test(pl.meaning) &&
+        !/\b(biggest|largest|stands out)\b/i.test(p)
+      ) {
+        local.push(`${section}[overall] must name the biggest change.`);
+      }
       out.push({ section, id: pl.id, index, errors: local });
     });
   };
@@ -402,7 +410,7 @@ export function checksPassedFromErrors(errors: string[]): string[] {
     }
     if (/invented name/.test(e)) failed.add("name check");
     if (/Theme reversed/.test(e)) failed.add("negated theme");
-    if (/direction|must not sound|must not mention stamina/.test(e)) failed.add("direction");
+    if (/direction|must not sound|must not mention stamina|biggest change/.test(e)) failed.add("direction");
     if (/Repeated opening|Adverb opening/.test(e)) failed.add("repeated openings");
   }
   return CHECKS_PASSED_LABELS.filter((c) => !failed.has(c));

@@ -82,7 +82,8 @@ const r10Plan = buildNarrativePlan(r10);
 const social = r10Plan.traitsSummary.find((p) => p.id === "social")!;
 const ingenuity = r10Plan.traitsSummary.find((p) => p.id === "ingenuity")!;
 assert.match(social.meaning, /Comfortable working independently for long stretches/);
-assert.match(ingenuity.meaning, /Prefers improving what already works/);
+assert.match(ingenuity.meaning, /improving what already works/);
+assert.equal((ingenuity.meaning.match(/improving what already works/gi) ?? []).length, 1);
 
 const r10Ing4 = r10Plan.jobBehaviorSummary.find((p) => p.id === "ingenuity")!;
 const repeats = (r10Ing4.meaning.match(/finding a workable solution quickly/gi) ?? []).length;

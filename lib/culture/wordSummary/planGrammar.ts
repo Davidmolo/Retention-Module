@@ -58,9 +58,6 @@ function duplicateSupportingPhrase(m: string): boolean {
     for (let j = i + 1; j < parts.length; j++) {
       const a = normalizePhrase(parts[i]);
       const b = normalizePhrase(parts[j]);
-      if (/^prefers improving what already works$/.test(a) || /^prefers improving what already works$/.test(b)) {
-        continue;
-      }
       if (a.length < 25 || b.length < 25) continue;
       const wordsA = a.split(" ").filter((w) => w.length > 4);
       const overlap = wordsA.filter((w) => b.includes(w)).length;

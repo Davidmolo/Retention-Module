@@ -56,6 +56,7 @@ CONTENT
    Do not use a theme as the subject of a sentence. The subject is the person, the role, or the job.
    When a shift has two sides, such as "more factual and less persuasive," keep both sides.
    Put a comma before "though" when it joins two clauses.
+19. The Page 4 overall paragraph must say which change is the biggest, using the words "biggest change," "largest shift," or "largest adjustment." Keep the change named in the plan.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.

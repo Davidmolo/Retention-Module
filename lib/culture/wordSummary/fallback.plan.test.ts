@@ -1,23 +1,9 @@
 import assert from "node:assert/strict";
 import { BENCHMARK_PROFILES } from "./benchmarkProfiles";
-import { buildNarrativePlan, fallbackTextForPlanParagraph } from "./narrativePlan";
+import { fallbackSummaryForPlan } from "./fallback";
+import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
-import type { NarrativeSummary } from "./types";
 import { inventedNameErrors, validateNarrativeForPlan } from "./validator";
-
-function fallbackSummaryAligned(
-  plan: ReturnType<typeof buildNarrativePlan>,
-  payload: ReturnType<typeof buildSummaryPayload>,
-): NarrativeSummary {
-  return {
-    traitsSummary: plan.traitsSummary.map((p) =>
-      fallbackTextForPlanParagraph(p, payload, "traitsSummary"),
-    ),
-    jobBehaviorSummary: plan.jobBehaviorSummary.map((p) =>
-      fallbackTextForPlanParagraph(p, payload, "jobBehaviorSummary"),
-    ),
-  };
-}
 
 for (const profile of BENCHMARK_PROFILES) {
   const survey = surveyResultFrom({
@@ -29,7 +15,7 @@ for (const profile of BENCHMARK_PROFILES) {
   });
   const plan = buildNarrativePlan(survey);
   const payload = buildSummaryPayload(survey);
-  const summary = fallbackSummaryAligned(plan, payload);
+  const summary = fallbackSummaryForPlan(plan, payload);
 
   const nameErrs = [
     ...inventedNameErrors("traitsSummary", summary.traitsSummary, plan.profilePattern),

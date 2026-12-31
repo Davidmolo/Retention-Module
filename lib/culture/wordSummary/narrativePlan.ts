@@ -93,7 +93,8 @@ function applyPage3Content(
     if (
       extra &&
       (extra.startsWith("Comfortable working independently") || extra.startsWith("Prefers improving")) &&
-      !item.meaning.toLowerCase().includes(extra.replace(/\.$/, "").toLowerCase())
+      !item.meaning.toLowerCase().includes(extra.replace(/\.$/, "").toLowerCase()) &&
+      !(extra.startsWith("Prefers improving") && /improving what already works/i.test(item.meaning))
     ) {
       item.meaning = `${item.meaning.trim()} ${extra}`.trim();
     }
@@ -298,7 +299,7 @@ export function fallbackTextForPlanParagraph(
   payload?: SummaryPayload,
   section: "traitsSummary" | "jobBehaviorSummary" = "traitsSummary",
 ): string {
-  if (p.id === "overall") return p.meaning.trim();
+  if (p.id === "overall" && section === "jobBehaviorSummary") return p.meaning.trim();
   if (payload && section === "traitsSummary" && TRAIT_IDS.has(p.id)) {
     return fallbackTraitParagraphById(p.id, payload);
   }

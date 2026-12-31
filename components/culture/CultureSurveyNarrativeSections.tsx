@@ -4,6 +4,37 @@ import type { CultureSurveySession } from "@/lib/culture/types";
 import { text } from "@/src/constants/text";
 import { CultureSection } from "./ui";
 
+const CHECK_LABELS = [
+  "length",
+  "digits",
+  "banned terms",
+  "name check",
+  "negated theme",
+  "direction",
+  "repeated openings",
+] as const;
+
+function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function failedCheckNotes(
+  passed: string[] | undefined,
+  traits: string[],
+  job: string[],
+): string[] {
+  if (!passed?.length) return [];
+  return CHECK_LABELS.filter((c) => !passed.includes(c)).map((check) => {
+    if (check !== "length") return `${check}: not passed`;
+    const paras = [...traits, ...job];
+    const long = paras.findIndex((p) => wordCount(p) > 80);
+    if (long >= 0) return `length: not passed, paragraph ${long + 1} has ${wordCount(paras[long])} words`;
+    const short = paras.findIndex((p) => wordCount(p) < 12);
+    if (short >= 0) return `length: not passed, paragraph ${short + 1} has ${wordCount(paras[short])} words`;
+    return "length: not passed";
+  });
+}
+
 function parseNarrativeChecks(raw: string | null | undefined): {
   checksPassed?: string[];
   retries?: { id: string; check: string; passed: boolean }[];
@@ -103,6 +134,11 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
             {copy.narrativeChecksPassed}: {checks.checksPassed.join(", ")}
           </p>
         ) : null}
+        {failedCheckNotes(checks?.checksPassed, traits, job).map((note) => (
+          <p key={note} className="mt-1 text-xs text-muted-foreground">
+            {note}
+          </p>
+        ))}
         {checks?.retries?.length ? (
           <p className="mt-1 text-xs text-muted-foreground">
             {copy.narrativeRetries}:{" "}
