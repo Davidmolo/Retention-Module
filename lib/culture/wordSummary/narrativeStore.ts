@@ -58,31 +58,42 @@ async function setNarrativeStatus(
   await pool.query(`UPDATE culture_survey_sessions SET ${fields.join(", ")} WHERE id = ?`, values);
 }
 
-async function shouldForceFallback(sessionId: string): Promise<boolean> {
-  if (process.env.FORCE_FALLBACK_FOR_TEST !== "true" || !process.env.DATABASE_URL) return false;
+async function sessionIsTest(sessionId: string): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
   const pool = getPool();
   const [rows] = await pool.query(
     `SELECT first_name, last_name, external_id FROM culture_survey_sessions WHERE id = ? LIMIT 1`,
     [sessionId],
   );
   const row = (rows as { first_name?: string; last_name?: string; external_id?: string }[])[0];
-  return forceFallbackForTest(
-    isTestSubmission({
-      firstName: row?.first_name,
-      lastName: row?.last_name,
-      externalId: row?.external_id,
-    }),
-  );
+  return isTestSubmission({
+    firstName: row?.first_name,
+    lastName: row?.last_name,
+    externalId: row?.external_id,
+  });
+}
+
+async function shouldForceFallback(sessionId: string, requested = false): Promise<boolean> {
+  if (!requested && process.env.FORCE_FALLBACK_FOR_TEST !== "true") return false;
+  const isTest = await sessionIsTest(sessionId);
+  if (requested) {
+    if (!isTest) {
+      throw Object.assign(new Error("Forced fallback is only allowed on a test submission"), { status: 400 });
+    }
+    return true;
+  }
+  return forceFallbackForTest(isTest);
 }
 
 export async function generateAndPersistNarrative(
   sessionId: string,
   input: WordDrivenNarrativeInput,
+  opts?: { forceFallback?: boolean },
 ): Promise<NarrativeSummary> {
   return enqueueNarrativeJob(async () => {
     await setNarrativeStatus(sessionId, "generating");
     try {
-      const forceFallback = await shouldForceFallback(sessionId);
+      const forceFallback = await shouldForceFallback(sessionId, opts?.forceFallback === true);
       const built = await buildWordDrivenNarrativeWithMeta(input, {
         surveyId: sessionId,
         forceFallback,
@@ -153,7 +164,10 @@ export async function narrativeForSession(session: {
   });
 }
 
-export async function regenerateNarrativeForSession(sessionId: string): Promise<void> {
+export async function regenerateNarrativeForSession(
+  sessionId: string,
+  opts?: { forceFallback?: boolean },
+): Promise<void> {
   const pool = getPool();
   await pool.query(
     `UPDATE culture_survey_sessions SET
@@ -180,11 +194,15 @@ export async function regenerateNarrativeForSession(sessionId: string): Promise<
     if (typeof raw === "object") return raw;
     return JSON.parse(String(raw));
   };
-  return generateAndPersistNarrative(sessionId, {
-    profilePattern: String(row.pattern_label),
-    traitScores: parse(row.trait_scores_json) as TraitScores,
-    jobScores: parse(row.job_scores_json) as TraitScores,
-    section1WordIds: (parse(row.section1_word_ids_json) as string[]) ?? [],
-    section2WordIds: (parse(row.section2_word_ids_json) as string[]) ?? [],
-  });
+  return generateAndPersistNarrative(
+    sessionId,
+    {
+      profilePattern: String(row.pattern_label),
+      traitScores: parse(row.trait_scores_json) as TraitScores,
+      jobScores: parse(row.job_scores_json) as TraitScores,
+      section1WordIds: (parse(row.section1_word_ids_json) as string[]) ?? [],
+      section2WordIds: (parse(row.section2_word_ids_json) as string[]) ?? [],
+    },
+    opts,
+  );
 }

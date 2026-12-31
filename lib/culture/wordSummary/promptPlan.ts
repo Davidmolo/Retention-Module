@@ -49,6 +49,13 @@ CONTENT
 16. Page 3 paragraph: 22 to 45 words, two or three sentences.
    Page 4 shift paragraph: 22 to 40 words, two sentences.
    Page 4 overall paragraph: 30 to 45 words.
+17. Every paragraph that has themes in its plan must show at least one of those themes as a behavior.
+   Do not replace a theme with a generic description of the trait.
+18. Write each paragraph with at least 22 words and two sentences.
+   Write each Page 4 shift paragraph as two sentences.
+   Do not use a theme as the subject of a sentence. The subject is the person, the role, or the job.
+   When a shift has two sides, such as "more factual and less persuasive," keep both sides.
+   Put a comma before "though" when it joins two clauses.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
@@ -82,19 +89,31 @@ NEVER USE
 - Pass/fail, hiring judgments, or clinical language.
 - "You" or "your".`;
 
-export function planUserPrompt(plan: NarrativePlan): string {
+/** V21 §2.3.3 — Grok sees only id, meaning, and openingStyle. */
+export function planForGrok(plan: NarrativePlan): {
+  traitsSummary: { id: string; meaning: string; openingStyle?: PlannedParagraph["openingStyle"] }[];
+  jobBehaviorSummary: { id: string; meaning: string; openingStyle?: PlannedParagraph["openingStyle"] }[];
+} {
   const strip = (p: PlannedParagraph) => ({
     id: p.id,
     meaning: p.meaning,
     ...(p.openingStyle ? { openingStyle: p.openingStyle } : {}),
   });
+  return {
+    traitsSummary: plan.traitsSummary.map(strip),
+    jobBehaviorSummary: plan.jobBehaviorSummary.map(strip),
+  };
+}
+
+export function planUserPrompt(plan: NarrativePlan): string {
+  const grok = planForGrok(plan);
   return `Profile Pattern: ${plan.profilePattern}
 
 traitsSummary plan:
-${JSON.stringify(plan.traitsSummary.map(strip), null, 2)}
+${JSON.stringify(grok.traitsSummary, null, 2)}
 
 jobBehaviorSummary plan:
-${JSON.stringify(plan.jobBehaviorSummary.map(strip), null, 2)}
+${JSON.stringify(grok.jobBehaviorSummary, null, 2)}
 
 Keep each page under about 450 words. Return:
 {"traitsSummary":[{"id":"...","text":"..."}],"jobBehaviorSummary":[{"id":"...","text":"..."}]}`;

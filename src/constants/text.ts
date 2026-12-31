@@ -151,6 +151,7 @@ export const text = {
         'Summary is still being written. Refresh this page in a moment or download the PDF again shortly.',
       regenerateSummaryButton: 'Regenerate summary',
       regenerateSummaryWorking: 'Regenerating…',
+      regenerateFallbackButton: 'Regenerate with fallback (test)',
       pdfSummaryPendingParagraph:
         'Summary is still being written. Download this report again in a few minutes for the full narrative.',
       narrativeRejectedSaved: 'Last rejected Grok output is stored for review (admin only).',

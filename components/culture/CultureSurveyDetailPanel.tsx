@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cultureApi } from "@/lib/culture/client";
+import { isTestSubmission } from "@/lib/culture/wordSummary/testSubmission";
 import { formatCultureDate } from "@/lib/culture/formatDate";
 import { formatBirthLabel } from "@/lib/culture/intake";
 import type { CultureSurveySession } from "@/lib/culture/types";
@@ -33,10 +34,13 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
     void reload();
   }, [id]);
 
-  async function regenerateSummary() {
+  async function regenerateSummary(forceFallback = false) {
     setRegenerating(true);
     try {
-      await cultureApi(`/api/culture/surveys/${id}/regenerate-summary`, { method: "POST" });
+      await cultureApi(`/api/culture/surveys/${id}/regenerate-summary`, {
+        method: "POST",
+        body: JSON.stringify({ forceFallback }),
+      });
       await reload();
     } finally {
       setRegenerating(false);
@@ -85,6 +89,20 @@ export function CultureSurveyDetailPanel({ id }: { id: string }) {
             >
               {regenerating ? copy.regenerateSummaryWorking : copy.regenerateSummaryButton}
             </button>
+            {isTestSubmission({
+              firstName: survey.firstName,
+              lastName: survey.lastName,
+              externalId: survey.externalId,
+            }) ? (
+              <button
+                type="button"
+                disabled={regenerating || survey.status !== "complete"}
+                onClick={() => void regenerateSummary(true)}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+              >
+                {copy.regenerateFallbackButton}
+              </button>
+            ) : null}
             <a
               href={`/api/culture/surveys/${id}/report.pdf?t=${encodeURIComponent(survey.completedAt ?? survey.updatedAt ?? id)}`}
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}

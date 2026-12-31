@@ -70,7 +70,9 @@ export async function appendNarrativeAttemptLog(
   } catch {
     list = [];
   }
-  list.push(entry);
+  const last = list[list.length - 1];
+  if (last && last.attempt === entry.attempt) list[list.length - 1] = { ...last, ...entry };
+  else list.push(entry);
   await pool.query(`UPDATE culture_survey_sessions SET narrative_attempts_json = ? WHERE id = ?`, [
     JSON.stringify(list),
     sessionId,

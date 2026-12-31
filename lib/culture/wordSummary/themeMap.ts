@@ -1,5 +1,5 @@
 import { joinPage3TheyTails, page3TheyTail } from "./planGrammar";
-import { themePage4Gerund } from "./themeBehavior";
+import { themeBehaviorPhrase, themePage4Gerund, themeTheyTail } from "./themeBehavior";
 
 /** V12/V13 §4.8 — scored word → theme behavior phrase (first match wins tie-break order). */
 const ENTRIES: { words: string[]; theme: string }[] = [
@@ -86,10 +86,30 @@ function themesForWeave(themes: string[]): string[] {
   return themes.filter((t) => !(hasMood && t === "emotionally responsive"));
 }
 
+/** V21 §2.3.2 — skip a theme whose phrase is already in the meaning. */
+export function meaningHasTheme(meaning: string, theme: string): boolean {
+  const m = meaning.toLowerCase();
+  return [theme, themeBehaviorPhrase(theme), themeTheyTail(theme), themePage4Gerund(theme)].some(
+    (p) => p && m.includes(p.toLowerCase()),
+  );
+}
+
+function unusedThemes(meaning: string, themes: string[]): string[] {
+  const kept: string[] = [];
+  let text = meaning;
+  for (const theme of themes) {
+    if (meaningHasTheme(text, theme) || kept.includes(theme)) continue;
+    kept.push(theme);
+    text = `${text} ${theme} ${themeBehaviorPhrase(theme)}`;
+  }
+  return kept;
+}
+
 /** V16 §1.1 — Page 3 themes as full "They …" sentences. */
 export function weavePage3Themes(base: string, themes: string[]): string {
-  if (!themes.length) return base.trim();
-  const tails = themesForWeave(themes).map(page3TheyTail);
+  const use = unusedThemes(base, themesForWeave(themes));
+  if (!use.length) return base.trim();
+  const tails = use.map(page3TheyTail);
   return `${base.trim()} ${joinPage3TheyTails(tails)}`.replace(/\s+/g, " ");
 }
 
@@ -102,8 +122,9 @@ function page4ThemeVerb(t: string): string {
 
 /** V18 §2.5 — semicolon separator; no linking phrase for Grok to copy. */
 export function weavePage4Themes(base: string, themes: string[], _leadIndex = 0): string {
-  if (!themes.length) return base.trim();
-  const bits = themes.map(page4ThemeVerb);
+  const use = unusedThemes(base, themes);
+  if (!use.length) return base.trim();
+  const bits = use.map(page4ThemeVerb);
   const tail =
     bits.length === 1
       ? bits[0]
@@ -134,9 +155,7 @@ export function filterThemesForParagraph(
     list = list.filter((t) => !LOGIC_LOW_PAGE3_EXCLUDE.has(t));
   }
   if (opts.page === 4 && opts.topic === "ingenuity" && opts.shift === "up") {
-    const inventive = list.filter((t) => INVENTIVE_THEMES.has(t));
-    const other = list.filter((t) => t === "quick and resourceful in solving problems");
-    list = [...inventive, ...other].slice(0, 3);
+    list = [...new Set(list.filter((t) => INVENTIVE_THEMES.has(t)))];
   }
-  return list.slice(0, 3);
+  return list.slice(0, 4);
 }

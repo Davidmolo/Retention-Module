@@ -2,6 +2,7 @@ import type { NarrativePlan, PlannedParagraph } from "./narrativePlan";
 import { fallbackTextForPlanParagraph } from "./narrativePlan";
 import {
   PLAN_SYSTEM_PROMPT,
+  planForGrok,
   planLockedRetryPrompt,
   planRetryUserPrompt,
   planUserPrompt,
@@ -34,6 +35,17 @@ const PARTIAL_FALLBACK_MAX = 2;
 
 function onlyShortWordErrors(errors: string[]): boolean {
   return errors.length > 0 && errors.every((e) => /under \d+ words/i.test(e));
+}
+
+function recordParagraphRetries(
+  retries: { id: string; check: string; passed: boolean }[],
+  failed: ParagraphValidation[],
+): void {
+  for (const f of failed) {
+    const raw = f.errors[0] ?? "validation";
+    const check = raw.replace(/^(traitsSummary|jobBehaviorSummary)\[[^\]]+\]\s*/, "").replace(/\.$/, "");
+    retries.push({ id: `${f.section}[${f.id}]`, check, passed: false });
+  }
 }
 
 function isThemeReversalFailure(errors: string[]): boolean {
@@ -204,7 +216,7 @@ export async function generateNarrativeViaPlan(
 
   const url = process.env.XAI_API_URL?.trim() || XAI_CHAT_URL;
   if (opts?.surveyId && process.env.DATABASE_URL) {
-    await persistNarrativePlan(opts.surveyId, JSON.stringify(plan));
+    await persistNarrativePlan(opts.surveyId, JSON.stringify(planForGrok(plan)));
   }
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
@@ -353,12 +365,10 @@ export async function generateNarrativeViaPlan(
         await persistNarrativeRejected(opts.surveyId, raw).catch(() => undefined);
       }
 
-      if (styleRetried) {
-        for (const r of retries) {
-          if (r.passed) continue;
-          const still = check.errors.some((e) => e.includes(r.id) && e.includes(r.check));
-          r.passed = !still;
-        }
+      for (const r of retries) {
+        if (r.passed) continue;
+        const still = check.errors.some((e) => e.includes(r.id) && e.includes(r.check));
+        r.passed = !still;
       }
 
       if (check.ok) {
@@ -388,12 +398,7 @@ export async function generateNarrativeViaPlan(
           };
         }
         styleRetried = true;
-        for (const f of failed) {
-          const checkName = f.errors.some((e) => e.includes("Adverb opening"))
-            ? "Adverb opening"
-            : "Repeated opening";
-          retries.push({ id: `${f.section}[${f.id}]`, check: checkName, passed: false });
-        }
+        recordParagraphRetries(retries, failed);
         bestSummary = summary;
         messages.push({ role: "assistant", content: raw });
         messages.push({
@@ -420,6 +425,7 @@ export async function generateNarrativeViaPlan(
       }
 
       const structural = paraResults.some((p) => p.id.startsWith("_count"));
+      recordParagraphRetries(retries, failed);
       if (structural || failed.length >= 3) {
         bestSummary = summary;
         messages.push({ role: "assistant", content: raw });

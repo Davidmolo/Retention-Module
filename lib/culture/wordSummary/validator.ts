@@ -98,7 +98,9 @@ function paragraphErrors(
   }
   if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
   for (const c of CHECKS) {
-    if (section === "jobBehaviorSummary" && c.name === "self-comparison filler") continue;
+    if (c.name === "self-comparison filler" && (section === "jobBehaviorSummary" || id === "energy")) {
+      continue;
+    }
     if (c.re.test(p)) errors.push(`${tag} ${c.name}.`);
   }
   return errors;

@@ -88,6 +88,16 @@ function applyPage3Content(
       item.meaning = base.trim();
     }
   }
+  if (topic === "social" || topic === "ingenuity") {
+    const extra = page3Supporting(topic, survey.s1, trait);
+    if (
+      extra &&
+      (extra.startsWith("Comfortable working independently") || extra.startsWith("Prefers improving")) &&
+      !item.meaning.toLowerCase().includes(extra.replace(/\.$/, "").toLowerCase())
+    ) {
+      item.meaning = `${item.meaning.trim()} ${extra}`.trim();
+    }
+  }
 }
 
 function applyPage4Content(

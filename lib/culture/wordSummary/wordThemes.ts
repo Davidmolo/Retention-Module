@@ -106,7 +106,11 @@ export function themesForParagraph(input: ThemeInput): { themes: string[]; examp
   );
   const countOf = (theme: string) => ranked.find((r) => r.theme === theme)?.count ?? 0;
   const themes = filtered.slice(0, 2);
-  const third = filtered[2];
-  if (third && countOf(third) >= 2) themes.push(third);
+  const rest = filtered.slice(2).filter((theme) => countOf(theme) >= 2);
+  if (rest.length === 1) themes.push(rest[0]);
+  else if (rest.length > 1) {
+    const pick = rest.reduce((best, theme) => (countOf(theme) >= countOf(best) ? theme : best));
+    themes.push(pick);
+  }
   return { themes, exampleWords: raw.slice(0, 4) };
 }
