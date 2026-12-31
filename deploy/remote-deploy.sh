@@ -177,5 +177,11 @@ wait_http() {
 echo "==> Health check"
 wait_http "http://127.0.0.1:3000/login" "retention-module-web" 45
 
+echo "==> Ensuring due campaigns send every 5 minutes"
+mkdir -p "$APP_DIR/logs"
+PNPM_BIN="$(command -v pnpm)"
+CRON_LINE="*/5 * * * * cd $APP_DIR && $PNPM_BIN campaigns:send-due >> $APP_DIR/logs/campaign-send-due.log 2>&1"
+( crontab -l 2>/dev/null | grep -v "campaigns:send-due" || true; echo "$CRON_LINE" ) | crontab -
+
 echo "==> Deploy complete"
 pm2 list | grep -E 'retention-module|name' || pm2 list

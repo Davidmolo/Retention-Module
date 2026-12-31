@@ -340,6 +340,7 @@ export async function sendDueCampaigns() {
         AND scheduled_at <= UTC_TIMESTAMP(3)`
   );
   for (const row of rows) await deliverCampaign(String(row.id));
+  return { sent: rows.length };
 }
 
 export async function getCampaign(id: string, viewerUserId: number) {

@@ -36,6 +36,7 @@
     "retention:schedule-surveys": "node --import tsx scripts/retention-schedule-surveys.mjs",
     "retention:reminders": "node --import tsx scripts/retention-reminders.mjs",
     "retention:campaign-delivery": "node --import tsx scripts/retention-campaign-delivery.mjs",
+    "campaigns:send-due": "node --import tsx scripts/campaign-send-due.mjs",
     "retention:upsert-test-driver": "node --import tsx scripts/retention-upsert-test-driver.mjs",
     "retention:remove-test-driver": "node --import tsx scripts/retention-remove-test-driver.mjs",
     "detention:import-csv": "node --import tsx scripts/import-detentions-csv.mjs",

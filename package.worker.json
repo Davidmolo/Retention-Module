@@ -24,6 +24,8 @@
     "retention:occasions": "bun scripts/retention-occasion-sends.mjs",
     "retention:schedule-surveys": "bun scripts/retention-schedule-surveys.mjs",
     "retention:reminders": "bun scripts/retention-reminders.mjs",
+    "retention:campaign-delivery": "bun scripts/retention-campaign-delivery.mjs",
+    "campaigns:send-due": "bun scripts/campaign-send-due.mjs",
     "cron:daily-tms": "bash scripts/cron/daily-tms.sh",
     "cron:weekly-gp": "bash scripts/cron/weekly-gp.sh",
     "cron:daily-retention": "bash scripts/cron/daily-retention.sh",

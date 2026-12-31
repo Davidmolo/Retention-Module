@@ -32,6 +32,7 @@
 # | Daily 03:00     | daily-tms        |
 # | Tue 05:00       | weekly-gp        |
 # | Daily 08:00     | daily-retention  |  (re-syncs OpenRoad drivers, then SMS) |
+# | */5             | campaign-delivery|  due scheduled campaigns + delivery counts |
 #
 # Manual
 #   bash scripts/cron/daily-tms.sh
