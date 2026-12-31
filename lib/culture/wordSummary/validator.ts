@@ -241,6 +241,14 @@ export function validatePlanParagraphs(
       ) {
         local.push(`${section}[overall] must name the biggest change.`);
       }
+      if (
+        section === "jobBehaviorSummary" &&
+        pl.id === "overall" &&
+        /fairly small/i.test(pl.meaning) &&
+        /\b(largest shift|biggest change|biggest adjustment)\b/i.test(p)
+      ) {
+        local.push(`${section}[overall] must not name a largest or biggest shift.`);
+      }
       out.push({ section, id: pl.id, index, errors: local });
     });
   };

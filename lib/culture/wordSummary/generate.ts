@@ -5,7 +5,15 @@ import { generateNarrativeViaPlan } from "./llmPlanNarrative";
 import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
 import { checksPassedFromErrors, validateNarrativeForPlan, validateNarrativeForSurvey } from "./validator";
+import { fixThoughComma } from "./styleChecks";
 import type { NarrativeSummary } from "./types";
+
+function cleanThoughCommas(summary: NarrativeSummary): NarrativeSummary {
+  return {
+    traitsSummary: summary.traitsSummary.map(fixThoughComma),
+    jobBehaviorSummary: summary.jobBehaviorSummary.map(fixThoughComma),
+  };
+}
 
 export type WordDrivenNarrativeInput = {
   profilePattern: string;
@@ -33,7 +41,7 @@ export async function buildWordDrivenNarrativeWithMeta(
   const plan = buildNarrativePlan(result);
 
   if (opts?.forceFallback) {
-    const summary = fallbackSummaryForPlan(plan, payload);
+    const summary = cleanThoughCommas(fallbackSummaryForPlan(plan, payload));
     const check = validateNarrativeForPlan(summary, plan, payload, result, {
       lenientShort: true,
       lenientPage: true,
@@ -56,7 +64,7 @@ export async function buildWordDrivenNarrativeWithMeta(
     const partialNote =
       llm.partialReplaced?.length ? `partial_replaced=${llm.partialReplaced.join(",")}` : null;
     return {
-      summary: llm.narrative,
+      summary: cleanThoughCommas(llm.narrative),
       source,
       fallbackReason: partialNote,
       attempts: llm.attempts,
@@ -72,7 +80,7 @@ export async function buildWordDrivenNarrativeWithMeta(
     `[wordSummary] using deterministic fallback pattern=${input.profilePattern} reason=${reason}`,
   );
 
-  const summary = fallbackSummaryForPlan(plan, payload);
+  const summary = cleanThoughCommas(fallbackSummaryForPlan(plan, payload));
   const check = validateNarrativeForSurvey(summary, payload, result);
   if (!check.ok) {
     console.warn("[wordSummary] fallback validation:", check.errors.join("; "));
@@ -100,5 +108,5 @@ export async function buildWordDrivenNarrative(input: WordDrivenNarrativeInput):
 /** Synchronous fallback only (no API); for tests or when LLM must not run. */
 export function buildWordDrivenNarrativeFallback(input: WordDrivenNarrativeInput): NarrativeSummary {
   const result = surveyResultFrom(input);
-  return fallbackSummaryForPlan(buildNarrativePlan(result), buildSummaryPayload(result));
+  return cleanThoughCommas(fallbackSummaryForPlan(buildNarrativePlan(result), buildSummaryPayload(result)));
 }

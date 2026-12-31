@@ -27,9 +27,16 @@ export function repeatedOpeningFailures(paragraphs: string[]): number[] {
 }
 
 export function adverbOpeningError(text: string): boolean {
-  const t = text.trim();
-  if (/^behaviorally\b/i.test(t)) return true;
-  return /^[A-Za-z]+ly,/.test(t);
+  return /^(behaviorally|naturally|generally)\b/i.test(text.trim());
+}
+
+/** V23 §3.3.2 — comma before though when it joins two clauses. */
+export function fixThoughComma(text: string): string {
+  return text.replace(/([^,\s])\s+though\s+/g, (m, prev, offset, s) => {
+    const before = s.slice(Math.max(0, offset - 5), offset + 1).toLowerCase();
+    if (before.endsWith("even") || before.endsWith("as")) return m;
+    return prev + ", though ";
+  });
 }
 
 export function isStyleError(error: string): boolean {

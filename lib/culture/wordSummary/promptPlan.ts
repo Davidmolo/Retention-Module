@@ -56,7 +56,10 @@ CONTENT
    Do not use a theme as the subject of a sentence. The subject is the person, the role, or the job.
    When a shift has two sides, such as "more factual and less persuasive," keep both sides.
    Put a comma before "though" when it joins two clauses.
-19. The Page 4 overall paragraph must say which change is the biggest, using the words "biggest change," "largest shift," or "largest adjustment." Keep the change named in the plan.
+19. The Page 4 overall paragraph must say which change is the biggest, using the words "biggest change," "largest shift," or "largest adjustment." Keep the change named in the plan. Skip this when the Page 4 overall meaning says the adjustments are fairly small.
+20. If the Page 4 overall meaning says the adjustments are fairly small, do not name a largest or biggest shift. Say only that the adjustments are small and manageable.
+21. Do not use the same follow-up phrase, such as "This shows up" or "They find themselves," more than once on a page.
+   Do not start a sentence with "Behavior in the role." Start with the person, the role, or the job.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
