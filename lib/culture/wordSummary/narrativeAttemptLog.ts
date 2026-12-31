@@ -70,12 +70,9 @@ export async function appendNarrativeAttemptLog(
   } catch {
     list = [];
   }
-  list.push({
-    ...entry,
-    rejectedJson: entry.rejectedJson?.slice(0, MAX_REJECTED_STORE),
-  });
+  list.push(entry);
   await pool.query(`UPDATE culture_survey_sessions SET narrative_attempts_json = ? WHERE id = ?`, [
-    JSON.stringify(list.slice(-8)),
+    JSON.stringify(list),
     sessionId,
   ]);
 }
