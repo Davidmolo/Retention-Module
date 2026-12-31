@@ -133,6 +133,9 @@ if [[ ! -f "$DEDUPE_MARKER" ]]; then
   touch "$DEDUPE_MARKER"
 fi
 
+echo "==> Running WSA validator unit tests"
+pnpm culture:validator-tests
+
 echo "==> Building Next.js app"
 pnpm run build
 

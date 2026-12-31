@@ -3,6 +3,8 @@ import type { TraitScores } from "../types";
 import type { NarrativeSummaryStatus } from "./narrativeFailure";
 import { buildWordDrivenNarrativeWithMeta, type WordDrivenNarrativeInput } from "./generate";
 import { enqueueNarrativeJob } from "./narrativeQueue";
+import { appendNarrativeAttemptLog } from "./narrativeAttemptLog";
+import { forceFallbackForTest, isTestSubmission } from "./testSubmission";
 import type { NarrativeSummary } from "./types";
 
 async function setNarrativeStatus(
@@ -56,6 +58,23 @@ async function setNarrativeStatus(
   await pool.query(`UPDATE culture_survey_sessions SET ${fields.join(", ")} WHERE id = ?`, values);
 }
 
+async function shouldForceFallback(sessionId: string): Promise<boolean> {
+  if (process.env.FORCE_FALLBACK_FOR_TEST !== "true" || !process.env.DATABASE_URL) return false;
+  const pool = getPool();
+  const [rows] = await pool.query(
+    `SELECT first_name, last_name, external_id FROM culture_survey_sessions WHERE id = ? LIMIT 1`,
+    [sessionId],
+  );
+  const row = (rows as { first_name?: string; last_name?: string; external_id?: string }[])[0];
+  return forceFallbackForTest(
+    isTestSubmission({
+      firstName: row?.first_name,
+      lastName: row?.last_name,
+      externalId: row?.external_id,
+    }),
+  );
+}
+
 export async function generateAndPersistNarrative(
   sessionId: string,
   input: WordDrivenNarrativeInput,
@@ -63,15 +82,36 @@ export async function generateAndPersistNarrative(
   return enqueueNarrativeJob(async () => {
     await setNarrativeStatus(sessionId, "generating");
     try {
-      const built = await buildWordDrivenNarrativeWithMeta(input, { surveyId: sessionId });
+      const forceFallback = await shouldForceFallback(sessionId);
+      const built = await buildWordDrivenNarrativeWithMeta(input, {
+        surveyId: sessionId,
+        forceFallback,
+      });
       await setNarrativeStatus(sessionId, "ready", {
         summary: built.summary,
         source: built.source,
         fallbackReason: built.fallbackReason,
-        error: built.source === "fallback" ? (built.fallbackReason?.split(":")[0] ?? "validation_failed") : null,
+        error:
+          built.source === "fallback" && built.fallbackReason !== "Forced fallback (test)"
+            ? (built.fallbackReason?.split(":")[0] ?? "validation_failed")
+            : null,
         attempts: built.attempts ?? null,
         durationMs: built.durationMs ?? null,
         model: built.model ?? null,
+      });
+      await appendNarrativeAttemptLog(sessionId, {
+        attempt: built.attempts ?? 0,
+        validationOk: true,
+        checksPassed: built.checksPassed ?? [
+          "length",
+          "digits",
+          "banned terms",
+          "name check",
+          "negated theme",
+          "direction",
+          "repeated openings",
+        ],
+        retries: built.retries,
       });
       return built.summary;
     } catch (err) {

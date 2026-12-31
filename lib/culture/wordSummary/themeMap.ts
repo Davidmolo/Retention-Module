@@ -1,3 +1,6 @@
+import { joinPage3TheyTails, page3TheyTail } from "./planGrammar";
+import { themePage4Gerund } from "./themeBehavior";
+
 /** V12/V13 §4.8 — scored word → theme behavior phrase (first match wins tie-break order). */
 const ENTRIES: { words: string[]; theme: string }[] = [
   { words: ["bold", "courageous", "daring", "fearless", "venturesome"], theme: "willing to take risks" },
@@ -52,10 +55,10 @@ export function themeForWord(word: string): string | null {
   return wordIndex.get(norm(word)) ?? null;
 }
 
-export function topThemesFromWords(
+export function themeCountsFromWords(
   words: string[],
   opts?: { ingenuityUp?: boolean; max?: number },
-): string[] {
+): { theme: string; count: number }[] {
   const counts = new Map<string, number>();
   const order: string[] = [];
   for (const w of words) {
@@ -67,10 +70,16 @@ export function topThemesFromWords(
   }
   return order
     .sort((a, b) => (counts.get(b)! - counts.get(a)!) || order.indexOf(a) - order.indexOf(b))
-    .slice(0, opts?.max ?? 2);
+    .slice(0, opts?.max ?? 4)
+    .map((theme) => ({ theme, count: counts.get(theme)! }));
 }
 
-import { joinPage3TheyTails, page3TheyTail } from "./planGrammar";
+export function topThemesFromWords(
+  words: string[],
+  opts?: { ingenuityUp?: boolean; max?: number },
+): string[] {
+  return themeCountsFromWords(words, { ...opts, max: opts?.max ?? 2 }).map((r) => r.theme);
+}
 
 function themesForWeave(themes: string[]): string[] {
   const hasMood = themes.includes("their mood can change quickly");
@@ -85,52 +94,10 @@ export function weavePage3Themes(base: string, themes: string[]): string {
 }
 
 function page4ThemeVerb(t: string): string {
-  const verbs: Record<string, string> = {
-    "willing to take risks": "taking more risks",
-    "holds firm convictions": "holding firm convictions",
-    "keeps pushing until the goal is reached": "keeping at it until the goal is reached",
-    "comfortable directing others": "directing others more comfortably",
-    "confident and self-reliant": "staying confident and self-reliant",
-    "quick to spot and act on opportunity": "acting quickly on opportunity",
-    "warm and easy to like": "coming across as warm and easy to like",
-    "talkative and expressive": "being more talkative and expressive",
-    "enjoys being around groups of people": "spending more time with groups",
-    "playful and entertaining": "showing a playful, entertaining style",
-    "attentive to and supportive of others": "being more attentive and supportive",
-    "relaxed and easygoing": "staying relaxed and easygoing",
-    "calm and even-tempered": "staying calm and even-tempered",
-    "patient and unhurried": "being patient and unhurried",
-    "steady and predictable": "staying steady and predictable",
-    "accepting and modest": "staying accepting and modest",
-    "precise and exacting": "being precise and exacting",
-    "thorough and careful": "being thorough and careful",
-    "organized and orderly": "being organized and orderly",
-    "respects rules and discipline": "respecting rules and discipline",
-    "prefers established, traditional ways": "following established, traditional ways",
-    "careful about risk and resources": "being careful about risk and resources",
-    "emotionally responsive": "responding with more feeling",
-    "can feel unsettled when things are unclear": "feeling unsettled when things are unclear",
-    "can feel uneasy or discouraged": "feeling uneasy or discouraged",
-    "cares how others see them": "caring how others see them",
-    "can be doubtful or slow to commit": "staying slow to commit when unsure",
-    "focused on their own preferences": "focusing on their own preferences",
-    "enjoys inventing and trying new ideas": "using more inventive thinking",
-    "curious and perceptive": "staying curious and perceptive",
-    "quick and resourceful in solving problems": "solving problems quickly and resourcefully",
-    "analytical and well informed": "staying analytical and well informed",
-    "their mood can change quickly": "responding strongly when emotions shift",
-  };
-  if (verbs[t]) return verbs[t];
-  if (
-    t.startsWith("being ") ||
-    t.startsWith("staying ") ||
-    t.startsWith("feeling ") ||
-    t.startsWith("taking ") ||
-    t.startsWith("using ")
-  ) {
-    return t;
+  if (t === "can feel unsettled when things are unclear") {
+    return "feeling unsettled when things are unclear";
   }
-  return `being ${t}`;
+  return themePage4Gerund(t);
 }
 
 /** V18 §2.5 — semicolon separator; no linking phrase for Grok to copy. */
@@ -169,7 +136,7 @@ export function filterThemesForParagraph(
   if (opts.page === 4 && opts.topic === "ingenuity" && opts.shift === "up") {
     const inventive = list.filter((t) => INVENTIVE_THEMES.has(t));
     const other = list.filter((t) => t === "quick and resourceful in solving problems");
-    list = [...inventive, ...other].slice(0, 2);
+    list = [...inventive, ...other].slice(0, 3);
   }
-  return list.slice(0, 2);
+  return list.slice(0, 3);
 }

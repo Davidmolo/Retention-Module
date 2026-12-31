@@ -95,6 +95,7 @@ for (const id of ["R11T2", "R9T2"] as const) {
   assert.match(aligned.jobBehaviorSummary.at(-1) ?? "", /biggest change/i, `${id} plan fallback overall`);
 
   assert.equal(legacy.traitsSummary.length, 8, `${id} template Page 3 must be 8 paragraphs`);
+  assert.ok(legacy.jobBehaviorSummary.length <= 8, `${id} template Page 4 must stay within 8`);
   assert.match(legacy.jobBehaviorSummary.at(-1) ?? "", /biggest change/i, `${id} template Page 4 overall`);
   assert.ok(
     !legacy.traitsSummary.some((p) => /behavioral flexibility is moderate/i.test(p)),

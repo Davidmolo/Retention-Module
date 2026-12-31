@@ -1,5 +1,5 @@
 import type { PlanStrength } from "./narrativePlan";
-import { filterThemesForParagraph, themeForWord, topThemesFromWords } from "./themeMap";
+import { filterThemesForParagraph, themeCountsFromWords, themeForWord, topThemesFromWords } from "./themeMap";
 import type { SurveyResult, Tier } from "./types";
 
 export { themeForWord, topThemesFromWords };
@@ -94,12 +94,19 @@ export function themesForParagraph(input: ThemeInput): { themes: string[]; examp
       : wordsForPage4(input);
   if (!raw.length) return { themes: [], exampleWords: [] };
   const ingenuityUp = input.page === 4 && input.topic === "ingenuity" && input.shift === "up";
-  let themes = topThemesFromWords(raw, { ingenuityUp, max: 4 });
-  themes = filterThemesForParagraph(themes, {
-    page: input.page,
-    topic: input.topic,
-    shift: input.shift,
-    logicLowPage3: input.page === 3 && input.topic === "logic" && input.logicTier === "low",
-  }).slice(0, 2);
+  const ranked = themeCountsFromWords(raw, { ingenuityUp, max: 4 });
+  const filtered = filterThemesForParagraph(
+    ranked.map((r) => r.theme),
+    {
+      page: input.page,
+      topic: input.topic,
+      shift: input.shift,
+      logicLowPage3: input.page === 3 && input.topic === "logic" && input.logicTier === "low",
+    },
+  );
+  const countOf = (theme: string) => ranked.find((r) => r.theme === theme)?.count ?? 0;
+  const themes = filtered.slice(0, 2);
+  const third = filtered[2];
+  if (third && countOf(third) >= 2) themes.push(third);
   return { themes, exampleWords: raw.slice(0, 4) };
 }

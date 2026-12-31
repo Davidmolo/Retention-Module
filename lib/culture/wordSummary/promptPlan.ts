@@ -38,12 +38,25 @@ CONTENT
    Never write "this pattern" or "{pattern} pattern."
 13. Do not start a sentence with an adverb such as "Behaviorally" or "Naturally."
    Start with the person or the situation.
+14. Describe each theme as something the person does or experiences at work, not as a list of adjectives.
+   Use the behavior phrases in the plan, and put them in your own words.
+   Do not join two or more themes with "and" as a list of labels.
+   Never write the candidate's selected words as a list.
+15. Start each paragraph on a page differently. Do not start more than two paragraphs on the same page with the same first two words.
+   Do not start a paragraph with an adverb such as "Behaviorally," or "Naturally,".
+   Write each Page 4 shift paragraph as two sentences: the first states the change, and the second describes how it shows up at work.
+   Vary sentence length. Do not write three sentences in a row that start with the same word.
+16. Page 3 paragraph: 22 to 45 words, two or three sentences.
+   Page 4 shift paragraph: 22 to 40 words, two sentences.
+   Page 4 overall paragraph: 30 to 45 words.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
 - behavior: short description of this paragraph's trait from its meaning; never call them reserved unless the paragraph is low Social.
 - situation: a situation that fits this paragraph's topic; not decision-making unless the paragraph is about decisions.
 - situation_energy: when workload or pace shifts, e.g. intensity changes for a while; never "When making decisions."
+- roleAsks: begin with "The role asks".
+- jobCalls: begin with "The job calls".
 
 STYLE
 1. Every paragraph must be at least 20 words. Use two or three connected sentences when needed.

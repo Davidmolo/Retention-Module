@@ -4,6 +4,22 @@ import type { CultureSurveySession } from "@/lib/culture/types";
 import { text } from "@/src/constants/text";
 import { CultureSection } from "./ui";
 
+function parseNarrativeChecks(raw: string | null | undefined): {
+  checksPassed?: string[];
+  retries?: { id: string; check: string; passed: boolean }[];
+} | null {
+  if (!raw) return null;
+  try {
+    const list = JSON.parse(raw) as {
+      checksPassed?: string[];
+      retries?: { id: string; check: string; passed: boolean }[];
+    }[];
+    return [...list].reverse().find((e) => e.checksPassed?.length || e.retries?.length) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function NarrativeBlock({ paragraphs }: { paragraphs: string[] }) {
   return (
     <div className="space-y-5 text-sm leading-7 text-muted-foreground">
@@ -31,18 +47,30 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
             {survey.narrativeError ? ` · ${copy.narrativeErrorLabel}: ${survey.narrativeError}` : null}
           </p>
         ) : null}
+        {survey.validatorTests ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {copy.narrativeValidatorTests(
+              survey.validatorTests.passed,
+              survey.validatorTests.failed,
+              survey.validatorTests.at,
+            )}
+          </p>
+        ) : null}
       </CultureSection>
     );
   }
 
   const sourceLabel =
-    survey.narrativeSource === "grok"
-      ? copy.narrativeSourceGrok
-      : survey.narrativeSource === "partial"
-        ? copy.narrativeSourcePartial
-        : survey.narrativeSource === "fallback"
-          ? copy.narrativeSourceFallback
-          : null;
+    survey.narrativeFallbackReason === "Forced fallback (test)"
+      ? copy.narrativeSourceForcedFallback
+      : survey.narrativeSource === "grok"
+        ? copy.narrativeSourceGrok
+        : survey.narrativeSource === "partial"
+          ? copy.narrativeSourcePartial
+          : survey.narrativeSource === "fallback"
+            ? copy.narrativeSourceFallback
+            : null;
+  const checks = parseNarrativeChecks(survey.narrativeAttemptsJson);
 
   return (
     <>
@@ -68,6 +96,31 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
         {survey.narrativeError && survey.narrativeSource !== "fallback" ? (
           <p className="mt-2 text-xs text-muted-foreground">
             {copy.narrativeErrorLabel}: {survey.narrativeError}
+          </p>
+        ) : null}
+        {checks?.checksPassed?.length ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            {copy.narrativeChecksPassed}: {checks.checksPassed.join(", ")}
+          </p>
+        ) : null}
+        {checks?.retries?.length ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {copy.narrativeRetries}:{" "}
+            {checks.retries
+              .map(
+                (r) =>
+                  `${r.id} ${r.check}, ${r.passed ? copy.narrativeRetryPassed : copy.narrativeRetryFailed}`,
+              )
+              .join("; ")}
+          </p>
+        ) : null}
+        {survey.validatorTests ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {copy.narrativeValidatorTests(
+              survey.validatorTests.passed,
+              survey.validatorTests.failed,
+              survey.validatorTests.at,
+            )}
           </p>
         ) : null}
         {survey.narrativeAttemptsJson ? (

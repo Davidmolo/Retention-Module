@@ -18,11 +18,13 @@ import {
   type NarrativeAttemptEntry,
 } from "./narrativeAttemptLog";
 import {
+  checksPassedFromErrors,
   failedParagraphs,
   validateNarrativeForPlan,
   validatePlanParagraphs,
   type ParagraphValidation,
 } from "./validator";
+import { onlyStyleErrors } from "./styleChecks";
 
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
 const TRANSPORT_RETRIES = 2;
@@ -155,6 +157,7 @@ function applyPlanFallbacks(
       f.section === "traitsSummary" ? traits[f.index] ?? "" : jobs[f.index] ?? "";
     const wc = current.trim().split(/\s+/).filter(Boolean).length;
     if (wc >= 8 && isLengthOnlyFailure(f.errors)) continue;
+    if (onlyStyleErrors(f.errors)) continue;
     const text = fallbackTextForPlanParagraph(pl, payload, f.section);
     if (f.section === "traitsSummary") traits[f.index] = text;
     else jobs[f.index] = text;
@@ -173,6 +176,8 @@ export type PlanLlmMeta = {
   model: string;
   narrativeSource?: "grok" | "partial";
   partialReplaced?: string[];
+  checksPassed?: string[];
+  retries?: { id: string; check: string; passed: boolean }[];
 };
 
 export async function generateNarrativeViaPlan(
@@ -211,6 +216,8 @@ export async function generateNarrativeViaPlan(
   let lastRaw = "";
   let bestSummary: NarrativeSummary | null = null;
   let bestFailed: ParagraphValidation[] = [];
+  let styleRetried = false;
+  const retries: { id: string; check: string; passed: boolean }[] = [];
 
   for (let valAttempt = 0; valAttempt < VALIDATION_ATTEMPTS; valAttempt++) {
     attempts += 1;
@@ -346,6 +353,14 @@ export async function generateNarrativeViaPlan(
         await persistNarrativeRejected(opts.surveyId, raw).catch(() => undefined);
       }
 
+      if (styleRetried) {
+        for (const r of retries) {
+          if (r.passed) continue;
+          const still = check.errors.some((e) => e.includes(r.id) && e.includes(r.check));
+          r.passed = !still;
+        }
+      }
+
       if (check.ok) {
         return {
           narrative: summary,
@@ -354,7 +369,38 @@ export async function generateNarrativeViaPlan(
           durationMs,
           model,
           narrativeSource: "grok",
+          checksPassed: checksPassedFromErrors([]),
+          retries,
         };
+      }
+
+      if (onlyStyleErrors(check.errors)) {
+        if (styleRetried) {
+          return {
+            narrative: summary,
+            reason: "ok",
+            attempts,
+            durationMs,
+            model,
+            narrativeSource: "grok",
+            checksPassed: checksPassedFromErrors(check.errors),
+            retries,
+          };
+        }
+        styleRetried = true;
+        for (const f of failed) {
+          const checkName = f.errors.some((e) => e.includes("Adverb opening"))
+            ? "Adverb opening"
+            : "Repeated opening";
+          retries.push({ id: `${f.section}[${f.id}]`, check: checkName, passed: false });
+        }
+        bestSummary = summary;
+        messages.push({ role: "assistant", content: raw });
+        messages.push({
+          role: "user",
+          content: planLockedRetryPrompt(plan, summary, check.errors),
+        });
+        continue;
       }
 
       if (onlyShortWordErrors(check.errors)) {
@@ -367,6 +413,8 @@ export async function generateNarrativeViaPlan(
             durationMs,
             model,
             narrativeSource: "grok",
+            checksPassed: checksPassedFromErrors([]),
+            retries,
           };
         }
       }
@@ -405,6 +453,8 @@ export async function generateNarrativeViaPlan(
             narrativeSource: "partial",
             partialReplaced: patched.replacedIds,
             validationErrors: recheck.ok ? undefined : recheck.errors,
+            checksPassed: checksPassedFromErrors(recheck.errors),
+            retries,
           };
         }
       }
@@ -429,8 +479,23 @@ export async function generateNarrativeViaPlan(
         durationMs: Date.now() - started,
         model,
         narrativeSource: "grok",
+        checksPassed: checksPassedFromErrors([]),
+        retries,
       };
     }
+  }
+
+  if (bestSummary && onlyStyleErrors(lastErrors)) {
+    return {
+      narrative: bestSummary,
+      reason: "ok",
+      attempts,
+      durationMs: Date.now() - started,
+      model,
+      narrativeSource: "grok",
+      checksPassed: checksPassedFromErrors(lastErrors),
+      retries,
+    };
   }
 
   const themeFailed = bestSummary ? themeReversalFailed(bestFailed) : [];
@@ -449,6 +514,8 @@ export async function generateNarrativeViaPlan(
         model,
         narrativeSource: "partial",
         partialReplaced: patched.replacedIds,
+        checksPassed: checksPassedFromErrors(recheck.errors),
+        retries,
       };
     }
   }
@@ -474,6 +541,8 @@ export async function generateNarrativeViaPlan(
       narrativeSource: "partial",
       partialReplaced: patched.replacedIds,
       validationErrors: recheck.ok ? undefined : recheck.errors,
+      checksPassed: checksPassedFromErrors(recheck.errors),
+      retries,
     };
   }
 

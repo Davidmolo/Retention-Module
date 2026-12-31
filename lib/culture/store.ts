@@ -1144,6 +1144,7 @@ export async function getSurvey(id: string): Promise<CultureSurveySession | null
   const jobScores = normalizeTraitScores(parseJson(row.job_scores_json, null));
   const linked = await linkedPositionsForSession(row, traitScores, jobScores);
   const meta = await loadSurveyReportMeta(pool, row);
+  const { readValidatorTestSummary } = await import("./wordSummary/validatorTestSummary");
   return {
     ...mapSession(row, linked),
     companyName: meta.companyName ?? row.company_name ?? undefined,
@@ -1151,6 +1152,7 @@ export async function getSurvey(id: string): Promise<CultureSurveySession | null
     administeredBy: meta.administeredBy,
     locationLabel: meta.locationLabel,
     referrer: meta.referrer,
+    validatorTests: readValidatorTestSummary(),
   };
 }
 

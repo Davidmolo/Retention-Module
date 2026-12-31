@@ -168,6 +168,7 @@ export type CultureSurveySession = {
   narrativeRejectedJson?: string | null;
   narrativePlanJson?: string | null;
   narrativeAttemptsJson?: string | null;
+  validatorTests?: { passed: number; failed: number; at: string } | null;
   birthMonth: number | null;
   birthDay: number | null;
   avoidant: boolean;

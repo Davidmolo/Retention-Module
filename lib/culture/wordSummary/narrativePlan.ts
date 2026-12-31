@@ -8,7 +8,7 @@ import { meaningAlreadyContainsSupporting } from "./planGrammar";
 import { weavePage3Themes, weavePage4Themes } from "./themeMap";
 import { themesForParagraph } from "./wordThemes";
 import { page3Supporting, page4Supporting } from "./planSupportingPoints";
-import { openingStyleForParagraph } from "./planOpeningStyles";
+import { assignOpeningStyles, openingStyleForParagraph } from "./planOpeningStyles";
 import {
   AUTONOMY_DOWN_STILL_HIGH,
   ENERGY_MEANINGS,
@@ -236,9 +236,10 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     const dir = euShift === "higher" ? "up" : "down";
     const base = euShift === "higher" ? ENERGY_SHIFT_UP : ENERGY_SHIFT_DOWN;
     const hint = page4Supporting("energy", dir);
-    const energyMeaning = hint
-      ? `${base.trim().replace(/\.$/, "")}; ${hint}.`
-      : base.trim();
+    const skipHint =
+      dir === "down" && /they use less drive than they naturally bring/i.test(base);
+    const energyMeaning =
+      hint && !skipHint ? `${base.trim().replace(/\.$/, "")}; ${hint}.` : base.trim();
   energyParagraph = {
       id: "energy",
       meaning: energyMeaning,
@@ -265,6 +266,8 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     });
   }
 
+  assignOpeningStyles(traitsSummary, 3);
+  assignOpeningStyles(jobBehaviorSummary, 4);
   return { profilePattern: survey.profilePattern, traitsSummary, jobBehaviorSummary, sparseWords };
 }
 

@@ -136,6 +136,13 @@ export const text = {
       narrativeSourcePartial: 'Page 3–4 summary: Grok AI (partly fallback)',
       narrativePartialDetail: 'Mixed paragraphs',
       narrativeSourceFallback: 'Page 3–4 summary: template fallback',
+      narrativeSourceForcedFallback: 'Forced fallback (test)',
+      narrativeChecksPassed: 'Checks passed',
+      narrativeRetries: 'Retries',
+      narrativeRetryPassed: 'retry passed',
+      narrativeRetryFailed: 'retry failed',
+      narrativeValidatorTests: (passed: number, failed: number, at: string) =>
+        `Validator tests: ${passed} passed, ${failed} failed · ${at}`,
       narrativeFallbackReasonLabel: 'Fallback reason',
       narrativeStatusLabel: 'Summary status',
       narrativeAttemptsLabel: 'Grok attempts',

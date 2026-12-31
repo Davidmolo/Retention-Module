@@ -1,56 +1,16 @@
-/** V16 §1.3 — grammatical "They …" tail for each theme label (after base meaning). */
-export const PAGE3_THEY_TAIL: Record<string, string> = {
-  "willing to take risks": "are willing to take risks",
-  "holds firm convictions": "hold firm convictions",
-  "keeps pushing until the goal is reached": "keep pushing until the goal is reached",
-  "comfortable directing others": "are comfortable directing others",
-  "confident and self-reliant": "are confident and self-reliant",
-  "quick to spot and act on opportunity": "are quick to spot and act on opportunity",
-  "warm and easy to like": "are warm and easy to like",
-  "talkative and expressive": "are talkative and expressive",
-  "enjoys being around groups of people": "enjoy being around groups of people",
-  "playful and entertaining": "are playful and entertaining",
-  "attentive to and supportive of others": "are attentive to and supportive of others",
-  "relaxed and easygoing": "are relaxed and easygoing",
-  "calm and even-tempered": "are calm and even-tempered",
-  "patient and unhurried": "are patient and unhurried",
-  "steady and predictable": "are steady and predictable",
-  "accepting and modest": "are accepting and modest",
-  "precise and exacting": "are precise and exacting",
-  "thorough and careful": "are thorough and careful",
-  "organized and orderly": "are organized and orderly",
-  "respects rules and discipline": "respect rules and discipline",
-  "prefers established, traditional ways": "prefer established, traditional ways",
-  "careful about risk and resources": "are careful about risk and resources",
-  "emotionally responsive": "are emotionally responsive",
-  "their mood can change quickly": "notice their mood can change quickly and they respond strongly to emotions",
-  "can feel uneasy or discouraged": "can feel uneasy or discouraged",
-  "can feel unsettled when things are unclear": "can feel unsettled when things are unclear",
-  "cares how others see them": "care how others see them",
-  "can be doubtful or slow to commit": "can be doubtful or slow to commit",
-  "focused on their own preferences": "are focused on their own preferences",
-  "enjoys inventing and trying new ideas": "enjoy inventing and trying new ideas",
-  "curious and perceptive": "are curious and perceptive",
-  "quick and resourceful in solving problems": "are quick and resourceful in solving problems",
-  "analytical and well informed": "are analytical and well informed",
-};
+import { themeTheyTail } from "./themeBehavior";
 
+/** V20 §2.3 — grammatical "They …" tail from the behavior phrase. */
 export function page3TheyTail(theme: string): string {
-  const mapped = PAGE3_THEY_TAIL[theme];
-  if (mapped) return mapped;
-  if (theme.startsWith("their ")) return `notice ${theme}`;
-  if (/^(can |are )/.test(theme)) return theme;
-  return `are ${theme}`;
+  return themeTheyTail(theme);
 }
 
 export function joinPage3TheyTails(tails: string[]): string {
   if (!tails.length) return "";
   if (tails.length === 1) return `They ${tails[0]}.`;
-  const [a, b] = tails;
-  if (a.startsWith("are ") && b.startsWith("are ")) {
-    return `They are ${a.slice(4)}, and ${b.slice(4)}.`;
-  }
-  return `They ${a} and ${b}.`;
+  const bits = tails.map((t, i) => (i === 0 ? `They ${t}` : `they ${t}`));
+  if (bits.length === 2) return `${bits[0]}, and ${bits[1]}.`;
+  return `${bits.slice(0, -1).join(", ")}, and ${bits[bits.length - 1]}.`;
 }
 
 function normalizePhrase(s: string): string {

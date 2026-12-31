@@ -49,6 +49,8 @@ export type StoredNarrativeAttempt = {
   rejectedJson?: string;
   reason?: string;
   httpStatus?: number;
+  checksPassed?: string[];
+  retries?: { id: string; check: string; passed: boolean }[];
 };
 
 export async function appendNarrativeAttemptLog(

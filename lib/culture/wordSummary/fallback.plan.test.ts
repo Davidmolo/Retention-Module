@@ -40,6 +40,7 @@ for (const profile of BENCHMARK_PROFILES) {
   const check = validateNarrativeForPlan(summary, plan, payload, survey, {
     lenientShort: true,
     lenientPage: true,
+    skipStyleChecks: true,
   });
   assert.equal(
     check.ok,

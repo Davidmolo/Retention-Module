@@ -219,7 +219,7 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   const build = (cs: Change[]) => [...cs.flatMap((c) => c.text), ...tail.map((x) => x.text)];
 
   let paras = build(changes);
-  while (paras.length > 8) {
+  while (paras.length > 7) {
     const ai = changes.findIndex((c) => c.key === "A");
     if (ai >= 0) {
       changes.splice(ai, 1);

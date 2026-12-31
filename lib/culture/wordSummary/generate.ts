@@ -4,7 +4,7 @@ import { fallbackSummaryForPlan } from "./fallback";
 import { generateNarrativeViaPlan } from "./llmPlanNarrative";
 import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
-import { validateNarrativeForSurvey } from "./validator";
+import { checksPassedFromErrors, validateNarrativeForPlan, validateNarrativeForSurvey } from "./validator";
 import type { NarrativeSummary } from "./types";
 
 export type WordDrivenNarrativeInput = {
@@ -18,11 +18,37 @@ export type WordDrivenNarrativeInput = {
 /** Build narrative from submitted words + scores: LLM → validate → retry → deterministic fallback. */
 export async function buildWordDrivenNarrativeWithMeta(
   input: WordDrivenNarrativeInput,
-  opts?: { surveyId?: string },
-): Promise<NarrativeBuildResult & { attempts?: number; durationMs?: number; model?: string }> {
+  opts?: { surveyId?: string; forceFallback?: boolean },
+): Promise<
+  NarrativeBuildResult & {
+    attempts?: number;
+    durationMs?: number;
+    model?: string;
+    checksPassed?: string[];
+    retries?: { id: string; check: string; passed: boolean }[];
+  }
+> {
   const result = surveyResultFrom(input);
   const payload = buildSummaryPayload(result);
   const plan = buildNarrativePlan(result);
+
+  if (opts?.forceFallback) {
+    const summary = fallbackSummaryForPlan(plan, payload);
+    const check = validateNarrativeForPlan(summary, plan, payload, result, {
+      lenientShort: true,
+      lenientPage: true,
+      skipStyleChecks: true,
+    });
+    return {
+      summary,
+      source: "fallback",
+      fallbackReason: "Forced fallback (test)",
+      attempts: 0,
+      durationMs: 0,
+      model: "fallback",
+      checksPassed: checksPassedFromErrors(check.errors),
+    };
+  }
 
   const llm = await generateNarrativeViaPlan(plan, result, payload, { surveyId: opts?.surveyId });
   if (llm.narrative) {
@@ -36,6 +62,8 @@ export async function buildWordDrivenNarrativeWithMeta(
       attempts: llm.attempts,
       durationMs: llm.durationMs,
       model: llm.model,
+      checksPassed: llm.checksPassed,
+      retries: llm.retries,
     };
   }
 
@@ -49,6 +77,11 @@ export async function buildWordDrivenNarrativeWithMeta(
   if (!check.ok) {
     console.warn("[wordSummary] fallback validation:", check.errors.join("; "));
   }
+  const planCheck = validateNarrativeForPlan(summary, plan, payload, result, {
+    lenientShort: true,
+    lenientPage: true,
+    skipStyleChecks: true,
+  });
   return {
     summary,
     source: "fallback",
@@ -56,6 +89,7 @@ export async function buildWordDrivenNarrativeWithMeta(
     attempts: llm.attempts,
     durationMs: llm.durationMs,
     model: llm.model,
+    checksPassed: checksPassedFromErrors(planCheck.errors),
   };
 }
 

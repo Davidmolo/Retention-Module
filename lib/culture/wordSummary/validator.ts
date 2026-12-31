@@ -5,6 +5,7 @@ import { validateNarrativePsychometrics } from "./validatePsychometrics";
 import { euTier, liTier } from "./payload";
 import { page3Band, positionFromBand } from "./narrativePlanBands";
 import { themeReversalErrors } from "./planThemeValidation";
+import { adverbOpeningError, repeatedOpeningFailures } from "./styleChecks";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
 
@@ -73,6 +74,8 @@ export type ValidatePlanOptions = {
   lenientShort?: boolean;
   /** V12 §7.2 — slight page overage: trim on retry instead of hard fail. */
   lenientPage?: boolean;
+  /** Fallback templates are not retried for style. */
+  skipStyleChecks?: boolean;
 };
 
 const PAGE_WORD_MAX = 450;
@@ -254,6 +257,11 @@ export function validatePlanParagraphs(
   pushSection("traitsSummary", plan.traitsSummary, summary.traitsSummary);
   pushSection("jobBehaviorSummary", plan.jobBehaviorSummary, summary.jobBehaviorSummary);
 
+  if (!opts?.skipStyleChecks) {
+    applyStyleChecks(out, "traitsSummary", plan.traitsSummary, summary.traitsSummary);
+    applyStyleChecks(out, "jobBehaviorSummary", plan.jobBehaviorSummary, summary.jobBehaviorSummary);
+  }
+
   const traitsWords = summary.traitsSummary.reduce((n, p) => n + wordCount(p), 0);
   const jobWords = summary.jobBehaviorSummary.reduce((n, p) => n + wordCount(p), 0);
   const slightOk = opts?.lenientPage;
@@ -345,6 +353,55 @@ export function validatePlanParagraphs(
   return out;
 }
 
+function applyStyleChecks(
+  out: ParagraphValidation[],
+  section: "traitsSummary" | "jobBehaviorSummary",
+  plans: NarrativePlan["traitsSummary"],
+  paras: string[],
+): void {
+  for (const i of repeatedOpeningFailures(paras)) {
+    const id = plans[i]?.id ?? String(i);
+    const row = out.find((x) => x.section === section && x.id === id);
+    const err = `${section}[${id}] Repeated opening: start this paragraph differently from the other paragraphs on this page.`;
+    if (row) row.errors.push(err);
+    else out.push({ section, id, index: i, errors: [err] });
+  }
+  paras.forEach((p, i) => {
+    if (!adverbOpeningError(p)) return;
+    const id = plans[i]?.id ?? String(i);
+    const row = out.find((x) => x.section === section && x.id === id);
+    const err = `${section}[${id}] Adverb opening: Do not start with an adverb. Start with the person or the situation.`;
+    if (row) row.errors.push(err);
+    else out.push({ section, id, index: i, errors: [err] });
+  });
+}
+
 export function failedParagraphs(results: ParagraphValidation[]): ParagraphValidation[] {
   return results.filter((p) => p.errors.length > 0 && !p.id.startsWith("_"));
+}
+
+export const CHECKS_PASSED_LABELS = [
+  "length",
+  "digits",
+  "banned terms",
+  "name check",
+  "negated theme",
+  "direction",
+  "repeated openings",
+] as const;
+
+export function checksPassedFromErrors(errors: string[]): string[] {
+  const failed = new Set<string>();
+  for (const e of errors) {
+    if (/under \d+ words|exceeds \d+ words|empty or under/.test(e)) failed.add("length");
+    if (/contains a digit|spelled-out score/.test(e)) failed.add("digits");
+    if (/banned term|quoted text|word-list|Job Pattern|pass\/fail|recipient|addresses the reader|jargon|filler/.test(e)) {
+      failed.add("banned terms");
+    }
+    if (/invented name/.test(e)) failed.add("name check");
+    if (/Theme reversed/.test(e)) failed.add("negated theme");
+    if (/direction|must not sound|must not mention stamina/.test(e)) failed.add("direction");
+    if (/Repeated opening|Adverb opening/.test(e)) failed.add("repeated openings");
+  }
+  return CHECKS_PASSED_LABELS.filter((c) => !failed.has(c));
 }
