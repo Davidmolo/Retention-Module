@@ -1,6 +1,6 @@
 import type { TraitScores } from "../types";
 import { fallbackReasonFromLlm, type NarrativeBuildResult } from "./buildResult";
-import { fallbackSummary } from "./fallback";
+import { fallbackSummaryForPlan } from "./fallback";
 import { generateNarrativeViaPlan } from "./llmPlanNarrative";
 import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
@@ -44,7 +44,7 @@ export async function buildWordDrivenNarrativeWithMeta(
     `[wordSummary] using deterministic fallback pattern=${input.profilePattern} reason=${reason}`,
   );
 
-  const summary = fallbackSummary(payload);
+  const summary = fallbackSummaryForPlan(plan, payload);
   const check = validateNarrativeForSurvey(summary, payload, result);
   if (!check.ok) {
     console.warn("[wordSummary] fallback validation:", check.errors.join("; "));
@@ -65,6 +65,6 @@ export async function buildWordDrivenNarrative(input: WordDrivenNarrativeInput):
 
 /** Synchronous fallback only (no API); for tests or when LLM must not run. */
 export function buildWordDrivenNarrativeFallback(input: WordDrivenNarrativeInput): NarrativeSummary {
-  const payload = buildSummaryPayload(surveyResultFrom(input));
-  return fallbackSummary(payload);
+  const result = surveyResultFrom(input);
+  return fallbackSummaryForPlan(buildNarrativePlan(result), buildSummaryPayload(result));
 }

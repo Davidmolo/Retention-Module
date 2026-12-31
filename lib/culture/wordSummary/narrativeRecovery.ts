@@ -1,7 +1,8 @@
 import { getPool } from "@/lib/db";
 import type { TraitScores } from "../types";
 import { NARRATIVE_FAILURE } from "./narrativeFailure";
-import { fallbackSummary } from "./fallback";
+import { fallbackSummaryForPlan } from "./fallback";
+import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
 import { generateAndPersistNarrative } from "./narrativeStore";
 import type { WordDrivenNarrativeInput } from "./generate";
@@ -45,7 +46,8 @@ export async function recoverStalledCultureNarratives(): Promise<number> {
     };
 
     if (requeues >= 1) {
-      const summary = fallbackSummary(buildSummaryPayload(surveyResultFrom(input)));
+      const survey = surveyResultFrom(input);
+      const summary = fallbackSummaryForPlan(buildNarrativePlan(survey), buildSummaryPayload(survey));
       await pool.query(
         `UPDATE culture_survey_sessions SET
            traits_summary_json = ?,

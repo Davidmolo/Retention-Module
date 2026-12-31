@@ -74,7 +74,7 @@ export function CultureSurveyNarrativeSections({ survey }: { survey: CultureSurv
           <details className="mt-3 text-xs text-muted-foreground">
             <summary>{copy.narrativeAttemptsLog}</summary>
             <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-muted/40 p-2">
-              {survey.narrativeAttemptsJson.slice(0, 8000)}
+              {survey.narrativeAttemptsJson}
             </pre>
           </details>
         ) : null}

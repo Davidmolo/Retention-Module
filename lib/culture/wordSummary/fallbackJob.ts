@@ -1,10 +1,9 @@
+import { center } from "./payload";
 import type { Band, Shift, SummaryPayload, Trait, TraitSignal } from "./types";
 
-const isLow = (b: Band) => b === "strongLow" || b === "moderateLow";
 const isHigh = (b: Band) => b === "strongHigh" || b === "moderateHigh";
 const up = (s: Shift) => s === "majorUp" || s === "mildUp";
 const down = (s: Shift) => s === "majorDown" || s === "mildDown";
-const major = (s: Shift) => s === "majorUp" || s === "majorDown";
 const STRESS_WORD = /\b(anxious|tense|frustrated|impatient|irritated|nervous)\b/i;
 const addedEmotionalFriction = (words: string[]) => words.some((w) => STRESS_WORD.test(w));
 
@@ -15,13 +14,9 @@ function traitChange(p: SummaryPayload, t: Trait): Change | null {
   const s: TraitSignal = p.traits[t];
   const sig = s.relativeShift;
   if (sig === "aligned") return null;
-  const size = major(sig) ? 2 : 1;
-  const big =
-    major(sig) || (t === "D" && isLow(s.band))
-      ? "considerably "
-      : t === "D" && up(sig)
-        ? "somewhat "
-        : "";
+  const abs = Math.abs(p.s2[t] - center(p.s2) - (p.s1[t] - center(p.s1)));
+  const size = abs >= 2 ? 2 : 1;
+  const big = abs >= 2 ? "considerably " : "somewhat ";
   if (t === "A") {
     const holdBack =
       "Because of the work environment, this person is holding back some of their natural drive to take charge. They appear to feel that the role calls for more cooperation, deference, and shared decision-making than comes naturally to them.";
@@ -252,5 +247,48 @@ export function fallbackJobBehaviorSummary(p: SummaryPayload): string[] {
   if (paras.length < 5) {
     paras.push(ALIGNED_FILL[0]);
   }
+  paras.push(fallbackJobOverall(p));
   return paras;
+}
+
+const BIGGEST_LABEL: Record<string, { up: string; down: string }> = {
+  A: { up: "taking more of a lead", down: "being less assertive and more cooperative" },
+  B: { up: "being more outgoing and persuasive", down: "being more factual and less persuasive" },
+  C: { up: "slowing to a steadier pace", down: "moving to a faster pace" },
+  D: { up: "paying more attention to detail and procedure", down: "focusing less on detail and rules" },
+  L: { up: "becoming more detached and objective", down: "showing more emotion and sensitivity to people" },
+  I: { up: "using more inventive thinking", down: "having less room for inventive thinking" },
+};
+
+function shiftDir(sig: Shift): "up" | "down" | null {
+  if (up(sig)) return "up";
+  if (down(sig)) return "down";
+  return null;
+}
+
+/** V19 §3.1 — fallback Page 4 must end with the overall / biggest-change paragraph. */
+export function fallbackJobOverall(p: SummaryPayload): string {
+  const rows: { id: string; abs: number; dir: "up" | "down" }[] = [];
+  for (const t of ["A", "B", "C", "D"] as Trait[]) {
+    const dir = shiftDir(p.traits[t].relativeShift);
+    if (dir) {
+      rows.push({
+        id: t,
+        abs: Math.abs(p.s2[t] - center(p.s2) - (p.s1[t] - center(p.s1))),
+        dir,
+      });
+    }
+  }
+  const logicDir = shiftDir(p.logic.shift);
+  if (logicDir) rows.push({ id: "L", abs: Math.abs(p.s2.L - p.s1.L), dir: logicDir });
+  const ingDir = shiftDir(p.ingenuity.shift);
+  if (ingDir) rows.push({ id: "I", abs: Math.abs(p.s2.I - p.s1.I), dir: ingDir });
+  rows.sort((a, b) => b.abs - a.abs);
+  const top = rows[0];
+  if (!top) {
+    return "They feel their natural style already fits what the role asks, without major adjustments.";
+  }
+  const label = BIGGEST_LABEL[top.id]?.[top.dir];
+  const biggest = label ? `The biggest change is ${label}.` : "";
+  return `${biggest} The role asks for some changes from how they naturally work. Keeping them up may take steady effort.`.trim();
 }

@@ -175,147 +175,23 @@ function validatePlanDirections(summary: NarrativeSummary, plan: NarrativePlan, 
   return errors;
 }
 
-const OPENING_OK = new Set([
-  "this",
-  "they",
-  "their",
-  "the",
-  "at",
-  "when",
-  "while",
-  "because",
-  "although",
-  "in",
-  "for",
-  "overall",
-  "taken",
-  "being",
-  "self",
-  "outgoing",
-  "best",
-  "confident",
-  "calm",
-  "personable",
-  "limited",
-  "highly",
-  "fairly",
-  "strongly",
-  "very",
-  "somewhat",
-  "sudden",
-  "quick",
-  "slow",
-  "steady",
-  "reliable",
-  "patient",
-  "thorough",
-  "independent",
-  "specialist",
-  "if",
-  "it",
-  "keeping",
-  "may",
-  "most",
-  "over",
-  "reserved",
-  "that",
-  "person",
-  "practical",
-  "objective",
-  "guided",
-  "imaginative",
-  "open",
-  "strong",
-  "comfortable",
-  "works",
-  "precise",
-  "follows",
-  "balances",
-  "prefers",
-  "can",
-  "does",
-  "feels",
-  "big",
-  "flexible",
-  "work",
-  "style",
-  "assessment",
-  "profile",
-  "pattern",
-  "role",
-  "job",
-  "team",
-  "people",
-  "detail",
-  "pace",
-  "social",
-  "logic",
-  "energy",
-  "autonomy",
-  "ingenuity",
-  "craftsman",
-  "debater",
-  "enterpriser",
-  "persuader",
-  "technical",
-  "expert",
-]);
+/** V19 §1.4.1 — common first names only; ordinary sentence-opening words are never names. */
+const COMMON_FIRST_NAMES = ["Alex", "Sarah", "John", "Maria", "David"] as const;
 
-/** V18 §1.3 — sentence-opening adverbs are not names. */
-const SENTENCE_ADVERBS = new Set([
-  "behaviorally",
-  "naturally",
-  "generally",
-  "typically",
-  "usually",
-  "socially",
-  "emotionally",
-  "occasionally",
-]);
-
-function isAdverbOpener(word: string): boolean {
-  const low = word.toLowerCase();
-  return SENTENCE_ADVERBS.has(low) || /ly$/i.test(word);
-}
-
-function titleCaseWords(text: string): { word: string; sentenceStart: boolean }[] {
-  const out: { word: string; sentenceStart: boolean }[] = [];
-  const sentences = text.split(/(?<=[.!?])\s+/);
-  for (const sent of sentences) {
-    const trimmed = sent.trim();
-    const re = /\b([A-Z][a-z]+)\b/g;
-    let m: RegExpExecArray | null;
-    let first = true;
-    while ((m = re.exec(trimmed))) {
-      const atStart = first && trimmed.startsWith(m[1]);
-      out.push({ word: m[1], sentenceStart: atStart });
-      first = false;
-    }
-  }
-  return out;
-}
-
-/** V13 §3.4 + V18 §1.3–1.4 — reject real names; ignore sentence-opening adverbs and -ly words. */
+/** V19 §1.4.1 — match listed first names as whole words anywhere, including sentence start. */
 export function inventedNameErrors(
   section: "traitsSummary" | "jobBehaviorSummary",
   paras: string[],
-  profilePattern?: string,
+  _profilePattern?: string,
   ids?: string[],
 ): string[] {
   const errors: string[] = [];
-  const patternWords = new Set(
-    (profilePattern ?? "")
-      .split(/\s+/)
-      .map((w) => w.replace(/[^a-z]/gi, "").toLowerCase())
-      .filter(Boolean),
-  );
   paras.forEach((p, i) => {
     const tag = ids?.[i] ?? String(i);
-    for (const { word, sentenceStart } of titleCaseWords(p)) {
-      const low = word.toLowerCase();
-      if (patternWords.has(low) || OPENING_OK.has(low)) continue;
-      if (sentenceStart && isAdverbOpener(word)) continue;
-      errors.push(`${section}[${tag}] invented name "${word}" (banned term).`);
+    for (const name of COMMON_FIRST_NAMES) {
+      if (new RegExp(`\\b${name}\\b`).test(p)) {
+        errors.push(`${section}[${tag}] invented name "${name}" (banned term).`);
+      }
     }
   });
   return errors;

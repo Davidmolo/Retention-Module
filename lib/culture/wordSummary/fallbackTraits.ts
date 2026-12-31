@@ -118,11 +118,11 @@ function conformityPara(p: SummaryPayload): string {
 function energyPara(p: SummaryPayload): string {
   switch (p.energy.tier) {
     case "high":
-      return "Their behavioral flexibility is high. They bring considerable drive and stamina, can adapt their style to different demands, and can sustain that adjustment for extended periods without tiring easily.";
+      return "They bring considerable drive and stamina, can adapt their style to different demands, and can sustain that adjustment for extended periods without tiring easily.";
     case "low":
-      return "Their behavioral flexibility is limited. They have a focused reserve of energy and tend to stay close to their natural style. They can adjust for brief periods, but sustained behavior modification, especially under several pressures at once, is likely to tire them quickly.";
+      return "They have a focused reserve of energy and tend to stay close to their natural style. They can adjust for brief periods, but sustained behavior modification, especially under several pressures at once, is likely to tire them quickly.";
     default:
-      return "Their behavioral flexibility is moderate. They tend to gravitate toward roles that draw on their natural strengths, and they can step outside their comfort zone for brief periods. If they must keep up that adjustment for a long time, especially when several pressures are present at once, it is likely to wear on them.";
+      return "They tend to gravitate toward roles that draw on their natural strengths, and they can step outside their comfort zone for brief periods. If they must keep up that adjustment for a long time, especially when several pressures are present at once, it is likely to wear on them.";
   }
 }
 
@@ -209,7 +209,7 @@ export function fallbackTraitParagraphById(id: string, p: SummaryPayload): strin
 
 export function fallbackTraitsSummary(p: SummaryPayload): string[] {
   return [
-    ...autonomyParas(p),
+    autonomyParas(p).join(" "),
     pacePara(p),
     socialPara(p),
     conformityPara(p),

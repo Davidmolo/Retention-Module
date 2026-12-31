@@ -145,6 +145,8 @@ export function buildSummaryPayload(r: SurveyResult): SummaryPayload {
     flatProfile: Math.max(...deltas) < 0.5,
     sparseWords: s1Count < 12,
     minimalJobShift: allShifts.every((s) => s === "aligned") && energy === "steady",
+    s1: r.s1,
+    s2: r.s2,
     traits,
     logic: li("L"),
     ingenuity: li("I"),

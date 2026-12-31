@@ -51,6 +51,7 @@ STYLE
 3. Combine related points into connected sentences, not a list of short statements or comma-separated adjectives.
    Turn theme ideas into behavior (e.g. playful and warm → "Their playful manner makes people comfortable quickly").
 4. Write plain, complete sentences a manager would say out loud. Avoid abstract phrasing.
+   Keep normal punctuation, including commas between adjectives and before "which" and "though".
 5. Do not repeat the same descriptive word within a paragraph.
 6. If you add a brief example, it must follow from the meaning. Do not invent specific tools,
    documents, checklists, or workplace situations.
