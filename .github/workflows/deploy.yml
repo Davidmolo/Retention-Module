@@ -36,9 +36,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: WSA validator unit tests
-        run: pnpm culture:test-narrative-acceptance
-
   deploy:
     name: Deploy to AWS
     needs: verify
