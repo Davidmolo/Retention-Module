@@ -90,8 +90,6 @@ function applyPage3Content(
   }
 }
 
-const PAGE4_SPARSE_LEAD = ["which also calls for ", "with more emphasis on ", "including "] as const;
-
 function applyPage4Content(
   item: PlannedParagraph,
   base: string,
@@ -107,8 +105,7 @@ function applyPage4Content(
   } else {
     const hint = page4Supporting(topic, dir);
     const core = base.trim().replace(/\.$/, "");
-    const lead = PAGE4_SPARSE_LEAD[leadIndex % PAGE4_SPARSE_LEAD.length];
-    item.meaning = hint ? `${core}, ${lead}${hint}.` : core.endsWith(".") ? core : `${core}.`;
+    item.meaning = hint ? `${core}; ${hint}.` : core.endsWith(".") ? core : `${core}.`;
   }
 }
 
@@ -239,9 +236,8 @@ export function buildNarrativePlan(survey: SurveyResult): NarrativePlan {
     const dir = euShift === "higher" ? "up" : "down";
     const base = euShift === "higher" ? ENERGY_SHIFT_UP : ENERGY_SHIFT_DOWN;
     const hint = page4Supporting("energy", dir);
-    const lead = PAGE4_SPARSE_LEAD[jobIndex % PAGE4_SPARSE_LEAD.length];
     const energyMeaning = hint
-      ? `${base.trim().replace(/\.$/, "")}, ${lead}${hint}.`
+      ? `${base.trim().replace(/\.$/, "")}; ${hint}.`
       : base.trim();
   energyParagraph = {
       id: "energy",

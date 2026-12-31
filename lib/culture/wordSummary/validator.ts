@@ -190,7 +190,6 @@ const OPENING_OK = new Set([
   "overall",
   "taken",
   "being",
-  "although",
   "self",
   "outgoing",
   "best",
@@ -212,14 +211,96 @@ const OPENING_OK = new Set([
   "thorough",
   "independent",
   "specialist",
-  "although",
+  "if",
+  "it",
+  "keeping",
+  "may",
+  "most",
+  "over",
+  "reserved",
+  "that",
+  "person",
+  "practical",
+  "objective",
+  "guided",
+  "imaginative",
+  "open",
+  "strong",
+  "comfortable",
+  "works",
+  "precise",
+  "follows",
+  "balances",
+  "prefers",
+  "can",
+  "does",
+  "feels",
+  "big",
+  "flexible",
+  "work",
+  "style",
+  "assessment",
+  "profile",
+  "pattern",
+  "role",
+  "job",
+  "team",
+  "people",
+  "detail",
+  "pace",
+  "social",
+  "logic",
+  "energy",
+  "autonomy",
+  "ingenuity",
+  "craftsman",
+  "debater",
+  "enterpriser",
+  "persuader",
+  "technical",
+  "expert",
 ]);
 
-/** V13 §3.4 — invented name if same capitalized opener repeats 3+ times on a page. */
+/** V18 §1.3 — sentence-opening adverbs are not names. */
+const SENTENCE_ADVERBS = new Set([
+  "behaviorally",
+  "naturally",
+  "generally",
+  "typically",
+  "usually",
+  "socially",
+  "emotionally",
+  "occasionally",
+]);
+
+function isAdverbOpener(word: string): boolean {
+  const low = word.toLowerCase();
+  return SENTENCE_ADVERBS.has(low) || /ly$/i.test(word);
+}
+
+function titleCaseWords(text: string): { word: string; sentenceStart: boolean }[] {
+  const out: { word: string; sentenceStart: boolean }[] = [];
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  for (const sent of sentences) {
+    const trimmed = sent.trim();
+    const re = /\b([A-Z][a-z]+)\b/g;
+    let m: RegExpExecArray | null;
+    let first = true;
+    while ((m = re.exec(trimmed))) {
+      const atStart = first && trimmed.startsWith(m[1]);
+      out.push({ word: m[1], sentenceStart: atStart });
+      first = false;
+    }
+  }
+  return out;
+}
+
+/** V13 §3.4 + V18 §1.3–1.4 — reject real names; ignore sentence-opening adverbs and -ly words. */
 export function inventedNameErrors(
   section: "traitsSummary" | "jobBehaviorSummary",
   paras: string[],
   profilePattern?: string,
+  ids?: string[],
 ): string[] {
   const errors: string[] = [];
   const patternWords = new Set(
@@ -228,16 +309,13 @@ export function inventedNameErrors(
       .map((w) => w.replace(/[^a-z]/gi, "").toLowerCase())
       .filter(Boolean),
   );
-  const openerCounts = new Map<string, number>();
   paras.forEach((p, i) => {
-    const m = p.trim().match(/^([A-Z][a-z]+)\b/);
-    if (!m) return;
-    const word = m[1];
-    const low = word.toLowerCase();
-    if (OPENING_OK.has(low) || patternWords.has(low)) return;
-    openerCounts.set(word, (openerCounts.get(word) ?? 0) + 1);
-    if (openerCounts.get(word)! >= 3) {
-      errors.push(`${section}[${i}] invented name "${word}" (banned term).`);
+    const tag = ids?.[i] ?? String(i);
+    for (const { word, sentenceStart } of titleCaseWords(p)) {
+      const low = word.toLowerCase();
+      if (patternWords.has(low) || OPENING_OK.has(low)) continue;
+      if (sentenceStart && isAdverbOpener(word)) continue;
+      errors.push(`${section}[${tag}] invented name "${word}" (banned term).`);
     }
   });
   return errors;
@@ -350,8 +428,18 @@ export function validatePlanParagraphs(
     direction.push("jobBehaviorSummary[energy] down must not mention stamina or tiring.");
   }
   direction.push(
-    ...inventedNameErrors("traitsSummary", summary.traitsSummary, plan.profilePattern),
-    ...inventedNameErrors("jobBehaviorSummary", summary.jobBehaviorSummary, plan.profilePattern),
+    ...inventedNameErrors(
+      "traitsSummary",
+      summary.traitsSummary,
+      plan.profilePattern,
+      plan.traitsSummary.map((p) => p.id),
+    ),
+    ...inventedNameErrors(
+      "jobBehaviorSummary",
+      summary.jobBehaviorSummary,
+      plan.profilePattern,
+      plan.jobBehaviorSummary.map((p) => p.id),
+    ),
   );
   for (const e of direction) {
     const m = e.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);

@@ -85,6 +85,9 @@ export function plannedMeaningGrammarErrors(meaning: string): string[] {
     errors.push(`"They" before adjective without "are": ${m.slice(0, 80)}`);
   }
   if (duplicateSupportingPhrase(m)) errors.push("duplicate supporting phrase in meaning");
+  if (/not comfortable with ambiguity/i.test(m)) errors.push("not comfortable with ambiguity");
+  if (/which also calls for/i.test(m)) errors.push("which also calls for");
+  if (/with more emphasis on/i.test(m)) errors.push("with more emphasis on");
   return errors;
 }
 

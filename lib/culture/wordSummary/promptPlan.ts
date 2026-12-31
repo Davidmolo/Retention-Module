@@ -28,12 +28,16 @@ CONTENT
    uncertainty, not comfort with it. Do not negate discomfort themes (unsettled, uneasy, doubtful).
 7. Join supporting hints to the first sentence where they fit. On jobBehaviorSummary, do not start
    more than two sentences on a page with "This includes," "It includes," or "This means."
-8. Turn supporting hints in the meaning into your own words; do not copy them verbatim.
-9. When comparing with their natural style, write "than they naturally do/show/prefer."
+8. Use the plan for meaning only. Do not copy its wording or its linking phrases.
+   Write each Page 4 shift as two sentences in plain language.
+9. Turn supporting hints in the meaning into your own words; do not copy them verbatim.
+10. When comparing with their natural style, write "than they naturally do/show/prefer."
    Never write "baseline."
-10. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
-11. Do not name the Profile Pattern in body text unless it appears naturally once in traits overall.
+11. Refer to the person only as "this person," "they," or "their." Never invent or use a name.
+12. Do not name the Profile Pattern in body text unless it appears naturally once in traits overall.
    Never write "this pattern" or "{pattern} pattern."
+13. Do not start a sentence with an adverb such as "Behaviorally" or "Naturally."
+   Start with the person or the situation.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
