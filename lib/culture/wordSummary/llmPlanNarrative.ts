@@ -25,7 +25,7 @@ import {
   validatePlanParagraphs,
   type ParagraphValidation,
 } from "./validator";
-import { onlyStyleErrors } from "./styleChecks";
+import { onlySoftRetryErrors } from "./styleChecks";
 
 function chosenWordLabels(survey: SurveyResult): string[] {
   const scales = ["A", "B", "C", "D", "L", "I", "X"] as const;
@@ -174,7 +174,7 @@ function applyPlanFallbacks(
       f.section === "traitsSummary" ? traits[f.index] ?? "" : jobs[f.index] ?? "";
     const wc = current.trim().split(/\s+/).filter(Boolean).length;
     if (wc >= 8 && isLengthOnlyFailure(f.errors)) continue;
-    if (onlyStyleErrors(f.errors)) continue;
+    if (onlySoftRetryErrors(f.errors)) continue;
     const text = fallbackTextForPlanParagraph(pl, payload, f.section);
     if (f.section === "traitsSummary") traits[f.index] = text;
     else jobs[f.index] = text;
@@ -389,7 +389,7 @@ export async function generateNarrativeViaPlan(
         };
       }
 
-      if (onlyStyleErrors(check.errors)) {
+      if (onlySoftRetryErrors(check.errors)) {
         if (styleRetried) {
           return {
             narrative: summary,
@@ -496,7 +496,7 @@ export async function generateNarrativeViaPlan(
     }
   }
 
-  if (bestSummary && onlyStyleErrors(lastErrors)) {
+  if (bestSummary && onlySoftRetryErrors(lastErrors)) {
     return {
       narrative: bestSummary,
       reason: "ok",

@@ -67,3 +67,17 @@ export function isStyleError(error: string): boolean {
 export function onlyStyleErrors(errors: string[]): boolean {
   return errors.length > 0 && errors.every(isStyleError);
 }
+
+/** V28 §2.3.2 — cheap Page 3 Energy check; retry that paragraph, keep Grok if retry fails. */
+export function limitedFlexibilityEnergyError(text: string, meaning: string): boolean {
+  if (!/limited flexibility/i.test(meaning)) return false;
+  return !/\b(adjust|stretch|tire|flexibility|change)/i.test(text);
+}
+
+export function isSoftRetryError(error: string): boolean {
+  return isStyleError(error) || /limited flexibility meaning/.test(error);
+}
+
+export function onlySoftRetryErrors(errors: string[]): boolean {
+  return errors.length > 0 && errors.every(isSoftRetryError);
+}

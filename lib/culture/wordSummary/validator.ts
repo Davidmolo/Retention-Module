@@ -5,7 +5,12 @@ import { validateNarrativePsychometrics } from "./validatePsychometrics";
 import { euTier, liTier } from "./payload";
 import { page3Band, positionFromBand } from "./narrativePlanBands";
 import { themeReversalErrors } from "./planThemeValidation";
-import { adverbOpeningError, behaviorInOpeningError, repeatedOpeningFailures } from "./styleChecks";
+import {
+  adverbOpeningError,
+  behaviorInOpeningError,
+  limitedFlexibilityEnergyError,
+  repeatedOpeningFailures,
+} from "./styleChecks";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
 
@@ -248,6 +253,9 @@ export function validatePlanParagraphs(
         /\b(largest shift|biggest change|biggest adjustment)\b/i.test(p)
       ) {
         local.push(`${section}[overall] must not name a largest or biggest shift.`);
+      }
+      if (section === "traitsSummary" && pl.id === "energy" && limitedFlexibilityEnergyError(p, pl.meaning)) {
+        local.push(`${section}[energy] limited flexibility meaning is missing.`);
       }
       out.push({ section, id: pl.id, index, errors: local });
     });

@@ -71,6 +71,11 @@ CONTENT
    When a sentence is about the adjustments, refer to them as "these adjustments" or "they" only if the previous sentence named them and the meaning is clear. Prefer "these adjustments remain fairly small".
    Write Page 4 paragraphs with two sentences.
    Do not write "shows up as working". Write "This shows up when they work to...".
+27. For the Energy paragraph on Page 3, always say how the person handles being asked to adjust their style for a while. If the plan says limited flexibility, say that long adjustments tire them. Do not describe a steady workload as if it were the trait.
+28. Write each paragraph with 24 to 40 words and at least two sentences.
+   Do not start a sentence with "A situation that fits is when". Start with the person or the role.
+   Prefer an active sentence with the person or the role as the subject: "They feel the role requires a considerably slower pace", not "A considerably slower pace is required".
+29. When you mention a work situation, show what the person does there. Do not just add "during a meeting", "in meetings", or "during a deadline" to the end of a sentence.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
