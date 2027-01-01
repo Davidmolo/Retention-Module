@@ -9,11 +9,10 @@ export type OpeningStyle =
   | "roleAsks"
   | "jobCalls";
 
-const PAGE3_ROTATION: OpeningStyle[] = ["they", "their", "behavior", "situation", "thisPerson"];
+const PAGE3_ROTATION: OpeningStyle[] = ["they", "their", "situation", "thisPerson", "they"];
 const PAGE4_ROTATION: OpeningStyle[] = [
   "they",
   "their",
-  "behavior",
   "situation",
   "thisPerson",
   "roleAsks",

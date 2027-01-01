@@ -17,6 +17,7 @@ import {
   persistNarrativePlan,
   persistNarrativeRejected,
   type NarrativeAttemptEntry,
+  type StoredNarrativeAttempt,
 } from "./narrativeAttemptLog";
 import {
   checksPassedFromErrors,
@@ -42,15 +43,60 @@ function onlyShortWordErrors(errors: string[]): boolean {
   return errors.length > 0 && errors.every((e) => /under \d+ words/i.test(e));
 }
 
-function recordParagraphRetries(
-  retries: { id: string; check: string; passed: boolean }[],
-  failed: ParagraphValidation[],
-): void {
+type RetryLog = { id: string; check: string; passed: boolean; before?: string; after?: string };
+
+function paraWordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function paragraphText(summary: NarrativeSummary, plan: NarrativePlan, tag: string): string {
+  const m = tag.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);
+  if (!m) return "";
+  const plans = m[1] === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
+  const paras = m[1] === "traitsSummary" ? summary.traitsSummary : summary.jobBehaviorSummary;
+  return paras[plans.findIndex((p) => p.id === m[2])] ?? "";
+}
+
+function setParagraphText(summary: NarrativeSummary, plan: NarrativePlan, tag: string, text: string): void {
+  const m = tag.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);
+  if (!m) return;
+  const plans = m[1] === "traitsSummary" ? plan.traitsSummary : plan.jobBehaviorSummary;
+  const paras = m[1] === "traitsSummary" ? summary.traitsSummary : summary.jobBehaviorSummary;
+  const i = plans.findIndex((p) => p.id === m[2]);
+  if (i >= 0) paras[i] = text;
+}
+
+function recordParagraphRetries(retries: RetryLog[], failed: ParagraphValidation[], summary: NarrativeSummary, plan: NarrativePlan): void {
   for (const f of failed) {
     const raw = f.errors[0] ?? "validation";
     const check = raw.replace(/^(traitsSummary|jobBehaviorSummary)\[[^\]]+\]\s*/, "").replace(/\.$/, "");
-    retries.push({ id: `${f.section}[${f.id}]`, check, passed: false });
+    const id = `${f.section}[${f.id}]`;
+    retries.push({ id, check, passed: false, before: paragraphText(summary, plan, id) });
   }
+}
+
+async function persistPlanAttempt(
+  surveyId: string | undefined,
+  entry: StoredNarrativeAttempt,
+  extra?: { durationMs?: number; finishReason?: string; tokens?: NarrativeAttemptEntry["tokens"]; raw?: string },
+): Promise<void> {
+  logNarrativeAttempt({
+    surveyId,
+    attempt: entry.attempt,
+    durationMs: extra?.durationMs,
+    finishReason: extra?.finishReason,
+    tokens: extra?.tokens,
+    httpStatus: entry.httpStatus,
+    reason: entry.reason,
+    validationOk: entry.validationOk,
+    errors: entry.errors?.slice(0, 8),
+    rejectedOutput: extra?.raw,
+  });
+  if (!surveyId) return;
+  if (extra?.raw && entry.validationOk === false) {
+    await persistNarrativeRejected(surveyId, extra.raw).catch(() => undefined);
+  }
+  if (process.env.DATABASE_URL) await appendNarrativeAttemptLog(surveyId, entry);
 }
 
 function isThemeReversalFailure(errors: string[]): boolean {
@@ -194,7 +240,7 @@ export type PlanLlmMeta = {
   narrativeSource?: "grok" | "partial";
   partialReplaced?: string[];
   checksPassed?: string[];
-  retries?: { id: string; check: string; passed: boolean }[];
+  retries?: RetryLog[];
 };
 
 export async function generateNarrativeViaPlan(
@@ -234,7 +280,7 @@ export async function generateNarrativeViaPlan(
   let bestSummary: NarrativeSummary | null = null;
   let bestFailed: ParagraphValidation[] = [];
   let styleRetried = false;
-  const retries: { id: string; check: string; passed: boolean }[] = [];
+  const retries: RetryLog[] = [];
 
   for (let valAttempt = 0; valAttempt < VALIDATION_ATTEMPTS; valAttempt++) {
     attempts += 1;
@@ -261,7 +307,7 @@ export async function generateNarrativeViaPlan(
       if (!res.ok) {
         const reason =
           res.status === 400 ? NARRATIVE_FAILURE.HTTP_ERROR : failureFromHttpStatus(res.status);
-        logNarrativeAttempt({ surveyId: opts?.surveyId, attempt: attempts, httpStatus: res.status, durationMs, reason });
+        await persistPlanAttempt(opts?.surveyId, { attempt: attempts, httpStatus: res.status, reason, validationOk: false }, { durationMs });
         return { narrative: null, reason, attempts, durationMs, model, validationErrors: lastErrors };
       }
 
@@ -272,9 +318,21 @@ export async function generateNarrativeViaPlan(
       const raw = data.choices?.[0]?.message?.content;
       const finish = data.choices?.[0]?.finish_reason;
       if (!raw) {
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          reason: NARRATIVE_FAILURE.INVALID_JSON,
+          validationOk: false,
+        }, { durationMs, finishReason: finish });
         return { narrative: null, reason: NARRATIVE_FAILURE.INVALID_JSON, attempts, durationMs, model };
       }
       if (finish === "length") {
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          reason: NARRATIVE_FAILURE.TRUNCATED,
+          validationOk: false,
+          errors: ["Output truncated (finish_reason=length)."],
+          rejectedJson: raw,
+        }, { durationMs, finishReason: finish, raw });
         return {
           narrative: null,
           reason: NARRATIVE_FAILURE.TRUNCATED,
@@ -288,6 +346,12 @@ export async function generateNarrativeViaPlan(
       lastRaw = raw;
       const parsed = parsePlanJson(raw);
       if (!parsed) {
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          reason: NARRATIVE_FAILURE.INVALID_JSON,
+          validationOk: false,
+          rejectedJson: raw,
+        }, { durationMs, finishReason: finish, raw });
         return { narrative: null, reason: NARRATIVE_FAILURE.INVALID_JSON, attempts, durationMs, model };
       }
 
@@ -295,12 +359,24 @@ export async function generateNarrativeViaPlan(
       let jobRows = parsed.jobRows;
       if (traitRows.length && traitRows.length !== plan.traitsSummary.length) {
         lastErrors = [`traitsSummary count ${traitRows.length} expected ${plan.traitsSummary.length}`];
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          validationOk: false,
+          errors: lastErrors,
+          rejectedJson: raw,
+        }, { durationMs, finishReason: finish, raw });
         messages.push({ role: "assistant", content: raw });
         messages.push({ role: "user", content: planRetryUserPrompt(lastErrors, raw) });
         continue;
       }
       if (jobRows.length && jobRows.length !== plan.jobBehaviorSummary.length) {
         lastErrors = [`jobBehaviorSummary count ${jobRows.length} expected ${plan.jobBehaviorSummary.length}`];
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          validationOk: false,
+          errors: lastErrors,
+          rejectedJson: raw,
+        }, { durationMs, finishReason: finish, raw });
         messages.push({ role: "assistant", content: raw });
         messages.push({ role: "user", content: planRetryUserPrompt(lastErrors, raw) });
         continue;
@@ -317,6 +393,12 @@ export async function generateNarrativeViaPlan(
       });
       if (idMismatch.length) {
         lastErrors = idMismatch;
+        await persistPlanAttempt(opts?.surveyId, {
+          attempt: attempts,
+          validationOk: false,
+          errors: lastErrors,
+          rejectedJson: raw,
+        }, { durationMs, finishReason: finish, raw });
         messages.push({ role: "assistant", content: raw });
         messages.push({ role: "user", content: planRetryUserPrompt(idMismatch, raw) });
         continue;
@@ -338,6 +420,16 @@ export async function generateNarrativeViaPlan(
           ? mergeSummary(bestSummary, plan, traitRows, jobRows)
           : rowsToSummary(traitRows, jobRows);
 
+      for (const r of retries) {
+        if (r.after) continue;
+        const after = paragraphText(summary, plan, r.id);
+        r.after = after;
+        if (/at least 22 words/.test(r.check) && r.before && paraWordCount(after) <= paraWordCount(r.before)) {
+          setParagraphText(summary, plan, r.id, r.before);
+          r.after = r.before;
+        }
+      }
+
       if (!bestSummary) bestSummary = summary;
 
       const validateOpts = { lenientShort: valAttempt > 0, lenientPage: valAttempt > 0 };
@@ -348,27 +440,23 @@ export async function generateNarrativeViaPlan(
       bestFailed = failed;
 
       const check = validateNarrativeForPlan(summary, plan, payload, survey, validateOpts);
-      logNarrativeAttempt({
-        surveyId: opts?.surveyId,
-        attempt: attempts,
-        durationMs,
-        finishReason: finish,
-        tokens: data.usage,
-        validationOk: check.ok,
-        errors: check.errors.slice(0, 8),
-        rejectedOutput: check.ok ? undefined : raw,
-      });
-      if (opts?.surveyId && process.env.DATABASE_URL) {
-        if (!check.ok) await persistNarrativeRejected(opts.surveyId, raw);
-        await appendNarrativeAttemptLog(opts.surveyId, {
+      const firstRetry = retries.find((r) => !r.passed);
+      await persistPlanAttempt(
+        opts?.surveyId,
+        {
           attempt: attempts,
           validationOk: check.ok,
           errors: check.errors,
           rejectedJson: check.ok ? undefined : raw,
-        });
-      } else if (!check.ok && opts?.surveyId) {
-        await persistNarrativeRejected(opts.surveyId, raw).catch(() => undefined);
-      }
+          retries: retries.length ? retries : undefined,
+          paragraphId: firstRetry?.id,
+          check: firstRetry?.check,
+          passed: firstRetry ? firstRetry.passed : undefined,
+          before: firstRetry?.before,
+          after: firstRetry?.after,
+        },
+        { durationMs, finishReason: finish, tokens: data.usage, raw: check.ok ? undefined : raw },
+      );
 
       for (const r of retries) {
         if (r.passed) continue;
@@ -403,7 +491,7 @@ export async function generateNarrativeViaPlan(
           };
         }
         styleRetried = true;
-        recordParagraphRetries(retries, failed);
+        recordParagraphRetries(retries, failed, summary, plan);
         bestSummary = summary;
         messages.push({ role: "assistant", content: raw });
         messages.push({
@@ -430,7 +518,7 @@ export async function generateNarrativeViaPlan(
       }
 
       const structural = paraResults.some((p) => p.id.startsWith("_count"));
-      recordParagraphRetries(retries, failed);
+      recordParagraphRetries(retries, failed, summary, plan);
       if (structural || failed.length >= 3) {
         bestSummary = summary;
         messages.push({ role: "assistant", content: raw });
@@ -448,6 +536,7 @@ export async function generateNarrativeViaPlan(
       const timedOut = err instanceof Error && err.name === "TimeoutError";
       const reason = timedOut ? NARRATIVE_FAILURE.TIMEOUT : NARRATIVE_FAILURE.NETWORK_ERROR;
       console.error("[wordSummary] grok fetch", err);
+      await persistPlanAttempt(opts?.surveyId, { attempt: attempts, reason, validationOk: false });
       if (bestSummary && bestFailed.length > 0 && bestFailed.length <= PARTIAL_FALLBACK_MAX) {
         const patched = applyPlanFallbacks(bestSummary, plan, payload, bestFailed);
         const recheck = validateNarrativeForPlan(patched.summary, plan, payload, survey, {

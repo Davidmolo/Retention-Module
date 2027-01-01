@@ -50,8 +50,24 @@ export type StoredNarrativeAttempt = {
   reason?: string;
   httpStatus?: number;
   checksPassed?: string[];
-  retries?: { id: string; check: string; passed: boolean }[];
+  retries?: { id: string; check: string; passed: boolean; before?: string; after?: string }[];
+  paragraphId?: string;
+  check?: string;
+  passed?: boolean;
+  before?: string;
+  after?: string;
 };
+
+export function mergeAttemptLog(
+  list: StoredNarrativeAttempt[],
+  entry: StoredNarrativeAttempt,
+): StoredNarrativeAttempt[] {
+  const next = [...list];
+  const last = next[next.length - 1];
+  if (last && last.attempt === entry.attempt) next[next.length - 1] = { ...last, ...entry };
+  else next.push(entry);
+  return next;
+}
 
 export async function appendNarrativeAttemptLog(
   sessionId: string,
@@ -70,9 +86,7 @@ export async function appendNarrativeAttemptLog(
   } catch {
     list = [];
   }
-  const last = list[list.length - 1];
-  if (last && last.attempt === entry.attempt) list[list.length - 1] = { ...last, ...entry };
-  else list.push(entry);
+  list = mergeAttemptLog(list, entry);
   await pool.query(`UPDATE culture_survey_sessions SET narrative_attempts_json = ? WHERE id = ?`, [
     JSON.stringify(list),
     sessionId,

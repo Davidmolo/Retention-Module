@@ -76,10 +76,19 @@ CONTENT
    Do not start a sentence with "A situation that fits is when". Start with the person or the role.
    Prefer an active sentence with the person or the role as the subject: "They feel the role requires a considerably slower pace", not "A considerably slower pace is required".
 29. When you mention a work situation, show what the person does there. Do not just add "during a meeting", "in meetings", or "during a deadline" to the end of a sentence.
+30. Never start a paragraph with "Behavior in".
+   Never start a paragraph with an adverb ending in "-ly", such as "Highly", "Strongly", "Naturally", or "Generally".
+   Start every paragraph with the person ("They", "This person", "Their") or with a situation ("When", "During", "In").
+31. Write each paragraph with 24 to 40 words and at least two sentences. Never write a paragraph under 22 words.
+   Give every noun phrase its article: write "A somewhat reserved manner", not "Somewhat reserved manner".
+   Put a comma before "which" when it adds a comment about the whole clause.
+   Make the person or the role the subject of a Page 4 sentence.
+32. Include at least two work situations on Page 3 of every report. Each one must show what the person does, not just where it happens. Do not end a sentence with "during a handoff", "during a deadline", or "in a meeting" unless the sentence also says what they do there.
+33. On Page 4, keep the intensity word from the plan. If the plan says "considerably", write "considerably", "much", or "far". If the plan says "somewhat", write "somewhat" or "a little".
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
-- behavior: short description of this paragraph's trait from its meaning; never call them reserved unless the paragraph is low Social.
+- behavior: do not use this opening; start with the person or a situation.
 - situation: a situation that fits this paragraph's topic; not decision-making unless the paragraph is about decisions.
 - situation_energy: when workload or pace shifts, e.g. intensity changes for a while; never "When making decisions."
 - roleAsks: begin with "The role asks".
@@ -206,6 +215,7 @@ ${failedErrors.map((e) => `- ${e}`).join("\n")}
 If a paragraph was too short, lengthen it using only what is in the meaning.
 Add an example only if it clearly follows from the meaning. Do not invent tools or documents.
 Do not restate the same idea in different words.
+When you rewrite a paragraph, keep any work situation that shows what the person does there.
 
 Return the FULL JSON for both sections.`;
 }
