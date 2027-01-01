@@ -80,10 +80,7 @@ assert.match(
 );
 assert.match(PLAN_SYSTEM_PROMPT, /Never write that they stay settled or stay calm with unclear information/);
 assert.match(PLAN_SYSTEM_PROMPT, /Do not start a sentence with "Behavior in."/);
-assert.match(
-  PLAN_SYSTEM_PROMPT,
-  /Do not add an example sentence to every paragraph, and do not start examples with "For example" more than once on a page/,
-);
+assert.match(PLAN_SYSTEM_PROMPT, /Do not use "For example", "For instance", or "An example is"/);
 
 assert.equal(adverbOpeningError("Behavior in the role calls for a somewhat faster pace than they naturally prefer."), true);
 assert.equal(adverbOpeningError("They feel the role calls for a somewhat faster pace than they naturally prefer."), false);

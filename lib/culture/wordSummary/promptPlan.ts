@@ -60,10 +60,13 @@ CONTENT
 20. If the Page 4 overall meaning says the adjustments are fairly small, do not name a largest or biggest shift. Say only that the adjustments are small and manageable.
 21. Do not use the same follow-up phrase, such as "This shows up" or "They find themselves," more than once on a page.
    Do not start a sentence with "Behavior in the role." Start with the person, the role, or the job.
-22. In each paragraph, add one concrete example of how the behavior shows up at work, based on the plan meaning.
+22. In two or three paragraphs on Page 3, add one short clause or sentence that shows the trait in a normal work situation, such as a meeting, a deadline, a report, or a handoff. Build it from the planned meaning and the person's chosen words. Write it as part of the description, not as a separate "For example" sentence. Do not use "For example", "For instance", or "An example is". Do not invent facts about the person, their employer, or their job title.
 23. "Feeling unsettled when things are unclear" means the person feels uneasy when information is unclear. Never write that they stay settled or stay calm with unclear information.
 24. Do not start a sentence with "Behavior in."
-   Use an example only when it adds something specific. Do not add an example sentence to every paragraph, and do not start examples with "For example" more than once on a page.
+25. Write each sentence so its subject is the person or the role. Do not start a sentence with "A situation that fits is when" or "A focus on".
+   Put a comma before "which" when it adds a comment about the whole clause.
+   Do not repeat the same idea in both sentences of a paragraph.
+   Do not reuse a paragraph word for word from another report. Vary the wording while keeping the meaning.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
@@ -81,8 +84,8 @@ STYLE
 4. Write plain, complete sentences a manager would say out loud. Avoid abstract phrasing.
    Keep normal punctuation, including commas between adjectives and before "which" and "though".
 5. Do not repeat the same descriptive word within a paragraph.
-6. If you add a brief example, it must follow from the meaning. Do not invent specific tools,
-   documents, checklists, or workplace situations.
+6. If you add a brief work situation, it must follow from the meaning and the person's chosen words.
+   Do not invent facts about the person, their employer, or their job title.
 
 EXAMPLE (tone only)
 Before: "The person believes the role calls for a more outgoing approach..."
@@ -113,10 +116,11 @@ export function planForGrok(plan: NarrativePlan): {
   };
 }
 
-export function planUserPrompt(plan: NarrativePlan): string {
+export function planUserPrompt(plan: NarrativePlan, chosenWords: string[] = []): string {
   const grok = planForGrok(plan);
+  const words = chosenWords.length ? `\nChosen words: ${chosenWords.join(", ")}\n` : "";
   return `Profile Pattern: ${plan.profilePattern}
-
+${words}
 traitsSummary plan:
 ${JSON.stringify(grok.traitsSummary, null, 2)}
 

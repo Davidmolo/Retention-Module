@@ -27,6 +27,11 @@ import {
 } from "./validator";
 import { onlyStyleErrors } from "./styleChecks";
 
+function chosenWordLabels(survey: SurveyResult): string[] {
+  const scales = ["A", "B", "C", "D", "L", "I", "X"] as const;
+  return [...new Set(scales.flatMap((k) => [...(survey.s1Words[k] ?? []), ...(survey.s2Words[k] ?? [])]))];
+}
+
 const XAI_CHAT_URL = "https://api.x.ai/v1/chat/completions";
 const TRANSPORT_RETRIES = 2;
 const TRANSPORT_DELAYS_MS = [2000, 8000];
@@ -221,7 +226,7 @@ export async function generateNarrativeViaPlan(
 
   const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
     { role: "system", content: PLAN_SYSTEM_PROMPT },
-    { role: "user", content: planUserPrompt(plan) },
+    { role: "user", content: planUserPrompt(plan, chosenWordLabels(survey)) },
   ];
 
   let lastErrors: string[] = [];

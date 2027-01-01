@@ -31,7 +31,7 @@ function sentences(text: string): number {
 
 assert.match(
   PLAN_SYSTEM_PROMPT,
-  /In each paragraph, add one concrete example of how the behavior shows up at work, based on the plan meaning/,
+  /In two or three paragraphs on Page 3, add one short clause or sentence that shows the trait in a normal work situation/,
 );
 
 assert.equal(
