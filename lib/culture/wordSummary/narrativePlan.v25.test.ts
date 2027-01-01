@@ -7,7 +7,7 @@ import { plannedMeaningGrammarErrors } from "./planGrammar";
 import { themeReversalErrors } from "./planThemeValidation";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
 import { PLAN_SYSTEM_PROMPT } from "./promptPlan";
-import { adverbOpeningError } from "./styleChecks";
+import { adverbOpeningError, behaviorInOpeningError } from "./styleChecks";
 import { weavePage4Themes } from "./themeMap";
 import { validateNarrativeForPlan } from "./validator";
 
@@ -82,7 +82,7 @@ assert.match(PLAN_SYSTEM_PROMPT, /Never write that they stay settled or stay cal
 assert.match(PLAN_SYSTEM_PROMPT, /Do not start a sentence with "Behavior in."/);
 assert.match(PLAN_SYSTEM_PROMPT, /Do not use "For example", "For instance", or "An example is"/);
 
-assert.equal(adverbOpeningError("Behavior in the role calls for a somewhat faster pace than they naturally prefer."), true);
+assert.equal(behaviorInOpeningError("Behavior in the role calls for a somewhat faster pace than they naturally prefer."), true);
 assert.equal(adverbOpeningError("They feel the role calls for a somewhat faster pace than they naturally prefer."), false);
 
 const cases: { id: string; s2: string[] }[] = [

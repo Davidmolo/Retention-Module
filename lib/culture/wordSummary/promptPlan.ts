@@ -67,6 +67,10 @@ CONTENT
    Put a comma before "which" when it adds a comment about the whole clause.
    Do not repeat the same idea in both sentences of a paragraph.
    Do not reuse a paragraph word for word from another report. Vary the wording while keeping the meaning.
+26. Check that every noun phrase has its article: write "A highly outgoing manner", not "Highly outgoing manner".
+   When a sentence is about the adjustments, refer to them as "these adjustments" or "they" only if the previous sentence named them and the meaning is clear. Prefer "these adjustments remain fairly small".
+   Write Page 4 paragraphs with two sentences.
+   Do not write "shows up as working". Write "This shows up when they work to...".
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
@@ -126,6 +130,9 @@ ${JSON.stringify(grok.traitsSummary, null, 2)}
 
 jobBehaviorSummary plan:
 ${JSON.stringify(grok.jobBehaviorSummary, null, 2)}
+
+Page 3: in at least two paragraphs, include one short clause that shows the trait in a normal work situation (a meeting, a deadline, a report, a handoff, or a customer conversation). Use the person's chosen words for that trait as the source of the detail. Write it as part of the description. Never write "For example", "For instance", or "An example is". Do not invent facts about the person, their employer, or their job title.
+Page 4: describe the adjustment as something the person does at work, in your own words, instead of repeating the plan's theme list.
 
 Keep each page under about 450 words. Return:
 {"traitsSummary":[{"id":"...","text":"..."}],"jobBehaviorSummary":[{"id":"...","text":"..."}]}`;

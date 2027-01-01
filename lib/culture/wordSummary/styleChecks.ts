@@ -5,6 +5,10 @@ export const REPEATED_OPENING_RETRY =
 export const ADVERB_OPENING_RETRY =
   "Do not start with an adverb. Start with the person or the situation.";
 
+const LY_NOT_ADVERB = /^(friendly|lovely|daily|weekly|monthly|yearly|early|only|likely|family)$/i;
+const NOT_ADJECTIVE =
+  /^(they|this|that|these|those|the|a|an|their|them|he|she|it|we|i|you|when|if|as|in|on|at|for|with|to|and|or|but)$/i;
+
 export function openingKey(text: string): string {
   return text
     .toLowerCase()
@@ -26,8 +30,17 @@ export function repeatedOpeningFailures(paragraphs: string[]): number[] {
   return failed;
 }
 
+export function behaviorInOpeningError(text: string): boolean {
+  return /^behavior in\b/i.test(text.trim());
+}
+
 export function adverbOpeningError(text: string): boolean {
-  return /^(behaviorally|naturally|generally|behavior in)\b/i.test(text.trim());
+  const t = text.trim();
+  if (/^(behaviorally|naturally|generally)\b/i.test(t)) return true;
+  const words = t.replace(/[^\w\s'-]/g, " ").split(/\s+/).filter(Boolean);
+  const first = words[0] ?? "";
+  const second = words[1] ?? "";
+  return /ly$/i.test(first) && !LY_NOT_ADVERB.test(first) && !!second && !NOT_ADJECTIVE.test(second);
 }
 
 /** V23 §3.3.2 — comma before though when it joins two clauses. */
@@ -48,7 +61,7 @@ export function fixSoComma(text: string): string {
 }
 
 export function isStyleError(error: string): boolean {
-  return /Repeated opening|Adverb opening/.test(error);
+  return /Repeated opening|Adverb opening|"Behavior in" opening/.test(error);
 }
 
 export function onlyStyleErrors(errors: string[]): boolean {

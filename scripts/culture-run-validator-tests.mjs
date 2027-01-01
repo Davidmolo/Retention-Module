@@ -12,6 +12,7 @@ const files = [
   "lib/culture/wordSummary/narrativePlan.v24.test.ts",
   "lib/culture/wordSummary/narrativePlan.v25.test.ts",
   "lib/culture/wordSummary/narrativePlan.v26.test.ts",
+  "lib/culture/wordSummary/narrativePlan.v27.test.ts",
 ];
 
 let passed = 0;

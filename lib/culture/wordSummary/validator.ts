@@ -5,7 +5,7 @@ import { validateNarrativePsychometrics } from "./validatePsychometrics";
 import { euTier, liTier } from "./payload";
 import { page3Band, positionFromBand } from "./narrativePlanBands";
 import { themeReversalErrors } from "./planThemeValidation";
-import { adverbOpeningError, repeatedOpeningFailures } from "./styleChecks";
+import { adverbOpeningError, behaviorInOpeningError, repeatedOpeningFailures } from "./styleChecks";
 
 export type ValidationResult = { ok: boolean; errors: string[] };
 
@@ -385,12 +385,18 @@ function applyStyleChecks(
     else out.push({ section, id, index: i, errors: [err] });
   }
   paras.forEach((p, i) => {
-    if (!adverbOpeningError(p)) return;
     const id = plans[i]?.id ?? String(i);
     const row = out.find((x) => x.section === section && x.id === id);
-    const err = `${section}[${id}] Adverb opening: Do not start with an adverb. Start with the person or the situation.`;
-    if (row) row.errors.push(err);
-    else out.push({ section, id, index: i, errors: [err] });
+    const push = (err: string) => {
+      if (row) row.errors.push(err);
+      else out.push({ section, id, index: i, errors: [err] });
+    };
+    if (behaviorInOpeningError(p)) {
+      push(`${section}[${id}] "Behavior in" opening: Start with the person or the situation.`);
+      return;
+    }
+    if (!adverbOpeningError(p)) return;
+    push(`${section}[${id}] Adverb opening: Do not start with an adverb. Start with the person or the situation.`);
   });
 }
 
@@ -419,7 +425,7 @@ export function checksPassedFromErrors(errors: string[]): string[] {
     if (/invented name/.test(e)) failed.add("name check");
     if (/Theme reversed/.test(e)) failed.add("negated theme");
     if (/direction|must not sound|must not mention stamina|biggest change/.test(e)) failed.add("direction");
-    if (/Repeated opening|Adverb opening/.test(e)) failed.add("repeated openings");
+    if (/Repeated opening|Adverb opening|"Behavior in" opening/.test(e)) failed.add("repeated openings");
   }
   return CHECKS_PASSED_LABELS.filter((c) => !failed.has(c));
 }
