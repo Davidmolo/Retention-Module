@@ -5,13 +5,17 @@ import { generateNarrativeViaPlan } from "./llmPlanNarrative";
 import { buildNarrativePlan } from "./narrativePlan";
 import { buildSummaryPayload, surveyResultFrom } from "./payload";
 import { checksPassedFromErrors, validateNarrativeForPlan, validateNarrativeForSurvey } from "./validator";
-import { fixThoughComma } from "./styleChecks";
+import { fixSoComma, fixThoughComma } from "./styleChecks";
 import type { NarrativeSummary } from "./types";
+
+function cleanPunctuation(text: string): string {
+  return fixSoComma(fixThoughComma(text));
+}
 
 function cleanThoughCommas(summary: NarrativeSummary): NarrativeSummary {
   return {
-    traitsSummary: summary.traitsSummary.map(fixThoughComma),
-    jobBehaviorSummary: summary.jobBehaviorSummary.map(fixThoughComma),
+    traitsSummary: summary.traitsSummary.map(cleanPunctuation),
+    jobBehaviorSummary: summary.jobBehaviorSummary.map(cleanPunctuation),
   };
 }
 

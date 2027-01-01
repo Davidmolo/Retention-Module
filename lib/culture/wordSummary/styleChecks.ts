@@ -39,6 +39,14 @@ export function fixThoughComma(text: string): string {
   });
 }
 
+/** V24 §2.3.2 — comma before so when it joins two clauses. */
+export function fixSoComma(text: string): string {
+  return text.replace(/(\w+)\s+so\s+(they|this person|the role)\b/gi, (m, prev, subj) => {
+    if (prev.toLowerCase() === "and") return m;
+    return prev + ", so " + subj;
+  });
+}
+
 export function isStyleError(error: string): boolean {
   return /Repeated opening|Adverb opening/.test(error);
 }

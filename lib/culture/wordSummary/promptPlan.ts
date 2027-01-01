@@ -60,6 +60,7 @@ CONTENT
 20. If the Page 4 overall meaning says the adjustments are fairly small, do not name a largest or biggest shift. Say only that the adjustments are small and manageable.
 21. Do not use the same follow-up phrase, such as "This shows up" or "They find themselves," more than once on a page.
    Do not start a sentence with "Behavior in the role." Start with the person, the role, or the job.
+22. In each paragraph, add one concrete example of how the behavior shows up at work, based on the plan meaning.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.

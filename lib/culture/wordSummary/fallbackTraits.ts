@@ -122,7 +122,7 @@ function energyPara(p: SummaryPayload): string {
     case "low":
       return "They have a focused reserve of energy and tend to stay close to their natural style. They can adjust for brief periods, but sustained behavior modification, especially under several pressures at once, is likely to tire them quickly.";
     default:
-      return "They can adjust to a different style for short periods, but long adjustments wear on them.";
+      return "They can adjust to a different style for short periods, but long adjustments wear on them. They do best when most of the work fits their strengths.";
   }
 }
 

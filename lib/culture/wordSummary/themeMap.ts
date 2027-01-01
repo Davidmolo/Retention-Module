@@ -1,5 +1,5 @@
 import { joinPage3TheyTails, page3TheyTail } from "./planGrammar";
-import { themeBehaviorPhrase, themePage4Gerund, themeTheyTail } from "./themeBehavior";
+import { themeBehaviorPhrase, themePage4Gerund, themePage4ToPhrase, themeTheyTail } from "./themeBehavior";
 
 /** V12/V13 §4.8 — scored word → theme behavior phrase (first match wins tie-break order). */
 const ENTRIES: { words: string[]; theme: string }[] = [
@@ -89,9 +89,13 @@ function themesForWeave(themes: string[]): string[] {
 /** V21 §2.3.2 — skip a theme whose phrase is already in the meaning. */
 export function meaningHasTheme(meaning: string, theme: string): boolean {
   const m = meaning.toLowerCase();
-  return [theme, themeBehaviorPhrase(theme), themeTheyTail(theme), themePage4Gerund(theme)].some(
-    (p) => p && m.includes(p.toLowerCase()),
-  );
+  return [
+    theme,
+    themeBehaviorPhrase(theme),
+    themeTheyTail(theme),
+    themePage4Gerund(theme),
+    themePage4ToPhrase(theme),
+  ].some((p) => p && m.includes(p.toLowerCase()));
 }
 
 function unusedThemes(meaning: string, themes: string[]): string[] {
@@ -125,6 +129,7 @@ export function weavePage4Themes(base: string, themes: string[], _leadIndex = 0)
   const use = unusedThemes(base, themes);
   if (!use.length) return base.trim();
   const bits = use.map(page4ThemeVerb);
+  if (bits.length > 1) bits[bits.length - 1] = themePage4ToPhrase(use[use.length - 1]);
   const tail =
     bits.length === 1
       ? bits[0]

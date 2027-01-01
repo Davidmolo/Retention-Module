@@ -123,3 +123,41 @@ export function themePage4Gerund(theme: string): string {
   const phrase = themeBehaviorPhrase(theme);
   return PAGE4_GERUND[phrase] ?? phrase;
 }
+
+const GERUND_INFINITIVE: Record<string, string> = {
+  putting: "put",
+  talking: "talk",
+  bringing: "bring",
+  seeking: "seek",
+  staying: "stay",
+  taking: "take",
+  standing: "stand",
+  being: "be",
+  checking: "check",
+  keeping: "keep",
+  following: "follow",
+  preferring: "prefer",
+  weighing: "weigh",
+  liking: "like",
+  asking: "ask",
+  finding: "find",
+  breaking: "break",
+  feeling: "feel",
+  having: "have",
+  caring: "care",
+  relying: "rely",
+  spotting: "spot",
+  noticing: "notice",
+  accepting: "accept",
+  responding: "respond",
+  focusing: "focus",
+};
+
+/** V24 §2.3.1 — gerund after "and" becomes a "to" phrase. */
+export function themePage4ToPhrase(theme: string): string {
+  const gerund = themePage4Gerund(theme);
+  if (/^liking to /i.test(gerund)) return gerund.replace(/^liking to /i, "to ");
+  const [first, ...rest] = gerund.split(/\s+/);
+  const inf = GERUND_INFINITIVE[first.toLowerCase()] ?? first.replace(/ing$/i, "");
+  return `to ${inf}${rest.length ? ` ${rest.join(" ")}` : ""}`;
+}
