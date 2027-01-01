@@ -53,7 +53,7 @@ const woven = weavePage4Themes(
   ["quick and resourceful in solving problems", "enjoys inventing and trying new ideas"],
 );
 assert.doesNotMatch(woven, /liking to/i);
-assert.match(woven, /finding a workable solution quickly and to invent and test new ideas/);
+assert.match(woven, /finding a workable solution quickly and inventing and testing new ideas/);
 assert.equal(plannedMeaningGrammarErrors(woven).length, 0, woven);
 
 const r10 = profile("R10T1");

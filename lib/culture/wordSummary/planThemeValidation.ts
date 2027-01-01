@@ -7,13 +7,13 @@ const DISCOMFORT_THEMES = new Set([
   "can be doubtful or slow to commit",
 ]);
 
+const UNSETTLED_REVERSAL =
+  /\b(without discomfort|handle uncertainty without|comfortable with (uncertainty|ambiguity)|at ease with (uncertainty|ambiguity)|not unsettled|no longer unsettled|without feeling unsettled|stay settled|stays settled|remain settled|stay calm with unclear|comfortable with unclear)\b/i;
+
 const THEME_NEGATION: Record<string, RegExp> = {
-  "can feel unsettled when things are unclear":
-    /\b(without discomfort|handle uncertainty without|comfortable with (uncertainty|ambiguity)|at ease with (uncertainty|ambiguity)|not unsettled|no longer unsettled|without feeling unsettled)\b/i,
-  "feeling unsettled when things are unclear":
-    /\b(without discomfort|handle uncertainty without|comfortable with (uncertainty|ambiguity)|at ease with (uncertainty|ambiguity)|not unsettled|no longer unsettled|without feeling unsettled)\b/i,
-  "feels unsettled when things are unclear":
-    /\b(without discomfort|handle uncertainty without|comfortable with (uncertainty|ambiguity)|at ease with (uncertainty|ambiguity)|not unsettled|no longer unsettled|without feeling unsettled)\b/i,
+  "can feel unsettled when things are unclear": UNSETTLED_REVERSAL,
+  "feeling unsettled when things are unclear": UNSETTLED_REVERSAL,
+  "feels unsettled when things are unclear": UNSETTLED_REVERSAL,
   "can feel uneasy or discouraged":
     /\b(without unease|not uneasy|no longer uneasy|without discouragement|not discouraged)\b/i,
   "can be doubtful or slow to commit":

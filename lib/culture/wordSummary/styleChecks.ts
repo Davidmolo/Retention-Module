@@ -27,7 +27,7 @@ export function repeatedOpeningFailures(paragraphs: string[]): number[] {
 }
 
 export function adverbOpeningError(text: string): boolean {
-  return /^(behaviorally|naturally|generally)\b/i.test(text.trim());
+  return /^(behaviorally|naturally|generally|behavior in)\b/i.test(text.trim());
 }
 
 /** V23 §3.3.2 — comma before though when it joins two clauses. */

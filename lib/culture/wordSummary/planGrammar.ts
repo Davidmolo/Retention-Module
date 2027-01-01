@@ -48,6 +48,11 @@ export function plannedMeaningGrammarErrors(meaning: string): string[] {
   if (/not comfortable with ambiguity/i.test(m)) errors.push("not comfortable with ambiguity");
   if (/which also calls for/i.test(m)) errors.push("which also calls for");
   if (/with more emphasis on/i.test(m)) errors.push("with more emphasis on");
+  for (const hit of m.matchAll(/\band to ([a-z]+)\b/gi)) {
+    const before = m.slice(Math.max(0, (hit.index ?? 0) - 16), hit.index ?? 0).toLowerCase();
+    if (/\b(in order|so as)\s*$/.test(before)) continue;
+    errors.push(`and to ${hit[1]}`);
+  }
   return errors;
 }
 

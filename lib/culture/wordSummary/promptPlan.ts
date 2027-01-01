@@ -61,6 +61,9 @@ CONTENT
 21. Do not use the same follow-up phrase, such as "This shows up" or "They find themselves," more than once on a page.
    Do not start a sentence with "Behavior in the role." Start with the person, the role, or the job.
 22. In each paragraph, add one concrete example of how the behavior shows up at work, based on the plan meaning.
+23. "Feeling unsettled when things are unclear" means the person feels uneasy when information is unclear. Never write that they stay settled or stay calm with unclear information.
+24. Do not start a sentence with "Behavior in."
+   Use an example only when it adds something specific. Do not add an example sentence to every paragraph, and do not start examples with "For example" more than once on a page.
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.

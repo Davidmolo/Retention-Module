@@ -91,7 +91,7 @@ const PAGE4_GERUND: Record<string, string> = {
   "follows rules and set procedures": "following rules and set procedures",
   "prefers methods that have been used before": "preferring methods that have been used before",
   "weighs risks and uses resources carefully": "weighing risks and using resources carefully",
-  "likes to invent and test new ideas": "liking to invent and test new ideas",
+  "likes to invent and test new ideas": "inventing and testing new ideas",
   "asks questions and notices what others miss": "asking questions and noticing what others miss",
   "finds a workable solution quickly": "finding a workable solution quickly",
   "breaks a problem down and checks the facts": "breaking a problem down and checking the facts",
@@ -122,42 +122,4 @@ export function themeTheyTail(theme: string): string {
 export function themePage4Gerund(theme: string): string {
   const phrase = themeBehaviorPhrase(theme);
   return PAGE4_GERUND[phrase] ?? phrase;
-}
-
-const GERUND_INFINITIVE: Record<string, string> = {
-  putting: "put",
-  talking: "talk",
-  bringing: "bring",
-  seeking: "seek",
-  staying: "stay",
-  taking: "take",
-  standing: "stand",
-  being: "be",
-  checking: "check",
-  keeping: "keep",
-  following: "follow",
-  preferring: "prefer",
-  weighing: "weigh",
-  liking: "like",
-  asking: "ask",
-  finding: "find",
-  breaking: "break",
-  feeling: "feel",
-  having: "have",
-  caring: "care",
-  relying: "rely",
-  spotting: "spot",
-  noticing: "notice",
-  accepting: "accept",
-  responding: "respond",
-  focusing: "focus",
-};
-
-/** V24 §2.3.1 — gerund after "and" becomes a "to" phrase. */
-export function themePage4ToPhrase(theme: string): string {
-  const gerund = themePage4Gerund(theme);
-  if (/^liking to /i.test(gerund)) return gerund.replace(/^liking to /i, "to ");
-  const [first, ...rest] = gerund.split(/\s+/);
-  const inf = GERUND_INFINITIVE[first.toLowerCase()] ?? first.replace(/ing$/i, "");
-  return `to ${inf}${rest.length ? ` ${rest.join(" ")}` : ""}`;
 }
