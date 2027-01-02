@@ -75,7 +75,7 @@ export function limitedFlexibilityEnergyError(text: string, meaning: string): bo
 }
 
 export function isSoftRetryError(error: string): boolean {
-  return isStyleError(error) || /limited flexibility meaning|at least 22 words/.test(error);
+  return isStyleError(error) || /limited flexibility meaning|at least 18 words/.test(error);
 }
 
 export function onlySoftRetryErrors(errors: string[]): boolean {

@@ -112,7 +112,8 @@ export async function generateAndPersistNarrative(
       });
       await appendNarrativeAttemptLog(sessionId, {
         attempt: built.attempts ?? 0,
-        validationOk: true,
+        validationOk: built.validationOk ?? true,
+        accepted: built.accepted ?? true,
         checksPassed: built.checksPassed ?? [
           "length",
           "digits",

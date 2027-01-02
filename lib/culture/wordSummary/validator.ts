@@ -101,7 +101,9 @@ function paragraphErrors(
     errors.push(`${tag} is empty or under ${minWords} words.`);
     return errors;
   }
-  if (!opts?.skipStyleChecks && wc < 22) errors.push(`${tag} needs at least 22 words.`);
+  if (!opts?.skipStyleChecks && (wc < 18 || sentenceCount(p) < 2)) {
+    errors.push(`${tag} needs at least 18 words and two sentences.`);
+  }
   if (wordCount(p) > 80) errors.push(`${tag} exceeds 80 words.`);
   for (const c of CHECKS) {
     if (c.name === "self-comparison filler" && (section === "jobBehaviorSummary" || id === "energy")) {
@@ -426,7 +428,7 @@ export const CHECKS_PASSED_LABELS = [
 export function checksPassedFromErrors(errors: string[]): string[] {
   const failed = new Set<string>();
   for (const e of errors) {
-    if (/under \d+ words|at least 22 words|exceeds \d+ words|empty or under/.test(e)) failed.add("length");
+    if (/under \d+ words|at least 18 words|exceeds \d+ words|empty or under/.test(e)) failed.add("length");
     if (/contains a digit|spelled-out score/.test(e)) failed.add("digits");
     if (/banned term|quoted text|word-list|Job Pattern|pass\/fail|recipient|addresses the reader|jargon|filler/.test(e)) {
       failed.add("banned terms");

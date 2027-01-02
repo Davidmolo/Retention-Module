@@ -85,6 +85,7 @@ CONTENT
    Make the person or the role the subject of a Page 4 sentence.
 32. Include at least two work situations on Page 3 of every report. Each one must show what the person does, not just where it happens. Do not end a sentence with "during a handoff", "during a deadline", or "in a meeting" unless the sentence also says what they do there.
 33. On Page 4, keep the intensity word from the plan. If the plan says "considerably", write "considerably", "much", or "far". If the plan says "somewhat", write "somewhat" or "a little".
+34. Put a comma between two adjectives that describe the same noun: "slower, steadier pace".
 
 OPENING STYLES (when openingStyle is set on a paragraph)
 - they / thisPerson / their: begin as indicated.
@@ -216,6 +217,7 @@ If a paragraph was too short, lengthen it using only what is in the meaning.
 Add an example only if it clearly follows from the meaning. Do not invent tools or documents.
 Do not restate the same idea in different words.
 When you rewrite a paragraph, keep any work situation that shows what the person does there.
+Keep the meaning and any work situation from the paragraph you are rewriting. Make it longer by adding detail about what the person does, not by removing detail.
 
 Return the FULL JSON for both sections.`;
 }

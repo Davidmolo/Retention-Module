@@ -45,6 +45,7 @@ export async function persistNarrativePlan(sessionId: string, planJson: string):
 export type StoredNarrativeAttempt = {
   attempt: number;
   validationOk?: boolean;
+  accepted?: boolean;
   errors?: string[];
   rejectedJson?: string;
   reason?: string;

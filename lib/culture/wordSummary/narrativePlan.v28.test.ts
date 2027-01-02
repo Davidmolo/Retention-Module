@@ -28,7 +28,7 @@ assert.match(
 
 const validator = readFileSync(new URL("./validator.ts", import.meta.url), "utf8");
 assert.match(validator, /const minWords = opts\?\.lenientShort \? 8 : 12/);
-assert.match(validator, /needs at least 22 words/);
+assert.match(validator, /needs at least 18 words and two sentences/);
 
 const missing =
   "When the workload stays steady they manage well without extra strain. They perform best when the job matches their usual way of working.";

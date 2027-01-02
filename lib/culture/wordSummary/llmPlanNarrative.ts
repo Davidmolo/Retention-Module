@@ -49,6 +49,12 @@ function paraWordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
+function hasWorkSituation(text: string): boolean {
+  return /\b(during a |during an |in a |in an |customer conversation|handoff|deadline|meeting|report review|when preparing)\b/i.test(
+    text,
+  );
+}
+
 function paragraphText(summary: NarrativeSummary, plan: NarrativePlan, tag: string): string {
   const m = tag.match(/^(traitsSummary|jobBehaviorSummary)\[(\w+)\]/);
   if (!m) return "";
@@ -241,6 +247,8 @@ export type PlanLlmMeta = {
   partialReplaced?: string[];
   checksPassed?: string[];
   retries?: RetryLog[];
+  validationOk?: boolean;
+  accepted?: boolean;
 };
 
 export async function generateNarrativeViaPlan(
@@ -424,7 +432,11 @@ export async function generateNarrativeViaPlan(
         if (r.after) continue;
         const after = paragraphText(summary, plan, r.id);
         r.after = after;
-        if (/at least 22 words/.test(r.check) && r.before && paraWordCount(after) <= paraWordCount(r.before)) {
+        if (/at least 18 words/.test(r.check) && r.before && paraWordCount(after) < paraWordCount(r.before)) {
+          setParagraphText(summary, plan, r.id, r.before);
+          r.after = r.before;
+        }
+        if (r.before && hasWorkSituation(r.before) && !hasWorkSituation(r.after ?? after)) {
           setParagraphText(summary, plan, r.id, r.before);
           r.after = r.before;
         }
@@ -440,29 +452,30 @@ export async function generateNarrativeViaPlan(
       bestFailed = failed;
 
       const check = validateNarrativeForPlan(summary, plan, payload, survey, validateOpts);
-      const firstRetry = retries.find((r) => !r.passed);
-      await persistPlanAttempt(
-        opts?.surveyId,
-        {
-          attempt: attempts,
-          validationOk: check.ok,
-          errors: check.errors,
-          rejectedJson: check.ok ? undefined : raw,
-          retries: retries.length ? retries : undefined,
-          paragraphId: firstRetry?.id,
-          check: firstRetry?.check,
-          passed: firstRetry ? firstRetry.passed : undefined,
-          before: firstRetry?.before,
-          after: firstRetry?.after,
-        },
-        { durationMs, finishReason: finish, tokens: data.usage, raw: check.ok ? undefined : raw },
-      );
-
       for (const r of retries) {
         if (r.passed) continue;
         const still = check.errors.some((e) => e.includes(r.id) && e.includes(r.check));
         r.passed = !still;
       }
+      const failedRetry = retries.find((r) => !r.passed);
+      const keepingSoft = !check.ok && onlySoftRetryErrors(check.errors) && styleRetried;
+      await persistPlanAttempt(
+        opts?.surveyId,
+        {
+          attempt: attempts,
+          validationOk: check.errors.length === 0,
+          accepted: check.ok || keepingSoft,
+          errors: check.errors,
+          rejectedJson: check.errors.length ? raw : undefined,
+          retries: retries.length ? retries : undefined,
+          paragraphId: failedRetry?.id ?? retries[0]?.id,
+          check: failedRetry?.check ?? retries[0]?.check,
+          passed: retries.length ? retries.every((r) => r.passed) : undefined,
+          before: (failedRetry ?? retries[0])?.before,
+          after: (failedRetry ?? retries[0])?.after,
+        },
+        { durationMs, finishReason: finish, tokens: data.usage, raw: check.errors.length ? raw : undefined },
+      );
 
       if (check.ok) {
         return {
@@ -474,6 +487,8 @@ export async function generateNarrativeViaPlan(
           narrativeSource: "grok",
           checksPassed: checksPassedFromErrors([]),
           retries,
+          validationOk: true,
+          accepted: true,
         };
       }
 
@@ -488,6 +503,8 @@ export async function generateNarrativeViaPlan(
             narrativeSource: "grok",
             checksPassed: checksPassedFromErrors(check.errors),
             retries,
+            validationOk: false,
+            accepted: true,
           };
         }
         styleRetried = true;
@@ -592,6 +609,8 @@ export async function generateNarrativeViaPlan(
       attempts,
       durationMs: Date.now() - started,
       model,
+      validationOk: false,
+      accepted: true,
       narrativeSource: "grok",
       checksPassed: checksPassedFromErrors(lastErrors),
       retries,

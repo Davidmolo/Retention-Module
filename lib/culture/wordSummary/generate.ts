@@ -38,6 +38,8 @@ export async function buildWordDrivenNarrativeWithMeta(
     model?: string;
     checksPassed?: string[];
     retries?: { id: string; check: string; passed: boolean }[];
+    validationOk?: boolean;
+    accepted?: boolean;
   }
 > {
   const result = surveyResultFrom(input);
@@ -76,6 +78,8 @@ export async function buildWordDrivenNarrativeWithMeta(
       model: llm.model,
       checksPassed: llm.checksPassed,
       retries: llm.retries,
+      validationOk: llm.validationOk,
+      accepted: llm.accepted,
     };
   }
 

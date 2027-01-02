@@ -75,10 +75,10 @@ const shortCheck = validateNarrativeForPlan(short, plan, payload, survey, {
   lenientPage: true,
 });
 assert.ok(
-  shortCheck.errors.some((e) => e.includes("needs at least 22 words")),
+  shortCheck.errors.some((e) => e.includes("needs at least 18 words and two sentences")),
   shortCheck.errors.join("; "),
 );
-assert.equal(onlySoftRetryErrors(shortCheck.errors.filter((e) => e.includes("at least 22 words"))), true);
+assert.equal(onlySoftRetryErrors(shortCheck.errors.filter((e) => e.includes("at least 18 words"))), true);
 
 const log = mergeAttemptLog(
   mergeAttemptLog(mergeAttemptLog([], { attempt: 1, validationOk: false }), { attempt: 2, validationOk: false }),
